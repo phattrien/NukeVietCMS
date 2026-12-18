@@ -1,26 +1,27 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate Mon, 27 Jan 2014 00:08:04 GMT
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_MAINFILE')) {
-    die('Stop!!!');
+if (!defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
 $lang_translator['author'] = 'VINADES.,JSC (contact@vinades.vn)';
 $lang_translator['createdate'] = '27/01/2014, 00:08';
-$lang_translator['copyright'] = '@Copyright (C) 2014 VINADES.,JSC. All rights reserved';
+$lang_translator['copyright'] = '@Copyright (C) 2009-2021 VINADES.,JSC. All rights reserved';
 $lang_translator['info'] = '';
 $lang_translator['langtype'] = 'lang_module';
 
 $lang_module['main'] = 'Trang chính';
 $lang_module['config'] = 'Cấu hình';
-$lang_module['save'] = 'Save';
+$lang_module['save'] = 'Lưu cấu hình';
 
 $lang_module['comment'] = 'Quản lý bình luận';
 $lang_module['edit'] = 'Sửa';
@@ -72,6 +73,12 @@ $lang_module['auto_postcomm'] = 'Kiểm duyệt bình luận';
 $lang_module['auto_postcomm_0'] = 'Kiểm duyệt tất cả';
 $lang_module['auto_postcomm_1'] = 'Không kiểm duyệt';
 $lang_module['auto_postcomm_2'] = 'Kiểm duyệt nếu không là thành viên';
+$lang_module['perpagecomm'] = 'Số bình luận hiển thị trên một trang';
+$lang_module['perpagecomm_note'] = 'Nhập tối thiểu 1 và không nên quá 100';
+$lang_module['timeoutcomm'] = 'Thời gian (giây) tối thiểu giữa hai lần gửi bình luận';
+$lang_module['timeoutcomm_note'] = 'Nhập 0 nếu không giới hạn. Lưu ý nên bật captcha nếu chọn giá trị này là 0, giá trị này không tính cho Admin';
+$lang_module['allowattachcomm'] = 'Cho phép đính kèm file';
+$lang_module['alloweditorcomm'] = 'Cho phép trình soạn thảo';
 
 $lang_module['adminscomm'] = 'Admin quản lý bình luận';
 $lang_module['view_comm'] = 'Ai được phép xem bình luận';
@@ -84,11 +91,9 @@ $lang_module['sortcomm_0'] = 'Mới trước';
 $lang_module['sortcomm_1'] = 'Cũ trước';
 $lang_module['sortcomm_2'] = 'Like nhiều trước';
 
-$lang_module['captcha'] = 'Cấu hình hiển thị captcha';
-$lang_module['captcha_0'] = 'Không hiển thị';
-$lang_module['captcha_1'] = 'Nếu không phải là thành viên';
-$lang_module['captcha_2'] = 'Nếu không phải người quản lý bình luận';
-$lang_module['captcha_3'] = 'Hiển thị trong mọi trường hợp';
-
 $lang_module['siteinfo_queue_comments'] = 'Số bình luận chờ duyệt';
 $lang_module['notification_comment_queue'] = 'Kiểm duyệt bình luận gửi bởi %s<br /><em>%s</em>';
+$lang_module['attach'] = 'Đính kèm file';
+$lang_module['attach_choose'] = 'Chọn';
+$lang_module['attach_view'] = 'Truy cập';
+$lang_module['attach_download'] = 'Tải đính kèm';

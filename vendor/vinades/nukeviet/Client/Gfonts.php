@@ -1,41 +1,75 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2015 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 30/07/2015 10:00
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
 namespace NukeViet\Client;
 
+use NukeViet\Http\Http;
+
+/**
+ * NukeViet\Client\Gfonts
+ *
+ * @package NukeViet\Client
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @version 4.5.00
+ * @access public
+ */
 class Gfonts
 {
-    private $cssdir = 'files/css';
-    private $fontdir = 'files/fonts';
+    private $fontsPrefix = 'nvgfont.';
+    private $cssdir = 'assets/css';
+    private $fontdir = 'assets/fonts';
+    private $relfontdir = '../fonts';
     private $fontsLang = '';
-    private $fonts, $cssRealFile, $cssUrlFile;
+    private $fonts;
+    private $cssRealFile;
+    private $cssUrlFile;
 
-    public function __construct($gfonts, $client_info)
+    /**
+     * __construct()
+     *
+     * @param array $gfonts
+     * @param array $client_info
+     */
+    public function __construct($gfonts = [], $client_info = [])
     {
         $this->cssdir = NV_ASSETS_DIR . '/css';
         $this->fontdir = NV_ASSETS_DIR . '/fonts';
-        $this->fontsLang = ! empty($gfonts['subset']) ? preg_replace('/[^a-z0-9\,\-]/i', '', strtolower($gfonts['subset'])) : '';
-        $stringFonts = $this->stringFonts($gfonts['fonts']);
-        $this->fonts = 'family=' . $stringFonts;
-        $stringFonts = str_replace(':', '.', $stringFonts);
-        if (! empty($this->fontsLang)) {
-            $this->fonts .= '&subset=' . $this->fontsLang;
-            $stringFonts .= '.' . $this->fontsLang;
+        $stringFonts = '';
+
+        if (!empty($gfonts)) {
+            $this->fontsLang = !empty($gfonts['subset']) ? preg_replace('/[^a-z0-9\,\-]/i', '', strtolower($gfonts['subset'])) : '';
+            $stringFonts = $this->stringFonts($gfonts['fonts']);
+            $this->fonts = 'family=' . $stringFonts;
+            $stringFonts = str_replace(':', '.', $stringFonts);
+            if (!empty($this->fontsLang)) {
+                $this->fonts .= '&subset=' . $this->fontsLang;
+                $stringFonts .= '.' . $this->fontsLang;
+            }
+            $this->fonts = 'http://fonts.googleapis.com/css?' . $this->fonts;
+            $stringFonts = preg_replace('/[^a-z0-9\.]/i', '', $stringFonts);
         }
-        $this->fonts = 'http://fonts.googleapis.com/css?' . $this->fonts;
-        $stringFonts = preg_replace('/[^a-z0-9\.]/i', '', $stringFonts);
-        $cssFile = strtolower($stringFonts . '.' . $client_info['browser']['key'] . $client_info['browser']['version']) . '.css';
-        $this->cssRealFile = NV_ROOTDIR . '/' . $this->cssdir . '/' . $cssFile;
-        $this->cssUrlFile = NV_BASE_SITEURL . $this->cssdir . '/' . $cssFile;
+
+        if (!empty($client_info)) {
+            $cssFile = $this->fontsPrefix . strtolower($stringFonts . '.' . $client_info['browser']['key'] . $client_info['browser']['version']) . '.css';
+            $this->cssRealFile = NV_ROOTDIR . '/' . $this->cssdir . '/' . $cssFile;
+            $this->cssUrlFile = NV_BASE_SITEURL . $this->cssdir . '/' . $cssFile;
+        }
     }
 
+    /**
+     * getUrlCss()
+     *
+     * @return mixed
+     */
     public function getUrlCss()
     {
         if (empty($this->fonts)) {
@@ -44,9 +78,15 @@ class Gfonts
         if (file_exists($this->cssRealFile)) {
             return $this->cssUrlFile;
         }
+
         return $this->addfile();
     }
 
+    /**
+     * getDataCss()
+     *
+     * @return mixed
+     */
     public function getDataCss()
     {
         if (empty($this->fonts)) {
@@ -59,75 +99,84 @@ class Gfonts
         return $this->addfile(true);
     }
 
+    /**
+     * downloadFont()
+     *
+     * @param string $url
+     * @param string $dir
+     * @param string $filename
+     * @return bool
+     */
     private function downloadFont($url, $dir, $filename)
     {
-        $curlHandle = curl_init();
-        curl_setopt($curlHandle, CURLOPT_ENCODING, '');
-        curl_setopt($curlHandle, CURLOPT_URL, $url);
-        curl_setopt($curlHandle, CURLOPT_HEADER, 0);
-        curl_setopt($curlHandle, CURLOPT_USERAGENT, urlencode(NV_USER_AGENT));
-        curl_setopt($curlHandle, CURLOPT_REFERER, 'http://php.net/');
-        curl_setopt($curlHandle, CURLOPT_FOLLOWLOCATION, 1);
-        curl_setopt($curlHandle, CURLOPT_MAXREDIRS, 10);
-        curl_setopt($curlHandle, CURLOPT_TIMEOUT, 30);
+        global $global_config, $client_info;
 
-        if (($fp = fopen($dir . '/' . $filename, 'wb')) === false) {
-            curl_close($curlHandle);
+        $NV_Http = new Http($global_config, NV_TEMP_DIR);
+        $args = [
+            'headers' => [
+                'Referer' => $client_info['selfurl'],
+                'User-Agent' => NV_USER_AGENT,
+            ],
+            'stream' => true,
+            'filename' => $dir . '/' . $filename,
+            'timeout' => 0
+        ];
+        $result = $NV_Http->get($url, $args);
+
+        if (!empty(Http::$error) or $result['response']['code'] != 200 or empty($result['filename']) or !file_exists($result['filename']) or filesize($result['filename']) <= 0) {
             return false;
         }
 
-        curl_setopt($curlHandle, CURLOPT_FILE, $fp);
-        curl_setopt($curlHandle, CURLOPT_BINARYTRANSFER, true);
-
-        if (curl_exec($curlHandle) === false) {
-            fclose($fp);
-            curl_close($curlHandle);
-            return false;
-        }
-        fclose($fp);
-        curl_close($curlHandle);
         return true;
     }
 
+    /**
+     * download_Callback()
+     *
+     * @param array $matches
+     * @return string
+     */
     private function download_Callback($matches)
     {
         $dir = NV_ROOTDIR . '/' . $this->fontdir;
         if (file_exists($dir . '/' . $matches[1])) {
-            return $this->fontdir . '/' . $matches[1];
+            return $this->relfontdir . '/' . $matches[1];
         }
         if ($this->downloadFont($matches[0], $dir, $matches[1])) {
-            return NV_BASE_SITEURL . $this->fontdir . '/' . $matches[1];
+            return $this->relfontdir . '/' . $matches[1];
         }
+
         return $matches[0];
     }
 
+    /**
+     * addfile()
+     *
+     * @param bool $data
+     * @return string
+     */
     private function addfile($data = false)
     {
-        $curlHandle = curl_init();
-        curl_setopt($curlHandle, CURLOPT_ENCODING, '');
-        curl_setopt($curlHandle, CURLOPT_URL, $this->fonts);
-        curl_setopt($curlHandle, CURLOPT_HEADER, true);
-        curl_setopt($curlHandle, CURLOPT_RETURNTRANSFER, 1);
-        curl_setopt($curlHandle, CURLOPT_USERAGENT, urlencode(NV_USER_AGENT));
-        curl_setopt($curlHandle, CURLOPT_REFERER, 'http://php.net/');
-        curl_setopt($curlHandle, CURLOPT_FOLLOWLOCATION, 1);
-        curl_setopt($curlHandle, CURLOPT_MAXREDIRS, 10);
-        curl_setopt($curlHandle, CURLOPT_TIMEOUT, 30);
-        $result = curl_exec($curlHandle);
-        if (curl_errno($curlHandle) == 23 || curl_errno($curlHandle) == 61) {
-            curl_setopt($curlHandle, CURLOPT_ENCODING, 'none');
-            $result = curl_exec($curlHandle);
-        }
-        curl_close($curlHandle);
-        list($header, $result) = preg_split("/\r?\n\r?\n/", $result, 2);
-        if (empty($result)) {
+        global $global_config, $client_info;
+
+        $NV_Http = new Http($global_config, NV_TEMP_DIR);
+        $args = [
+            'headers' => [
+                'Referer' => $client_info['selfurl'],
+                'User-Agent' => NV_USER_AGENT,
+            ]
+        ];
+
+        $result = $NV_Http->get($this->fonts, $args);
+        if (!empty(Http::$error) or $result['response']['code'] != 200) {
             return '';
         }
 
+        $result = $result['body'];
         $Regex = '/http\:\/\/[^\) ]+\/([^\.\) ]+\.[^\) ]+)/';
 
         if (preg_match_all($Regex, $result, $matches)) {
-            $result = preg_replace_callback($Regex, array( $this, 'download_Callback' ), $result);
+            $result = preg_replace_callback($Regex, [$this, 'download_Callback'], $result);
         }
 
         @file_put_contents($this->cssRealFile, $result);
@@ -135,19 +184,58 @@ class Gfonts
         return $data ? $result : $this->cssUrlFile;
     }
 
+    /**
+     * stringFonts()
+     *
+     * @param array $fonts
+     * @return string
+     */
     private function stringFonts($fonts)
     {
         if (empty($fonts)) {
             return '';
         }
-        $_fonts = array();
+        $_fonts = [];
         foreach ($fonts as $k => $font) {
             $_fonts[$k] = urlencode($font['family']);
-            if (isset($font['styles']) && ! empty($font['styles'])) {
+            if (isset($font['styles']) and !empty($font['styles'])) {
                 $_fonts[$k] .= ':' . $font['styles'];
             }
         }
 
-        return implode($_fonts, '|');
+        return implode('|', $_fonts);
+    }
+
+    /**
+     * destroyAll()
+     */
+    public function destroyAll()
+    {
+        $cssFiles = scandir(NV_ROOTDIR . '/' . $this->cssdir);
+        foreach ($cssFiles as $cssFile) {
+            if ($cssFile != '.' and $cssFile != '..' and preg_match('/^' . preg_quote($this->fontsPrefix, '/') . '/', $cssFile)) {
+                $this->destroyFont($cssFile);
+            }
+        }
+    }
+
+    /**
+     * destroyFont()
+     *
+     * @param string $cssFile
+     */
+    private function destroyFont($cssFile)
+    {
+        $cssContent = file_get_contents(NV_ROOTDIR . '/' . $this->cssdir . '/' . $cssFile);
+        preg_match_all('/url[\s]*\([\s]*(["\']*)' . preg_quote($this->relfontdir, '/') . '\/([a-zA-Z0-9\-\_\.]+)(["\']*)[\s]*\)/i', $cssContent, $m);
+        if (!empty($m[2])) {
+            foreach ($m[2] as $fileName) {
+                $filePath = NV_ROOTDIR . '/' . $this->fontdir . '/' . $fileName;
+                if (is_file($filePath)) {
+                    @unlink($filePath);
+                }
+            }
+        }
+        @unlink(NV_ROOTDIR . '/' . $this->cssdir . '/' . $cssFile);
     }
 }

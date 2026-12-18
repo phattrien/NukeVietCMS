@@ -1,19 +1,19 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @Language Tiếng Việt
- * @License CC BY-SA (http://creativecommons.org/licenses/by-sa/4.0/)
- * @Createdate Mar 04, 2010, 03:22:00 PM
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_ADMIN') or ! defined('NV_MAINFILE')) {
-    die('Stop!!!');
+if (!defined('NV_ADMIN') or !defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
-$lang_translator['author'] = 'VINADES.,JSC (contact@vinades.vn)';
+$lang_translator['author'] = 'VINADES.,JSC <contact@vinades.vn>';
 $lang_translator['createdate'] = '04/03/2010, 15:22';
 $lang_translator['copyright'] = '@Copyright (C) 2012 VINADES.,JSC. All rights reserved';
 $lang_translator['info'] = '';
@@ -101,7 +101,7 @@ $lang_module['download_ok'] = 'Tải file thành công, hệ thống sẽ chuy�
 
 $lang_module['login_pagetitle'] = 'Đăng nhập Merchant Site';
 $lang_module['login_require'] = 'Chức năng này yêu cầu bạn phải đăng nhập. Nhấp <a href="%s">Vào đây</a> để đăng nhập';
-$lang_module['login_creat_merchant'] = 'Nếu chưa có tài khoản, click <a href="http://nukeviet.vn/store/merchant/manager/">Vào đây</a> để tạo';
+$lang_module['login_creat_merchant'] = 'Nếu chưa có tài khoản, click <a href="https://nukeviet.vn/store/merchant/manager/">Vào đây</a> để tạo';
 $lang_module['login_success'] = 'Đăng nhập thành công, hệ thống sẽ chuyển trang trong giây lát';
 
 $lang_module['extUpd'] = 'Nâng cấp ứng dụng';
@@ -136,9 +136,11 @@ $lang_module['extType_sys'] = 'Hệ thống';
 $lang_module['extType_admin'] = 'Phần quản trị';
 
 $lang_module['install_package'] = 'Cài đặt gói ứng dụng';
+$lang_module['install_package_alert'] = 'Cảnh báo: Việc cài đặt gói ứng dụng từ file nén là không an toàn, chỉ nên thực hiện trong trường hợp phát triển hoặc file có nguồn gốc rõ ràng. Để đảm bảo an toàn hãy cài đặt ứng dụng từ NukeViet Store.';
 $lang_module['install_submit'] = 'Tải lên';
 $lang_module['install_error_filetype'] = 'Lỗi: File cài đặt phải là định dạng file zip hoặc gz';
 $lang_module['install_error_nofile'] = 'Lỗi: Chưa chọn file tải lên';
+$lang_module['install_ips'] = 'Vì lý do bảo mật, bạn cần thêm địa chỉ IP của bạn vào danh sách cho phép tải lên gói mở rộng trong tập tin cấu hình hệ thống bằng cách mở tệp config.php (hoặc tương đương nếu bạn đã cấu hình đổi tên nó) và thêm địa chỉ IP <strong>%1$s</strong> vào mảng <code>extension_setup_ips</code>. Ví dụ <code>$global_config[\'extension_setup_ips\'] = [\'%1$s\'];</code>. Sau đó lưu lại tệp và tải lại trang này để tiếp tục thao tác';
 
 $lang_module['autoinstall_install'] = 'Cài đặt ứng dụng';
 $lang_module['autoinstall_nomethod'] = 'Chưa xác định phương thức thực hiện';
@@ -150,6 +152,7 @@ $lang_module['autoinstall_uploaded_filelist'] = 'Danh sách các file';
 $lang_module['autoinstall_uploaded_num_exists'] = 'Số file trùng';
 $lang_module['autoinstall_uploaded_num_invalid'] = 'Số file cấu trúc không phù hợp';
 $lang_module['autoinstall_error_uploadfile'] = 'Lỗi: không thể upload file lên hệ thống. Hãy kiểm tra lại hoặc chmod thư mục tmp';
+$lang_module['autoinstall_error_uploadfile1'] = 'Lỗi: không thể upload file lên hệ thống. Hãy kiểm tra lại có thể dung lượng file vượt quá %s';
 $lang_module['autoinstall_error_downloaded'] = 'Lỗi: Không tìm thấy file đã upload';
 $lang_module['autoinstall_error_createfile'] = 'Lỗi: không thể lưu đệm danh sách file. Hãy kiểm tra lại hoặc chmod thư mục tmp';
 $lang_module['autoinstall_error_invalidfile'] = 'Lỗi: File zip không hợp lệ';
@@ -163,7 +166,7 @@ $lang_module['autoinstall_unzip_setuppage'] = 'Đến trang quản lý ứng d�
 $lang_module['autoinstall_unzip_filelist'] = 'Danh sách file đã giải nén';
 $lang_module['autoinstall_error_movefile'] = 'Việc cài đặt tự động không thể tiếp tục do host không hỗ trợ di chuyển các file sau khi giải nén.';
 $lang_module['autoinstall_error_missing_cfg'] = 'File tải lên không hợp lệ vui lòng kiểm tra lại cách thức đóng gói ứng dụng';
-$lang_module['autoinstall_error_cfg_content'] = 'Gói ứng dụng không đầy đủ thông tin, vui lòng kiểmt tra lại';
+$lang_module['autoinstall_error_cfg_content'] = 'Gói ứng dụng không đầy đủ thông tin, vui lòng kiểm tra lại';
 $lang_module['autoinstall_error_cfg_type'] = 'Loại ứng dụng không xác định';
 $lang_module['autoinstall_error_cfg_version'] = 'Phiên bản ứng dụng không hợp lệ';
 $lang_module['autoinstall_error_cfg_name'] = 'Tên ứng dụng theo loại ứng dụng không đúng chuẩn quy định';

@@ -1,45 +1,43 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 29-03-2012 03:29
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
 define('NV_SYSTEM', true);
 define('NV_IS_UPDATE', true);
 
 //Xac dinh thu muc goc cua site
-define('NV_ROOTDIR', str_replace('\\', '/', realpath(pathinfo(__file__, PATHINFO_DIRNAME) . '/../')));
+define('NV_ROOTDIR', str_replace('\\', '/', realpath(pathinfo(__FILE__, PATHINFO_DIRNAME) . '/../')));
 
-require NV_ROOTDIR .'/includes/mainfile.php';
+require NV_ROOTDIR . '/includes/mainfile.php';
 
 // Kiem tra tu cach admin
-if (! defined('NV_IS_GODADMIN')) {
-    Header('Location:' . nv_url_rewrite(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA));
-    die();
+if (!defined('NV_IS_GODADMIN')) {
+    nv_redirect_location(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA);
 }
 
 // Kiem tra ton tai goi update
-if (! file_exists(NV_ROOTDIR . '/install/update_data.php')) {
-    Header('Location:' . nv_url_rewrite(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA));
-    die();
+if (!file_exists(NV_ROOTDIR . '/install/update_data.php')) {
+    nv_redirect_location(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA);
 }
 require NV_ROOTDIR . '/install/update_data.php';
 if (empty($nv_update_config)) {
-    Header('Location:' . nv_url_rewrite(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA));
-    die();
+    nv_redirect_location(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA);
 }
 
 // Ham cua admin
 define('NV_ADMIN', true);
-include_once NV_ROOTDIR . '/includes/core/admin_functions.php' ;
+include_once NV_ROOTDIR . '/includes/core/admin_functions.php';
 
 // Xac dinh ngon ngu cap nhat
 $dirs = nv_scandir(NV_ROOTDIR . '/includes/language', '/^([a-z]{2})/');
-$languageslist = array();
+$languageslist = [];
 
 foreach ($dirs as $file) {
     if (is_file(NV_ROOTDIR . '/includes/language/' . $file . '/install.php')) {
@@ -53,13 +51,13 @@ $nv_update_config['allow_lang'] = $array_lang_update;
 $cookie_lang = $nv_Request->get_string('update_lang', 'cookie', '');
 $update_lang = $nv_Request->get_string(NV_LANG_VARIABLE, 'get,post', '');
 
-if (! empty($update_lang) and (in_array($update_lang, $array_lang_update)) and file_exists(NV_ROOTDIR . '/includes/language/' . $update_lang . '/global.php')) {
+if (!empty($update_lang) and (in_array($update_lang, $array_lang_update, true)) and file_exists(NV_ROOTDIR . '/includes/language/' . $update_lang . '/global.php')) {
     if ($update_lang != $cookie_lang) {
         $nv_Request->set_Cookie('update_lang', $update_lang, NV_LIVE_COOKIE_TIME);
     }
-} elseif (preg_match('/^[a-z]{2}$/', $cookie_lang) and (in_array($cookie_lang, $array_lang_update)) and file_exists(NV_ROOTDIR . '/includes/language/' . $cookie_lang . '/global.php')) {
+} elseif (preg_match('/^[a-z]{2}$/', $cookie_lang) and (in_array($cookie_lang, $array_lang_update, true)) and file_exists(NV_ROOTDIR . '/includes/language/' . $cookie_lang . '/global.php')) {
     $update_lang = $cookie_lang;
-} elseif (in_array(NV_LANG_DATA, $array_lang_update)) {
+} elseif (in_array(NV_LANG_DATA, $array_lang_update, true)) {
     $update_lang = NV_LANG_DATA;
     $nv_Request->set_Cookie('update_lang', $update_lang, NV_LIVE_COOKIE_TIME);
 } else {
@@ -120,23 +118,31 @@ class NvUpdate
      */
     public function check_package()
     {
-        if (! isset($this->config['release_date'])) {
-            return false;
-        } elseif (! isset($this->config['author'])) {
-            return false;
-        } elseif (! isset($this->config['support_website'])) {
-            return false;
-        } elseif (! isset($this->config['to_version'])) {
-            return false;
-        } elseif (! isset($this->config['allow_old_version'])) {
-            return false;
-        } elseif (! isset($this->config['type'])) {
-            return false;
-        } elseif (! isset($this->config['packageID'])) {
-            return false;
-        } elseif (! isset($this->config['tasklist'])) {
+        if (!isset($this->config['release_date'])) {
             return false;
         }
+        if (!isset($this->config['author'])) {
+            return false;
+        }
+        if (!isset($this->config['support_website'])) {
+            return false;
+        }
+        if (!isset($this->config['to_version'])) {
+            return false;
+        }
+        if (!isset($this->config['allow_old_version'])) {
+            return false;
+        }
+        if (!isset($this->config['type'])) {
+            return false;
+        }
+        if (!isset($this->config['packageID'])) {
+            return false;
+        }
+        if (!isset($this->config['tasklist'])) {
+            return false;
+        }
+
         return true;
     }
 
@@ -148,16 +154,16 @@ class NvUpdate
     public function list_data_update()
     {
         if (empty($this->config['tasklist'])) {
-            return array();
+            return [];
         }
 
-        global $global_config, $nv_update_config;
+        global $nv_update_config;
 
-        $tasklist = array();
+        $tasklist = [];
 
         foreach ($this->config['tasklist'] as $task) {
             if (nv_version_compare($task['r'], $nv_update_config['updatelog']['old_version']) > 0) {
-                $tasklist[$task['f']] = array( 'langkey' => $task['l'], 'require' => $task['rq'] );
+                $tasklist[$task['f']] = ['langkey' => $task['l'], 'require' => $task['rq']];
             }
         }
 
@@ -177,7 +183,7 @@ class NvUpdate
             $dir = NV_ROOTDIR . '/install/update';
         }
 
-        $file_list = array();
+        $file_list = [];
 
         if (is_dir($dir)) {
             $array_filedir = scandir($dir);
@@ -211,10 +217,9 @@ class NvUpdate
     {
         $content_config = "<?php\n\n";
         $content_config .= NV_FILEHEAD . "\n\n";
-        $content_config .= "if( ! defined( 'NV_IS_UPDATE' ) ) die( 'Stop!!!' );\n\n";
-        $content_config .= "\$nv_update_config['updatelog'] = " . var_export($data, true) . ";";
+        $content_config .= "if(!defined( 'NV_IS_UPDATE')) {\n    exit('Stop!!!');\n}\n\n";
+        $content_config .= "\$nv_update_config['updatelog'] = " . var_export($data, true) . ';';
         $content_config .= "\n\n";
-        $content_config .= "?>";
 
         $return = file_put_contents(NV_ROOTDIR . '/' . NV_DATADIR . '/config_update_' . $this->config['packageID'] . '.php', $content_config, LOCK_EX);
 
@@ -227,7 +232,7 @@ class NvUpdate
             include NV_ROOTDIR . '/includes/footer.php';
         }
 
-        //Resets the contents of the opcode cache
+        // Resets the contents of the opcode cache
         if (function_exists('opcache_reset')) {
             opcache_reset();
         }
@@ -251,12 +256,12 @@ class NvUpdate
         $is_ftp = false;
         if ($global_config['ftp_check_login'] == 1) {
             $ftp_server = nv_unhtmlspecialchars($global_config['ftp_server']);
-            $ftp_port = intval($global_config['ftp_port']);
+            $ftp_port = (int) ($global_config['ftp_port']);
             $ftp_user_name = nv_unhtmlspecialchars($global_config['ftp_user_name']);
             $ftp_user_pass = nv_unhtmlspecialchars($global_config['ftp_user_pass']);
             $ftp_path = nv_unhtmlspecialchars($global_config['ftp_path']);
 
-            $ftp = new NukeViet\Ftp\Ftp($ftp_server, $ftp_user_name, $ftp_user_pass, array( 'timeout' => 20 ), $ftp_port);
+            $ftp = new NukeViet\Ftp\Ftp($ftp_server, $ftp_user_name, $ftp_user_pass, ['timeout' => 20], $ftp_port);
 
             if (empty($ftp->error) and $ftp->chdir($ftp_path)) {
                 $is_ftp = true;
@@ -264,21 +269,21 @@ class NvUpdate
         }
 
         // Nhat ki
-        $logs_message = array();
-        $logs_status = array();
+        $logs_message = [];
+        $logs_status = [];
 
         // Bat dau tao thu muc
         foreach ($files as $file_i) {
             $cp = '';
             $e = explode('/', $file_i);
             foreach ($e as $p) {
-                if (! empty($p) and is_dir(NV_ROOTDIR . '/install/update/' . $cp . $p) and ! is_dir(NV_ROOTDIR . '/' . $cp . $p)) {
+                if (!empty($p) and is_dir(NV_ROOTDIR . '/install/update/' . $cp . $p) and !is_dir(NV_ROOTDIR . '/' . $cp . $p)) {
                     // Neu khong tao thu muc theo cach thong thuong thi tao bang FTP (neu co)
                     if ((@mkdir(NV_ROOTDIR . '/' . $cp . $p) == false) and $is_ftp === true) {
                         $ftp->mkdir($cp . $p);
                     }
 
-                    if (! is_dir(NV_ROOTDIR . '/' . $cp . $p)) {
+                    if (!is_dir(NV_ROOTDIR . '/' . $cp . $p)) {
                         // Nhat ki that bai
                         $logs_message[] = $this->lang['update_log_creat_dir'] . ' ' . $cp . $p;
                         $logs_status[] = false;
@@ -289,6 +294,7 @@ class NvUpdate
                         if ($is_ftp === true) {
                             $ftp->close();
                         }
+
                         return $this->lang['update_error_creat_dir'] . ' ' . $cp . $p;
                     }
 
@@ -338,7 +344,7 @@ class NvUpdate
             }
         }
 
-        //Resets the contents of the opcode cache
+        // Resets the contents of the opcode cache
         if (function_exists('opcache_reset')) {
             opcache_reset();
         }
@@ -347,6 +353,71 @@ class NvUpdate
         $this->log($nv_update_config, $logs_message, $logs_status);
 
         return true;
+    }
+
+    /**
+     * NvUpdate::getsysinfo()
+     *
+     * @return
+     */
+    private function getsysinfo()
+    {
+        global $sys_info;
+
+        return $sys_info;
+    }
+
+    /**
+     * NvUpdate::checksys()
+     * Kiểm tra hệ thống hỗ trợ các thư viện yêu cầu hay không
+     * Nếu hỗ trợ trả về array rỗng
+     * Nếu không hỗ trợ trả về mảng chứ các thư viện không hỗ trợ
+     * @return
+     */
+    public function checksys()
+    {
+        if (!empty($this->config['formodule'])) {
+            return [];
+        }
+
+        $file_ini = NV_ROOTDIR . '/install/update/install/ini.php';
+        $file_lang = NV_ROOTDIR . '/install/update/includes/language/' . NV_LANG_UPDATE . '/install.php';
+        if (!file_exists($file_ini)) {
+            return [];
+        }
+        $my_sys_info = $this->getsysinfo();
+        $sys_info = $lang_module = [];
+        $sys_info['ini_set_support'] = false;
+        $sys_info['disable_functions'] = $my_sys_info['disable_functions'];
+
+        include $file_ini;
+
+        if (file_exists($file_lang)) {
+            include $file_lang;
+        }
+
+        if (empty($nv_resquest_serverext_key)) {
+            return [];
+        }
+
+        $result = [];
+        foreach ($nv_resquest_serverext_key as $key) {
+            if (empty($sys_info[$key])) {
+                if (isset($lang_module[$key])) {
+                    $langkey = $lang_module[$key];
+                } elseif (isset($this->lang[$key])) {
+                    $langkey = $this->lang[$key];
+                } else {
+                    $langkey = str_replace('_', ' ', $key);
+                }
+                if ($key == 'php_support') {
+                    $langkey .= ' &gt;= ' . preg_replace('/\.([0-9]+)$/', '', $sys_info['php_required_min']) . ', &lt;= ' . preg_replace('/\.([0-9]+)$/', '', $sys_info['php_allowed_max']);
+                }
+                $result[$key] = [$langkey, $this->lang['not_compatible']];
+            }
+        }
+
+        return $result;
     }
 
     /**
@@ -366,7 +437,7 @@ class NvUpdate
         $xtpl->assign('LANG', $this->lang);
         $xtpl->assign('CONFIG', $this->config);
 
-        if (! empty($this->config['formodule'])) {
+        if (!empty($this->config['formodule'])) {
             // Lay module_file lam tieu de luon
 
             $xtpl->assign('SITE_TITLE', $this->config['type'] == 1 ? sprintf($this->lang['updatemod_title_update'], $this->config['formodule']) : sprintf($this->lang['updatemod_title_upgrade'], $this->config['formodule']));
@@ -383,7 +454,7 @@ class NvUpdate
         $xtpl->assign('LANGNAMESL', $langname);
 
         foreach ($this->config['allow_lang'] as $languageslist_i) {
-            if (! empty($languageslist_i) and (NV_LANG_UPDATE != $languageslist_i)) {
+            if (!empty($languageslist_i) and (NV_LANG_UPDATE != $languageslist_i)) {
                 $xtpl->assign('LANGTYPE', $languageslist_i);
                 $langname = $language_array[$languageslist_i]['name'];
                 $xtpl->assign('LANGNAME', $langname);
@@ -391,17 +462,17 @@ class NvUpdate
             }
         }
 
-        $step_bar = array( $this->lang['update_step_1'], $this->lang['update_step_2'], $this->lang['update_step_3'] );
+        $step_bar = [$this->lang['update_step_1'], $this->lang['update_step_2'], $this->lang['update_step_3']];
 
         foreach ($step_bar as $i => $step_bar_i) {
             $n = $i + 1;
             $class = '';
 
             if ($this->config['step'] >= $n) {
-                $class = " class=\"";
+                $class = ' class="';
                 $class .= ($this->config['step'] > $n) ? 'passed_step' : '';
                 $class .= ($this->config['step'] == $n) ? 'current_step' : '';
-                $class .= "\"";
+                $class .= '"';
             }
 
             $xtpl->assign('CLASS_STEP', $class);
@@ -412,6 +483,7 @@ class NvUpdate
 
         $xtpl->parse('main.step_bar');
         $xtpl->parse('main');
+
         return $xtpl->text('main');
     }
 
@@ -423,24 +495,32 @@ class NvUpdate
      */
     public function step1($array)
     {
-        global $global_config;
-
         $xtpl = new XTemplate('updatestep1.tpl', NV_ROOTDIR . '/install/tpl');
         $xtpl->assign('LANG', $this->lang);
         $xtpl->assign('CONFIG', $this->config);
-        $xtpl->assign('DATA', $array);
         $xtpl->assign('NV_BASE_SITEURL', NV_BASE_SITEURL);
 
         $xtpl->assign('URL_DELETE', NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=webtools&amp;' . NV_OP_VARIABLE . '=deleteupdate&amp;checksess=' . NV_CHECK_SESSION);
         $xtpl->assign('URL_RETURN', NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=siteinfo');
 
-        $xtpl->assign('RELEASE_DATE', ! empty($this->config['release_date']) ? nv_date('d/m/Y H:i:s', $this->config['release_date']) : 'N/A');
-        $xtpl->assign('ALLOW_OLD_VERSION', ! empty($this->config['allow_old_version']) ? implode(', ', $this->config['allow_old_version']) : 'N/A');
+        $xtpl->assign('RELEASE_DATE', !empty($this->config['release_date']) ? nv_date('d/m/Y H:i:s', $this->config['release_date']) : 'N/A');
+        $xtpl->assign('ALLOW_OLD_VERSION', !empty($this->config['allow_old_version']) ? implode(', ', $this->config['allow_old_version']) : 'N/A');
         $xtpl->assign('UPDATE_AUTO_TYPE', isset($this->config['update_auto_type']) ? $this->lang['update_auto_type_' . $this->config['update_auto_type']] : 'N/A');
 
-        if (! empty($this->config['formodule']) and empty($array['module_exist'])) {
+        $array['ability_class'] = $array['isupdate_allow'] ? 'highlight_green' : 'highlight_red';
+        $xtpl->assign('DATA', $array);
+
+        if (!empty($this->config['formodule']) and empty($array['module_exist'])) {
             $xtpl->parse('main.notexistmod');
         } else {
+            if (!empty($array['sysnotsupport'])) {
+                foreach ($array['sysnotsupport'] as $ext) {
+                    $xtpl->assign('EXTINFO', $ext);
+                    $xtpl->parse('main.infoupdate.sysnotsupport.loop');
+                }
+                $xtpl->parse('main.infoupdate.sysnotsupport');
+            }
+
             if ($array['isupdate_allow']) {
                 $xtpl->parse('main.infoupdate.canupdate');
             } else {
@@ -451,6 +531,7 @@ class NvUpdate
         }
 
         $xtpl->parse('main');
+
         return $xtpl->text('main');
     }
 
@@ -520,7 +601,7 @@ class NvUpdate
                 }
 
                 // Cong viec lien quan CSDL
-                if (! empty($array['data_list'])) {
+                if (!empty($array['data_list'])) {
                     foreach ($array['data_list'] as $w) {
                         $w['title'] = isset($this->lang[$w['langkey']]) ? $this->lang[$w['langkey']] : 'N/A';
 
@@ -534,7 +615,7 @@ class NvUpdate
                 }
 
                 // Cong viec lien quan cac file
-                if (! empty($array['file_list'])) {
+                if (!empty($array['file_list'])) {
                     foreach ($array['file_list'] as $w) {
                         $xtpl->assign('ROW', $w);
                         $xtpl->parse('main.step2.automatic.file.loop');
@@ -550,7 +631,7 @@ class NvUpdate
 
             $xtpl->parse('main.step2');
         } elseif ($substep == 3) {
-            if (! empty($array['errorStepMoveFile'])) {
+            if (!empty($array['errorStepMoveFile'])) {
                 $xtpl->parse('main.step3.error');
             } else {
                 // Viet cac tien trinh
@@ -559,7 +640,7 @@ class NvUpdate
                     $xtpl->parse('main.step3.data.loop');
                 }
 
-                if (! empty($array['stopprocess'])) {
+                if (!empty($array['stopprocess'])) {
                     // Dung cong viec do loi
                     global $nv_update_config;
                     $xtpl->assign('ERROR_MESSAGE', sprintf($this->lang['update_task_error_message'], $array['stopprocess']['title'], $nv_update_config['support_website']));
@@ -585,7 +666,7 @@ class NvUpdate
         } elseif ($substep == 4) {
             global $sys_info, $nv_update_config;
 
-            if (! $array['getcomplete'] and ! empty($array['file_list'])) {
+            if (!$array['getcomplete'] and !empty($array['file_list'])) {
                 if (substr($sys_info['os'], 0, 3) == 'WIN') {
                     $xtpl->parse('main.step4.win');
                 }
@@ -595,7 +676,7 @@ class NvUpdate
                 } elseif ($array['check_FTP']) {
                     $xtpl->assign('ACTIONFORM', NV_BASE_SITEURL . 'install/update.php?step=' . $this->config['step'] . '&amp;substep=' . $substep);
 
-                    if (! empty($array['ftpdata']['error']) and $array['ftpdata']['show_ftp_error']) {
+                    if (!empty($array['ftpdata']['error']) and $array['ftpdata']['show_ftp_error']) {
                         $xtpl->parse('main.step4.check_FTP.errorftp');
                     }
 
@@ -610,16 +691,25 @@ class NvUpdate
                 $xtpl->parse('main.step4.next_step');
             } else {
                 $xtpl->assign('PROCESS_MESSAGE', sprintf($this->lang['update_move_num'], sizeof($array['file_list']), sizeof($nv_update_config['updatelog']['file_list'])));
+
+                if (
+                    !empty($nv_update_config['note_move_file']) and is_array($nv_update_config['note_move_file']) and
+                    !empty($nv_update_config['note_move_file'][NV_LANG_UPDATE])
+                ) {
+                    $xtpl->assign('NOTE_MESSAGE', $nv_update_config['note_move_file'][NV_LANG_UPDATE]);
+                    $xtpl->parse('main.step4.process.note');
+                }
+
                 $xtpl->parse('main.step4.process');
             }
 
             // Danh sach cac file se bi tac dong
             foreach ($nv_update_config['updatelog']['file_list'] as $fileID => $fileName) {
-                $xtpl->assign('ROW', array(
+                $xtpl->assign('ROW', [
                     'id' => $fileID,
                     'name' => $fileName,
-                    'status' => in_array($fileName, $array['file_list']) ? '' : ' iok'
-                ));
+                    'status' => in_array($fileName, $array['file_list'], true) ? '' : ' iok'
+                ]);
                 $xtpl->parse('main.step4.loop');
             }
 
@@ -635,6 +725,7 @@ class NvUpdate
         }
 
         $xtpl->parse('main');
+
         return $xtpl->text('main');
     }
 
@@ -665,6 +756,7 @@ class NvUpdate
         }
 
         $xtpl->parse('main');
+
         return $xtpl->text('main');
     }
 
@@ -686,6 +778,7 @@ class NvUpdate
         $xtpl->assign('URL_RETURN', NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=siteinfo');
 
         $xtpl->parse('main');
+
         return $xtpl->text('main');
     }
 
@@ -708,8 +801,8 @@ class NvUpdate
         }
 
         $xtpl->parse('version_info');
-        echo($xtpl->text('version_info'));
-        exit();
+        $_info = $xtpl->text('version_info');
+        exit($_info);
     }
 
     /**
@@ -729,7 +822,7 @@ class NvUpdate
 
         $i = 0;
         foreach ($exts as $mod) {
-            if (($mod['type'] == 'module' and in_array($mod['name'], array('banners', 'comment', 'contact', 'feeds', 'freecontent', 'menu', 'news', 'page', 'seek', 'statistics', 'users', 'voting'))) or ($mod['type'] == 'theme' and in_array($mod['name'], array('default', 'mobile_default')))) {
+            if (($mod['type'] == 'module' and in_array($mod['name'], ['banners', 'comment', 'contact', 'feeds', 'freecontent', 'menu', 'news', 'page', 'seek', 'statistics', 'users', 'voting', 'two-step-verification'], true)) or ($mod['type'] == 'theme' and in_array($mod['name'], ['default', 'mobile_default'], true))) {
                 $mod['note'] = $this->lang['update_mod_uptodate'];
             } else {
                 $mod['note'] = $this->lang['update_mod_othermod'];
@@ -743,8 +836,8 @@ class NvUpdate
         }
 
         $xtpl->parse('module_info');
-        echo($xtpl->text('module_info'));
-        exit();
+        $_info = $xtpl->text('module_info');
+        exit($_info);
     }
 
     /**
@@ -763,10 +856,10 @@ class NvUpdate
         $xtpl->assign('NV_BASE_SITEURL', NV_BASE_SITEURL);
 
         $lastest_version = 'N/A';
-        if (! isset($onlineModules[$this->config['formodule']])) {
+        if (!isset($onlineModules[$this->config['formodule']])) {
             $xtpl->parse('commodule.notcertified');
         } else {
-            $lastest_version = isset($onlineModules[$this->config['formodule']]['version']) ? ( string )$onlineModules[$this->config['formodule']]['version'] : 'N/A';
+            $lastest_version = isset($onlineModules[$this->config['formodule']]['version']) ? (string) $onlineModules[$this->config['formodule']]['version'] : 'N/A';
 
             if (nv_version_compare($lastest_version, $this->config['to_version']) > 0) {
                 $xtpl->parse('commodule.checkversion');
@@ -776,8 +869,8 @@ class NvUpdate
         $xtpl->assign('LASTEST_VERSION', $lastest_version);
 
         $xtpl->parse('commodule');
-        echo($xtpl->text('commodule'));
-        exit();
+        $_info = $xtpl->text('commodule');
+        exit($_info);
     }
 
     /**
@@ -790,31 +883,32 @@ class NvUpdate
      */
     public function log($nv_update_config, $content, $status)
     {
-        global $client_info;
+        global $client_info, $admin_info;
 
         // Danh dau phien bat dau khoi tao
-        if (! isset($nv_update_config['updatelog']['starttime'])) {
+        if (!isset($nv_update_config['updatelog']['starttime'])) {
             $nv_update_config['updatelog']['starttime'] = NV_CURRENTTIME;
             $this->set_data_log($nv_update_config['updatelog']);
         }
 
         $file_log = 'log-update-' . nv_date('H-i-s-d-m-Y', $nv_update_config['updatelog']['starttime']) . '-' . NV_CHECK_SESSION . '.log';
-
         $time = nv_date('H:i:s_d-m-Y');
 
-        if (! is_array($content)) {
-            $content = array( 0 => $content );
-            $status = array( 0 => $status );
+        if (!is_array($content)) {
+            $content = [0 => $content];
+            $status = [0 => $status];
         }
 
         $contents = '';
+        if (!file_exists(NV_ROOTDIR . '/' . NV_LOGS_DIR . '/data_logs/' . $file_log)) {
+            $contents .= $this->lang['update_log_start'] . ': ' . $time . "\n";
+            nv_insert_logs(NV_LANG_UPDATE, 'update', $this->lang['update_log_start'], $time, $admin_info['userid']);
+        }
+
         foreach ($content as $key => $mess) {
             $st = empty($status[$key]) ? 'FAILURE' : 'SUCCESS';
             $contents .= $time . ' | ' . $client_info['ip'] . ' | ' . $mess . ' | ' . $st . "\n";
-        }
-
-        if (! file_exists(NV_ROOTDIR . '/' . NV_LOGS_DIR . '/data_logs/' . $file_log)) {
-            $contents = $this->lang['update_log_start'] . ': ' . $time . "\n" . $contents;
+            nv_insert_logs(NV_LANG_UPDATE, 'update', $mess, $st, $admin_info['userid']);
         }
 
         file_put_contents(NV_ROOTDIR . '/' . NV_LOGS_DIR . '/data_logs/' . $file_log, $contents, FILE_APPEND);
@@ -834,6 +928,7 @@ class NvUpdate
         $xtpl->assign('MESSAGE', $message);
 
         $xtpl->parse('main');
+
         return $xtpl->text('main');
     }
 
@@ -841,47 +936,47 @@ class NvUpdate
      * NvUpdate::trigger_error()
      *
      * @param mixed $message
-     * @return void
      */
     public function trigger_error($message)
     {
-        echo $this->call_error($message);
-        die();
+        $_info = $this->call_error($message);
+        exit($_info);
     }
 }
 
 // Load lai phien lam viec
-$nv_update_config['updatelog'] = array();
+$nv_update_config['updatelog'] = [];
 if (file_exists(NV_ROOTDIR . '/' . NV_DATADIR . '/config_update_' . $nv_update_config['packageID'] . '.php')) {
-    include NV_ROOTDIR . '/' . NV_DATADIR . '/config_update_' . $nv_update_config['packageID'] . '.php' ;
+    include NV_ROOTDIR . '/' . NV_DATADIR . '/config_update_' . $nv_update_config['packageID'] . '.php';
 }
 
 // Buoc nang cap
 $nv_update_config['step'] = $nv_Request->get_int('step', 'get', 1);
-if ($nv_update_config['step'] < 1 or ! isset($nv_update_config['updatelog']['step']) or $nv_update_config['step'] > 3 or $nv_update_config['updatelog']['step'] < ($nv_update_config['step'] - 1)) {
+if ($nv_update_config['step'] < 1 or !isset($nv_update_config['updatelog']['step']) or $nv_update_config['step'] > 3 or $nv_update_config['updatelog']['step'] < ($nv_update_config['step'] - 1)) {
     $nv_update_config['step'] = 1;
 }
 
 $NvUpdate = new NvUpdate($nv_update_config);
 
 // Goi $site_mod neu cap nhat module
-if (! empty($nv_update_config['formodule'])) {
+if (!empty($nv_update_config['formodule'])) {
     $site_mods = nv_site_mods();
 }
 
 // Trang chinh
 $contents = '';
 
-if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lieu
+if ($nv_update_config['step'] == 1) {
+    // Kiem tra phien ban va tuong thich du lieu
     if ($NvUpdate->check_package() === false) {
         // Kiem tra chuan goi cap nhat
 
         $contents = $NvUpdate->PackageErrorTheme();
     } else {
-        $array = array();
+        $array = [];
 
         // Kiem tra ton tai module can nang cap neu kieu nang cap module
-        if (! empty($nv_update_config['formodule'])) {
+        if (!empty($nv_update_config['formodule'])) {
             $array['module_exist'] = false;
 
             foreach ($site_mods as $mod) {
@@ -901,8 +996,8 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
                 $v = '';
                 $d = 0;
                 if (preg_match("/^([^\s]+)\s+([\d]+)$/", $row['version'], $matches)) {
-                    $v = ( string )$matches[1];
-                    $d = ( int )$matches[2];
+                    $v = (string) $matches[1];
+                    $d = (int) $matches[2];
                 }
 
                 $array['current_version'] = trim($v);
@@ -913,18 +1008,29 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
             $array['current_version'] = $global_config['version'];
         }
 
+        $array['sysnotsupport'] = $NvUpdate->checksys();
+
         // Kiem tra ho tro phien ban nang cap
-        if (in_array($array['current_version'], $nv_update_config['allow_old_version'])) {
-            $array['ability'] = $lang_module['update_ability_1'];
-            $array['isupdate_allow'] = true;
+        if (in_array($array['current_version'], $nv_update_config['allow_old_version'], true)) {
+            if (!empty($array['sysnotsupport'])) {
+                $array['ability'] = $lang_module['update_ability_2'];
+                $array['isupdate_allow'] = false;
+            } else {
+                $array['ability'] = $lang_module['update_ability_1'];
+                $array['isupdate_allow'] = true;
+            }
         } else {
-            $array['ability'] = $lang_module['update_ability_0'];
+            if (!empty($array['sysnotsupport'])) {
+                $array['ability'] = $lang_module['update_ability_3'];
+            } else {
+                $array['ability'] = $lang_module['update_ability_0'];
+            }
             $array['isupdate_allow'] = false;
         }
 
         // Kiem tra va ghi log data
         $step = ($array['isupdate_allow']) ? 1 : 0;
-        if ($step == 0 or ! isset($nv_update_config['updatelog']['step']) or $nv_update_config['updatelog']['step'] < $step) {
+        if ($step == 0 or !isset($nv_update_config['updatelog']['step']) or $nv_update_config['updatelog']['step'] < $step) {
             $nv_update_config['updatelog']['step'] = $step;
             $nv_update_config['updatelog']['old_version'] = $array['current_version'];
             $NvUpdate->set_data_log($nv_update_config['updatelog']);
@@ -934,12 +1040,12 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
         $contents = $NvUpdate->step1($array);
     }
 } elseif ($nv_update_config['step'] == 2) {// Buoc nang cap: Backup => List cong viec => Cap nhat CSDL => Di chuyen file => Nang cap bang tay.
-    $array = array();
+    $array = [];
     $set_log = false;
 
     // Kiem tra thu tu cac buoc con
     $nv_update_config['substep'] = $nv_Request->get_int('substep', 'get', 1);
-    if ($nv_update_config['substep'] < 1 or ! isset($nv_update_config['updatelog']['substep']) or $nv_update_config['substep'] > 5 or $nv_update_config['updatelog']['substep'] < ($nv_update_config['substep'] - 1)) {
+    if ($nv_update_config['substep'] < 1 or !isset($nv_update_config['updatelog']['substep']) or $nv_update_config['substep'] > 5 or $nv_update_config['updatelog']['substep'] < ($nv_update_config['substep'] - 1)) {
         $nv_update_config['substep'] = 1;
     }
 
@@ -950,22 +1056,21 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
         if ($nv_Request->isset_request('dump', 'get')) {
             $checksess = $nv_Request->get_title('checksess', 'get', '');
             if ($checksess != NV_CHECK_SESSION) {
-                die('Error!!!');
+                exit('Error!!!');
             }
 
             $type = $nv_Request->get_title('type', 'get', '');
 
-            $current_day = mktime(0, 0, 0, date('n', NV_CURRENTTIME), date('j', NV_CURRENTTIME), date('Y', NV_CURRENTTIME));
-
-            $contents = array();
+            $contents = [];
             $contents['savetype'] = ($type == 'sql') ? 'sql' : 'gz';
             $file_ext = ($contents['savetype'] == 'sql') ? 'sql' : 'sql.gz';
             $log_dir = NV_ROOTDIR . '/' . NV_LOGS_DIR . '/dump_backup';
 
-            $contents['filename'] = $log_dir . '/' . md5(nv_genpass(10) . NV_CHECK_SESSION) . '_' . $current_day . '.' . $file_ext;
+            $passphrase = nv_genpass(10);
+            $contents['filename'] = $log_dir . '/' . date('Y-m-d-H-i-s') . '_' . md5($passphrase . NV_CHECK_SESSION) . '.' . $file_ext;
 
-            if (! file_exists($contents['filename'])) {
-                $contents['tables'] = array();
+            if (!file_exists($contents['filename'])) {
+                $contents['tables'] = [];
                 $res = $db->query("SHOW TABLES LIKE '" . $db_config['prefix'] . "_%'");
                 while ($item = $res->fetch(3)) {
                     $contents['tables'][] = $item[0];
@@ -974,7 +1079,7 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
 
                 $contents['type'] = 'all';
 
-                include NV_ROOTDIR . '/includes/core/dump.php' ;
+                include NV_ROOTDIR . '/includes/core/dump.php';
 
                 $dump = nv_dump_save($contents);
 
@@ -982,49 +1087,46 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
                 $NvUpdate->log($nv_update_config, $lang_module['update_dump'] . ' ' . $contents['savetype'], $dump);
 
                 if ($dump == false) {
-                    die($lang_module['update_dump_error']);
-                } else {
-                    $file = str_replace(NV_ROOTDIR . '/' . NV_LOGS_DIR . '/dump_backup/', '', $dump[0]);
-
-                    // Danh dau da sao luu CSDL
-                    $nv_update_config['updatelog']['data_backuped'] = NV_CURRENTTIME;
-                    $NvUpdate->set_data_log($nv_update_config['updatelog']);
-
-                    die($lang_module['update_dump_ok'] . ' ' . nv_convertfromBytes($dump[1]) . '<br /><a href="' . NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . "=database&amp;" . NV_OP_VARIABLE . "=getfile&amp;filename=" . $file . "&amp;checkss=" . md5($file . NV_CHECK_SESSION) . '" title="' . $lang_module['update_dump_download'] . '">' . $lang_module['update_dump_download'] . '</a>');
+                    exit($lang_module['update_dump_error']);
                 }
-            } else {
-                die($lang_module['update_dump_exist']);
+                $file = str_replace(NV_ROOTDIR . '/' . NV_LOGS_DIR . '/dump_backup/', '', $dump[0]);
+
+                // Danh dau da sao luu CSDL
+                $nv_update_config['updatelog']['data_backuped'] = NV_CURRENTTIME;
+                $NvUpdate->set_data_log($nv_update_config['updatelog']);
+
+                exit($lang_module['update_dump_ok'] . ' ' . nv_convertfromBytes($dump[1]) . '<br /><a href="' . NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=database&amp;' . NV_OP_VARIABLE . '=file&amp;getbackup&amp;t=' . NV_CURRENTTIME . '&amp;p=' . $passphrase . '&amp;ext=' . $file_ext . '&amp;checkss=' . md5($file . NV_CHECK_SESSION) . '" title="' . $lang_module['update_dump_download'] . '">' . $lang_module['update_dump_download'] . '</a>');
             }
+            exit($lang_module['update_dump_exist']);
         }
 
         // Download CODE thay doi
         if ($nv_Request->isset_request('downfile', 'get')) {
             $checksess = $nv_Request->get_title('checksess', 'get', '');
             if ($checksess != NV_CHECK_SESSION) {
-                die('Error!!!');
+                exit('Error!!!');
             }
 
             $file = $nv_Request->get_title('downfile', 'get', '');
 
-            if (! file_exists(NV_ROOTDIR . '/' . NV_LOGS_DIR . '/data_logs/' . $file)) {
+            if (!file_exists(NV_ROOTDIR . '/' . NV_LOGS_DIR . '/data_logs/' . $file)) {
                 $NvUpdate->log($nv_update_config, $lang_module['update_log_dump_file_down'], false);
-                die('Error Access!!!');
-            } else {
-                $NvUpdate->log($nv_update_config, $lang_module['update_log_dump_file_down'], true);
-
-                //Download file
-                $download = new NukeViet\Files\Download(NV_ROOTDIR . '/' . NV_LOGS_DIR . '/data_logs/' . $file, NV_ROOTDIR . '/' . NV_LOGS_DIR . '/data_logs', 'backup_update_' . date('Y_m_d') . '.zip');
-                $download->download_file();
-                exit();
+                exit('Error Access!!!');
             }
+            $NvUpdate->log($nv_update_config, $lang_module['update_log_dump_file_down'], true);
+
+            //Download file
+            $download = new NukeViet\Files\Download(NV_ROOTDIR . '/' . NV_LOGS_DIR . '/data_logs/' . $file, NV_ROOTDIR . '/' . NV_LOGS_DIR . '/data_logs', 'backup_update_' . date('Y_m_d') . '.zip');
+            $download->download_file();
+            exit();
         }
 
         // Sao luu file thay doi
         if ($nv_Request->isset_request('dumpfile', 'get')) {
-            $zip_file_backup = array();
+            $zip_file_backup = [];
 
             // Sao luu file thay doi
-            if (! empty($nv_update_config['updatelog']['file_list'])) {
+            if (!empty($nv_update_config['updatelog']['file_list'])) {
                 foreach ($nv_update_config['updatelog']['file_list'] as $file_i) {
                     if (is_file(NV_ROOTDIR . '/' . $file_i)) {
                         $zip_file_backup[] = NV_ROOTDIR . '/' . $file_i;
@@ -1037,13 +1139,13 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
                 $file_list = $NvUpdate->list_all_file(NV_ROOTDIR);
 
                 foreach ($file_list as $file_i) {
-                    if (! preg_match('/^install\/update\/(.*)$/', $file_i)) {
+                    if (!preg_match('/^install\/update\/(.*)$/', $file_i)) {
                         $zip_file_backup[] = NV_ROOTDIR . '/' . $file_i;
                     }
                 }
             }
 
-            if (! empty($zip_file_backup)) {
+            if (!empty($zip_file_backup)) {
                 $file_src = 'backup_update_' . date('Y_m_d') . '_' . NV_CHECK_SESSION . '.zip';
 
                 // Kiem tra file ton tai
@@ -1051,7 +1153,7 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
                 $i = 1;
                 while (file_exists(NV_ROOTDIR . '/' . NV_LOGS_DIR . '/data_logs/' . $filename2)) {
                     $filename2 = preg_replace('/(.*)(\.[a-zA-Z0-9]+)$/', '\1_' . $i . '\2', $file_src);
-                    $i++;
+                    ++$i;
                 }
 
                 $zip = new PclZip(NV_ROOTDIR . '/' . NV_LOGS_DIR . '/data_logs/' . $filename2);
@@ -1061,29 +1163,28 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
                     // Ghi Log
                     $NvUpdate->log($nv_update_config, $lang_module['update_log_dump_file'], false);
 
-                    die($lang_module['update_file_backup_error']);
-                } else {
-                    // Ghi log
-                    $NvUpdate->log($nv_update_config, $lang_module['update_log_dump_file'], true);
-
-                    // Danh dau da sao luu
-                    $nv_update_config['updatelog']['file_backuped'] = NV_CURRENTTIME;
-                    $NvUpdate->set_data_log($nv_update_config['updatelog']);
-
-                    die('<a href="' . NV_BASE_SITEURL . 'install/update.php?step=2&amp;substep=4&downfile=' . $filename2 . '&checksess=' . NV_CHECK_SESSION . '" title="' . $lang_module['update_log_dump_file_down'] . '">' . $lang_module['update_file_backup_ok'] . '</a>');
+                    exit($lang_module['update_file_backup_error']);
                 }
+                // Ghi log
+                $NvUpdate->log($nv_update_config, $lang_module['update_log_dump_file'], true);
+
+                // Danh dau da sao luu
+                $nv_update_config['updatelog']['file_backuped'] = NV_CURRENTTIME;
+                $NvUpdate->set_data_log($nv_update_config['updatelog']);
+
+                exit('<a href="' . NV_BASE_SITEURL . 'install/update.php?step=2&amp;substep=4&downfile=' . $filename2 . '&checksess=' . NV_CHECK_SESSION . '" title="' . $lang_module['update_log_dump_file_down'] . '">' . $lang_module['update_file_backup_ok'] . '</a>');
             }
         }
 
         // Cong viec di chuyen file
-        if (! isset($nv_update_config['updatelog']['file_list'])) {
+        if (!isset($nv_update_config['updatelog']['file_list'])) {
             $file_list = $NvUpdate->list_all_file();
             $nv_update_config['updatelog']['file_list'] = $file_list;
             $set_log = true;
         }
 
         // Cong viec nang cap CSDL
-        if (! isset($nv_update_config['updatelog']['data_list'])) {
+        if (!isset($nv_update_config['updatelog']['data_list'])) {
             $data_list = $NvUpdate->list_data_update();
             $nv_update_config['updatelog']['data_list'] = $data_list;
             $set_log = true;
@@ -1109,7 +1210,7 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
         }
 
         // Luu lai cong viec se thuc hien
-        if (! isset($nv_update_config['updatelog']['substep']) or $nv_update_config['updatelog']['substep'] < 1) {
+        if (!isset($nv_update_config['updatelog']['substep']) or $nv_update_config['updatelog']['substep'] < 1) {
             $nv_update_config['updatelog']['substep'] = 1;
             // Buoc nay co the bo qua do do luu de sang buoc 2
             $set_log = true;
@@ -1127,15 +1228,13 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
 
                 if (file_exists(NV_ROOTDIR . '/install/update_docs_' . NV_LANG_UPDATE . '.html')) {
                     // Chuyen buoc 2/2 - Nang cap thu cong
-                    Header('Location:' . NV_BASE_SITEURL . 'install/update.php?step=2&substep=2');
-                    exit();
+                    nv_redirect_location(NV_BASE_SITEURL . 'install/update.php?step=2&substep=2');
                 } else {
                     // Chuyen buoc 3
                     $nv_update_config['updatelog']['step'] = 2;
                     $NvUpdate->set_data_log($nv_update_config['updatelog']);
 
-                    Header('Location:' . NV_BASE_SITEURL . 'install/update.php?step=3');
-                    exit();
+                    nv_redirect_location(NV_BASE_SITEURL . 'install/update.php?step=3');
                 }
             } elseif (file_exists(NV_ROOTDIR . '/install/update_docs_' . NV_LANG_UPDATE . '.html')) {
                 // Neu nguoc lai kiem tra file ton tai chuyen buoc 5/2
@@ -1143,16 +1242,14 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
                 $nv_update_config['updatelog']['substep'] = 4;
                 $NvUpdate->set_data_log($nv_update_config['updatelog']);
 
-                Header('Location:' . NV_BASE_SITEURL . 'install/update.php?step=2&substep=5');
-                exit();
+                nv_redirect_location(NV_BASE_SITEURL . 'install/update.php?step=2&substep=5');
             } else {
                 // Chuyen buoc 3
 
                 $nv_update_config['updatelog']['step'] = 2;
                 $NvUpdate->set_data_log($nv_update_config['updatelog']);
 
-                Header('Location:' . NV_BASE_SITEURL . 'install/update.php?step=3');
-                exit();
+                nv_redirect_location(NV_BASE_SITEURL . 'install/update.php?step=3');
             }
         }
     } elseif ($nv_update_config['substep'] == 2) {
@@ -1171,7 +1268,7 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
                 $nv_update_config['updatelog']['step'] = 2;
                 $NvUpdate->set_data_log($nv_update_config['updatelog']);
 
-                Header('Location:' . NV_BASE_SITEURL . 'install/update.php?step=3');
+                nv_redirect_location(NV_BASE_SITEURL . 'install/update.php?step=3');
                 exit();
             }
 
@@ -1192,7 +1289,7 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
 
             // Xac dinh phai di chuyen cac file thu cong
             $array['is_move_file'] = false;
-            if ($nv_update_config['update_auto_type'] == 2 and ! empty($nv_update_config['updatelog']['file_list'])) {
+            if ($nv_update_config['update_auto_type'] == 2 and !empty($nv_update_config['updatelog']['file_list'])) {
                 $array['is_move_file'] = true;
             }
 
@@ -1210,29 +1307,27 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
         $array['errorStepMoveFile'] = false;
         if ($nv_update_config['update_auto_type'] == 2) {
             $check_list_file = $NvUpdate->list_all_file();
-            if (! empty($check_list_file)) {
+            if (!empty($check_list_file)) {
                 $array['errorStepMoveFile'] = true;
-            } elseif (! isset($nv_update_config['updatelog']['is_start_move_file'])) {
+            } elseif (!isset($nv_update_config['updatelog']['is_start_move_file'])) {
                 // Danh dau da di chuyen cac file roi
                 $nv_update_config['updatelog']['is_start_move_file'] = NV_CURRENTTIME;
                 $NvUpdate->set_data_log($nv_update_config['updatelog']);
             }
 
             // Neu khong co cong viec nang cap CSDL nao va kieu nang cap nua tu dong thi chuyen den buoc 3 neu khong co huong dan nang cap
-            if (empty($nv_update_config['updatelog']['data_list']) and ! file_exists(NV_ROOTDIR . '/install/update_docs_' . NV_LANG_UPDATE . '.html')) {
+            if (empty($nv_update_config['updatelog']['data_list']) and !file_exists(NV_ROOTDIR . '/install/update_docs_' . NV_LANG_UPDATE . '.html')) {
                 $nv_update_config['updatelog']['step'] = 2;
                 $NvUpdate->set_data_log($nv_update_config['updatelog']);
 
-                Header('Location:' . NV_BASE_SITEURL . 'install/update.php?step=3');
-                exit();
+                nv_redirect_location(NV_BASE_SITEURL . 'install/update.php?step=3');
             }
             // Chuyen den buoc 5 de xem huong dan nang cap
             elseif (empty($nv_update_config['updatelog']['data_list'])) {
                 $nv_update_config['updatelog']['substep'] = 4;
                 $NvUpdate->set_data_log($nv_update_config['updatelog']);
 
-                Header('Location:' . NV_BASE_SITEURL . 'install/update.php?step=2&substep=5');
-                exit();
+                nv_redirect_location(NV_BASE_SITEURL . 'install/update.php?step=2&substep=5');
             }
         }
 
@@ -1241,11 +1336,10 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
             $nv_update_config['updatelog']['substep'] = 3;
             $NvUpdate->set_data_log($nv_update_config['updatelog']);
 
-            Header('Location:' . NV_BASE_SITEURL . 'install/update.php?step=2&substep=4');
-            exit();
+            nv_redirect_location(NV_BASE_SITEURL . 'install/update.php?step=2&substep=4');
         }
 
-        if (! $array['errorStepMoveFile']) {
+        if (!$array['errorStepMoveFile']) {
             // Tien trinh bat dau chay
             if ($nv_Request->isset_request('load', 'get')) {
                 $func = $nv_Request->get_title('load', 'get', '');
@@ -1257,7 +1351,7 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
                  * Chuan hoa tra ve cho Ajax status|funcname|functitle|url|lang|message|stop|allcomplete status: - 0: That bai - 1: Thanh cong funcname: Ten ham tiep theo thuc hien functitle: Ten cong viec tiep theo se thuc hien url: Duong dan tiep theo duoc load lang: Cac ngon ngu bi loi message: Thong tin (duoc add vao functitle sau dau -) stop: Dung tien trinh allcomplete: Hoan tat tat ca tien trinh
                  */
 
-                $return = array(
+                $return = [
                     'status' => '0',
                     'funcname' => 'NO',
                     'functitle' => 'NO',
@@ -1266,12 +1360,12 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
                     'message' => 'NO',
                     'stop' => '1',
                     'allcomplete' => '0'
-                );
+                ];
 
-                if (! isset($nv_update_config['updatelog']['data_list'][$func])) {
+                if (!isset($nv_update_config['updatelog']['data_list'][$func])) {
                     $return['stop'] = '1';
                 }
-                if (! nv_function_exists($func)) {
+                if (!nv_function_exists($func)) {
                     $return['stop'] = '1';
                 }
 
@@ -1334,7 +1428,7 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
                     $nv_update_config['updatelog']['data_passed'][$func] = $check_return['status'] ? 1 : 2;
                 }
 
-                if (! isset($nv_update_config['updatelog']['is_start_up_db'])) {
+                if (!isset($nv_update_config['updatelog']['is_start_up_db'])) {
                     $nv_update_config['updatelog']['is_start_up_db'] = NV_CURRENTTIME;
                 }
 
@@ -1347,17 +1441,17 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
                 $log_message = $functitle . ($check_return['message'] ? (' - ' . $check_return['message']) : '');
                 $NvUpdate->log($nv_update_config, $log_message, $check_return['status']);
 
-                die(implode('|', $return));
+                exit(implode('|', $return));
             }
 
-            $array['task'] = array();
+            $array['task'] = [];
             $array['started'] = false;
             // Da bat dau chua
             $array['nextfunction'] = '';
             // Ham tiep theo se thuc hien
             $array['nextftitle'] = '';
             // Ten cong viec tiep theo se thuc hien
-            $array['stopprocess'] = array();
+            $array['stopprocess'] = [];
             // Dung tien trinh
             $array['AllPassed'] = false;
             // Da hoan tat toan bo cac cong viec
@@ -1412,18 +1506,18 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
 
                 // Dung tien trinh
                 if ($class_trim == 'ierror' and empty($array['stopprocess'])) {
-                    $array['stopprocess'] = array( 'id' => $funcsname, 'title' => $task['title'] );
+                    $array['stopprocess'] = ['id' => $funcsname, 'title' => $task['title']];
                 }
 
                 $status_title = $lang_module['update_task' . $class_trim];
 
-                $array['task'][$funcsname] = array(
+                $array['task'][$funcsname] = [
                     'id' => $funcsname,
                     'title' => $task['title'],
                     'require' => $task['require'],
                     'class' => $class,
                     'status' => $status_title
-                );
+                ];
             }
 
             // Kiem tra hoan tat
@@ -1461,65 +1555,67 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
     } elseif ($nv_update_config['substep'] == 4) {
         // Di chuyen cac file
 
-        // Neu khong co file can di chuyen thi chuyen sang buoc 2/5 hoac buoc 3
-        if (empty($nv_update_config['updatelog']['file_list'])) {
-            // Chuyen den buoc 3 neu khong co huong dan nang cap khac bang tay
-            if (! file_exists(NV_ROOTDIR . '/install/update_docs_' . NV_LANG_UPDATE . '.html')) {
-                $nv_update_config['updatelog']['step'] = 2;
-                $NvUpdate->set_data_log($nv_update_config['updatelog']);
-
-                Header('Location:' . NV_BASE_SITEURL . 'install/update.php?step=3');
-                exit();
-            } else {
-                // Chuyen den buoc 2/5
-
-                $nv_update_config['updatelog']['substep'] = 4;
-                $NvUpdate->set_data_log($nv_update_config['updatelog']);
-
-                Header('Location:' . NV_BASE_SITEURL . 'install/update.php?step=2&substep=5');
-                exit();
-            }
-        }
-
         // Tu dong nhan dien remove_path
         if ($nv_Request->isset_request('tetectftp', 'post')) {
             $ftp_server = nv_unhtmlspecialchars($nv_Request->get_title('ftp_server', 'post', '', 1));
-            $ftp_port = intval($nv_Request->get_title('ftp_port', 'post', '21', 1));
+            $ftp_port = (int) ($nv_Request->get_title('ftp_port', 'post', '21', 1));
             $ftp_user_name = nv_unhtmlspecialchars($nv_Request->get_title('ftp_user_name', 'post', '', 1));
             $ftp_user_pass = nv_unhtmlspecialchars($nv_Request->get_title('ftp_user_pass', 'post', '', 1));
 
-            if (! $ftp_server or ! $ftp_user_name or ! $ftp_user_pass) {
-                die('ERROR|' . $lang_module['ftp_error_empty']);
+            if (!$ftp_server or !$ftp_user_name or !$ftp_user_pass) {
+                exit('ERROR|' . $lang_module['ftp_error_empty']);
             }
 
-            $ftp = new NukeViet\Ftp\Ftp($ftp_server, $ftp_user_name, $ftp_user_pass, array( 'timeout' => 10 ), $ftp_port);
+            $ftp = new NukeViet\Ftp\Ftp($ftp_server, $ftp_user_name, $ftp_user_pass, ['timeout' => 10], $ftp_port);
 
-            if (! empty($ftp->error)) {
+            if (!empty($ftp->error)) {
                 $ftp->close();
-                die('ERROR|' . ( string )$ftp->error);
-            } else {
-                $list_valid = array( NV_ASSETS_DIR, 'includes', 'index.php', 'modules', 'themes', 'vendor' );
+                exit('ERROR|' . (string) $ftp->error);
+            }
+            $list_valid = [NV_ASSETS_DIR, 'includes', 'index.php', 'modules', 'themes', 'vendor'];
 
-                $ftp_root = $ftp->detectFtpRoot($list_valid, NV_ROOTDIR);
+            $ftp_root = $ftp->detectFtpRoot($list_valid, NV_ROOTDIR);
 
-                if ($ftp_root === false) {
-                    $ftp->close();
-                    die('ERROR|' . (empty($ftp->error) ? $lang_module['ftp_error_detect_root'] : ( string )$ftp->error));
-                }
-
+            if ($ftp_root === false) {
                 $ftp->close();
-                die('OK|' . $ftp_root);
+                exit('ERROR|' . (empty($ftp->error) ? $lang_module['ftp_error_detect_root'] : (string) $ftp->error));
             }
 
             $ftp->close();
-            die('ERROR|' . $lang_module['ftp_error_detect_root']);
+            exit('OK|' . $ftp_root);
+
+            $ftp->close();
+            exit('ERROR|' . $lang_module['ftp_error_detect_root']);
         }
 
         // Danh sach cac file con lai
         $array['file_list'] = $NvUpdate->list_all_file();
 
+        // Nếu không có file cần di chuyển hoặc đã di chuyển hết thì chuyển sang bước 2/5 hoặc bước 3
+        if (empty($nv_update_config['updatelog']['file_list']) or empty($array['file_list'])) {
+            // Chuyen den buoc 3 neu khong co huong dan nang cap khac bang tay
+            if (!file_exists(NV_ROOTDIR . '/install/update_docs_' . NV_LANG_UPDATE . '.html')) {
+                $nv_update_config['updatelog']['step'] = 2;
+                $NvUpdate->set_data_log($nv_update_config['updatelog']);
+
+                // Chuyển ngay nếu không có file cần chuyển
+                if (empty($nv_update_config['updatelog']['file_list'])) {
+                    nv_redirect_location(NV_BASE_SITEURL . 'install/update.php?step=3');
+                }
+            } else {
+                // Chuyen den buoc 2/5
+                $nv_update_config['updatelog']['substep'] = 4;
+                $NvUpdate->set_data_log($nv_update_config['updatelog']);
+
+                // Chuyển ngay nếu không có file cần chuyển
+                if (empty($nv_update_config['updatelog']['file_list'])) {
+                    nv_redirect_location(NV_BASE_SITEURL . 'install/update.php?step=2&substep=5');
+                }
+            }
+        }
+
         // Buoc tiep theo
-        if (! file_exists(NV_ROOTDIR . '/install/update_docs_' . NV_LANG_UPDATE . '.html')) {
+        if (!file_exists(NV_ROOTDIR . '/install/update_docs_' . NV_LANG_UPDATE . '.html')) {
             $array['NextStepUrl'] = NV_BASE_SITEURL . 'install/update.php?step=3';
         } else {
             $array['NextStepUrl'] = NV_BASE_SITEURL . 'install/update.php?step=2&amp;substep=5';
@@ -1527,7 +1623,7 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
 
         // Di chuyen cac file
         if ($nv_Request->isset_request('move', 'get')) {
-            if (! isset($nv_update_config['updatelog']['is_start_move_file'])) {
+            if (!isset($nv_update_config['updatelog']['is_start_move_file'])) {
                 // Danh dau da di chuyen cac file roi
                 $nv_update_config['updatelog']['is_start_move_file'] = NV_CURRENTTIME;
                 $NvUpdate->set_data_log($nv_update_config['updatelog']);
@@ -1535,7 +1631,7 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
 
             $check = $NvUpdate->move_file($nv_update_config, $array['file_list']);
             if ($check === true) {
-                if (! file_exists(NV_ROOTDIR . '/install/update_docs_' . NV_LANG_UPDATE . '.html')) {
+                if (!file_exists(NV_ROOTDIR . '/install/update_docs_' . NV_LANG_UPDATE . '.html')) {
                     $nv_update_config['updatelog']['step'] = 2;
                     $NvUpdate->set_data_log($nv_update_config['updatelog']);
                 } else {
@@ -1543,10 +1639,9 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
                     $NvUpdate->set_data_log($nv_update_config['updatelog']);
                 }
 
-                die('OK');
-            } else {
-                die($check);
+                exit('OK');
             }
+            exit($check);
         }
 
         // Khong co file nao nua thi luu lai va chuyen buoc 3
@@ -1566,8 +1661,8 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
             }
         }
 
-        if (! $array['getcomplete']) {
-            $ftp_check_login = intval($global_config['ftp_check_login']);
+        if (!$array['getcomplete']) {
+            $ftp_check_login = (int) ($global_config['ftp_check_login']);
             $show_ftp_error = false;
             // Luu thong tin cau hinh FTP
             if ($nv_Request->isset_request('modftp', 'post')) {
@@ -1582,7 +1677,7 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
                 $show_ftp_error = true;
             }
 
-            $array['ftpdata'] = array(
+            $array['ftpdata'] = [
                 'ftp_server' => nv_htmlspecialchars($global_config['ftp_server']),
                 'ftp_port' => $global_config['ftp_port'],
                 'ftp_user_name' => nv_htmlspecialchars($global_config['ftp_user_name']),
@@ -1590,7 +1685,7 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
                 'ftp_path' => nv_htmlspecialchars($global_config['ftp_path']),
                 'error' => '',
                 'show_ftp_error' => $show_ftp_error
-            );
+            ];
 
             // Kiem tra FTP
             $array['check_FTP'] = false;
@@ -1600,14 +1695,14 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
                     // Dang nhap FTP
 
                     $ftp_server = nv_unhtmlspecialchars($global_config['ftp_server']);
-                    $ftp_port = intval($global_config['ftp_port']);
+                    $ftp_port = (int) ($global_config['ftp_port']);
                     $ftp_user_name = nv_unhtmlspecialchars($global_config['ftp_user_name']);
                     $ftp_user_pass = nv_unhtmlspecialchars($global_config['ftp_user_pass']);
                     $ftp_path = nv_unhtmlspecialchars($global_config['ftp_path']);
 
-                    $ftp = new NukeViet\Ftp\Ftp($ftp_server, $ftp_user_name, $ftp_user_pass, array( 'timeout' => 20 ), $ftp_port);
+                    $ftp = new NukeViet\Ftp\Ftp($ftp_server, $ftp_user_name, $ftp_user_pass, ['timeout' => 20], $ftp_port);
 
-                    if (! empty($ftp->error)) {
+                    if (!empty($ftp->error)) {
                         $array['check_FTP'] = true;
                         $array['ftpdata']['error'] = $ftp->error;
                     } elseif ($ftp->chdir($ftp_path) === false) {
@@ -1617,18 +1712,18 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
                         // Ghi nhat ki
                         $NvUpdate->log($nv_update_config, $lang_module['update_log_ftp'], true);
 
-                        $array_config = array(
+                        $array_config = [
                             'ftp_server' => $global_config['ftp_server'],
                             'ftp_port' => $global_config['ftp_port'],
                             'ftp_user_name' => $global_config['ftp_user_name'],
                             'ftp_user_pass' => $global_config['ftp_user_pass'],
                             'ftp_path' => $global_config['ftp_path'],
                             'ftp_check_login' => 1
-                        );
+                        ];
 
                         // Luu lai cau hinh FTP
                         foreach ($array_config as $config_name => $config_value) {
-                            $sth = $db->prepare("UPDATE " . NV_CONFIG_GLOBALTABLE . " SET config_value= :config_value WHERE config_name = :config_name AND lang = 'sys' AND module='global'");
+                            $sth = $db->prepare('UPDATE ' . NV_CONFIG_GLOBALTABLE . " SET config_value= :config_value WHERE config_name = :config_name AND lang = 'sys' AND module='global'");
                             $sth->bindParam(':config_name', $config_name, PDO::PARAM_STR);
                             $sth->bindParam(':config_value', $config_value, PDO::PARAM_STR);
                             $sth->execute();
@@ -1702,7 +1797,7 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
 
     $contents = $NvUpdate->step2($array, $nv_update_config['substep']);
 } elseif ($nv_update_config['step'] == 3) {// Hoan tat nang cap
-    $array = array();
+    $array = [];
 
     // Lay thong tin phien ban va module
     if ($nv_Request->isset_request('load', 'get')) {
@@ -1716,8 +1811,8 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
             }
 
             $array['current_version'] = $global_config['version'];
-            $array['newVersionCode'] = ( string )$version->version;
-            $array['newVersion'] = $array['newVersionCode'] . ' - ' . ( string )$version->name;
+            $array['newVersionCode'] = (string) $version->version;
+            $array['newVersion'] = $array['newVersionCode'] . ' - ' . (string) $version->name;
 
             $array['checkversion'] = false;
             if (nv_version_compare($global_config['version'], $array['newVersionCode']) < 0) {
@@ -1734,41 +1829,41 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
 
             $XML_exts = $XML_exts->xpath('extension');
 
-            $exts = array();
+            $exts = [];
             $i = 0;
             foreach ($XML_exts as $extname => $values) {
-                $exts[$i] = array(
-                    'id' => ( int ) $values->id,
-                    'type' => ( string ) $values->type,
-                    'name' => ( string ) $values->name,
-                    'version' => ( string ) $values->version,
-                    'date' => ( string ) $values->date,
-                    'new_version' => ( string ) $values->new_version,
-                    'new_date' => ( string ) $values->new_date,
-                    'author' => ( string ) $values->author,
-                    'license' => ( string ) $values->license,
-                    'mode' => ( string ) $values->mode,
-                    'message' => ( string ) $values->message,
-                    'link' => ( string ) $values->link,
-                    'support' => ( string ) $values->support,
-                    'updateable' => array(),
-                    'origin' => (( string ) $values->origin) == 'true' ? true : false,
-                );
+                $exts[$i] = [
+                    'id' => (int) $values->id,
+                    'type' => (string) $values->type,
+                    'name' => (string) $values->name,
+                    'version' => (string) $values->version,
+                    'date' => (string) $values->date,
+                    'new_version' => (string) $values->new_version,
+                    'new_date' => (string) $values->new_date,
+                    'author' => (string) $values->author,
+                    'license' => (string) $values->license,
+                    'mode' => (string) $values->mode,
+                    'message' => (string) $values->message,
+                    'link' => (string) $values->link,
+                    'support' => (string) $values->support,
+                    'updateable' => [],
+                    'origin' => ((string) $values->origin) == 'true' ? true : false,
+                ];
 
                 // Xu ly update
                 $updateables = $values->xpath('updateable/upds/upd');
 
-                if (! empty($updateables)) {
+                if (!empty($updateables)) {
                     foreach ($updateables as $updateable) {
-                        $exts[$i]['updateable'][] = array(
-                            'fid' => ( string ) $updateable->upd_fid,
-                            'old' => explode(',', ( string ) $updateable->upd_old),
-                            'new' => ( string ) $updateable->upd_new,
-                        );
+                        $exts[$i]['updateable'][] = [
+                            'fid' => (string) $updateable->upd_fid,
+                            'old' => explode(',', (string) $updateable->upd_old),
+                            'new' => (string) $updateable->upd_new,
+                        ];
                     }
                 }
 
-                $i ++;
+                ++$i;
                 unset($updateables, $updateable);
             }
 
@@ -1782,28 +1877,28 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
 
             $XML_exts = $XML_exts->xpath('extension');
 
-            $onlineModules = array();
+            $onlineModules = [];
             foreach ($XML_exts as $extname => $values) {
-                $exts_type = trim((string)$values->type);
-                $exts_name = trim((string)$values->name);
+                $exts_type = trim((string) $values->type);
+                $exts_name = trim((string) $values->name);
                 if ($exts_type == 'module') {
-                    $onlineModules[$exts_name] = array(
-                        'id' => (int)$values->id,
-                        'type' => (string)$values->type,
-                        'name' => (string)$values->name,
-                        'version' => (string)$values->version,
-                        'date' => (string)$values->date,
-                        'new_version' => (string)$values->new_version,
-                        'new_date' => (string)$values->new_date,
-                        'author' => (string)$values->author,
-                        'license' => (string)$values->license,
-                        'mode' => (string)$values->mode,
-                        'message' => (string)$values->message,
-                        'link' => (string)$values->link,
-                        'support' => (string)$values->support,
-                        'updateable' => array(),
-                        'origin' => ((string)$values->origin) == 'true' ? true : false,
-                    );
+                    $onlineModules[$exts_name] = [
+                        'id' => (int) $values->id,
+                        'type' => (string) $values->type,
+                        'name' => (string) $values->name,
+                        'version' => (string) $values->version,
+                        'date' => (string) $values->date,
+                        'new_version' => (string) $values->new_version,
+                        'new_date' => (string) $values->new_date,
+                        'author' => (string) $values->author,
+                        'license' => (string) $values->license,
+                        'mode' => (string) $values->mode,
+                        'message' => (string) $values->message,
+                        'link' => (string) $values->link,
+                        'support' => (string) $values->support,
+                        'updateable' => [],
+                        'origin' => ((string) $values->origin) == 'true' ? true : false,
+                    ];
 
                     $onlineModules[$exts_name]['pubtime'] = strtotime($onlineModules[$exts_name]['date']);
 
@@ -1812,11 +1907,11 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
 
                     if (!empty($updateables)) {
                         foreach ($updateables as $updateable) {
-                            $onlineModules[$exts_name]['updateable'][] = array(
-                                'fid' => (string)$updateable->upd_fid,
-                                'old' => explode(',', (string)$updateable->upd_old),
-                                'new' => (string)$updateable->upd_new,
-                            );
+                            $onlineModules[$exts_name]['updateable'][] = [
+                                'fid' => (string) $updateable->upd_fid,
+                                'old' => explode(',', (string) $updateable->upd_old),
+                                'new' => (string) $updateable->upd_new,
+                            ];
                         }
                     }
 
@@ -1826,9 +1921,14 @@ if ($nv_update_config['step'] == 1) {// Kiem tra phien ban va tuong thich du lie
 
             $NvUpdate->module_com_info($onlineModules);
         } else {
-            die('&nbsp;');
+            exit('&nbsp;');
         }
     } else {
+        // Gọi thêm các công việc khác sau khi update xong.
+        if (file_exists(NV_ROOTDIR . '/install/update_step_3.php')) {
+            require NV_ROOTDIR . '/install/update_step_3.php';
+        }
+
         // Xoa toan bo cache
         $nv_Cache->delAll();
 

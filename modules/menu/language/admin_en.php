@@ -1,21 +1,21 @@
 <?php
 
 /**
-* @Project NUKEVIET 4.x
-* @Author VINADES.,JSC (contact@vinades.vn)
-* @Copyright (C) 2016 VINADES.,JSC. All rights reserved
-* @Language English
-* @License CC BY-SA (http://creativecommons.org/licenses/by-sa/4.0/)
-* @Createdate Apr 15, 2011, 08:22:00 AM
-*/
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
+ */
 
-if (! defined('NV_ADMIN') or ! defined('NV_MAINFILE')) {
-    die( 'Stop!!!' );
+if (!defined('NV_ADMIN') or !defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
-$lang_translator['author'] = 'VINADES.,JSC (contact@vinades.vn)';
+$lang_translator['author'] = 'VINADES.,JSC <contact@vinades.vn>';
 $lang_translator['createdate'] = '15/04/2011, 15:22';
-$lang_translator['copyright'] = '@Copyright (C) 2010 VINADES.,JSC. All rights reserved';
+$lang_translator['copyright'] = '@Copyright (C) 2009-2021 VINADES.,JSC. All rights reserved';
 $lang_translator['info'] = '';
 $lang_translator['langtype'] = 'lang_module';
 
@@ -46,7 +46,6 @@ $lang_module['action'] = 'Activities';
 $lang_module['display'] = 'Display';
 $lang_module['data_no'] = 'There is no data in the system';
 $lang_module['back'] = 'Back';
-$lang_module['title_exit_cat'] = 'That name already exists';
 $lang_module['add_item'] = 'Add Item';
 $lang_module['title'] = 'Item name';
 $lang_module['item_menu'] = 'Elements of module';
@@ -66,7 +65,6 @@ $lang_module['cat0'] = 'Main item';
 $lang_module['cho_item'] = 'Choose the type of module';
 $lang_module['cats'] = 'Belong to Item';
 $lang_module['caton'] = 'submenu, if you delete the submenu will be removed?';
-$lang_module['error_menu_link'] = 'Error: You do not give the url';
 $lang_module['name_block'] = 'Menu block';
 $lang_module['here'] = 'here';
 $lang_module['groups'] = 'Select groups';
@@ -91,5 +89,7 @@ $lang_module['action_menu_sys_1'] = 'Module name';
 $lang_module['action_menu_sys_2'] = 'Module name, submenu is catalogs or functions';
 $lang_module['action_menu_sys_3'] = 'Catalogs or functions in module';
 $lang_module['icon'] = 'Icon';
+$lang_module['image'] = 'Image';
 $lang_module['action_form'] = 'Submit';
 $lang_module['msgnocheck'] = 'No menu selected';
+$lang_module['id'] = 'ID';

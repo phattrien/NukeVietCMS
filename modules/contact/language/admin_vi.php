@@ -1,21 +1,21 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @Language Tiếng Việt
- * @License CC BY-SA (http://creativecommons.org/licenses/by-sa/4.0/)
- * @Createdate Mar 04, 2010, 03:22:00 PM
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_ADMIN') or ! defined('NV_MAINFILE')) {
-    die('Stop!!!');
+if (!defined('NV_ADMIN') or !defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
-$lang_translator['author'] = 'VINADES.,JSC (contact@vinades.vn)';
+$lang_translator['author'] = 'VINADES.,JSC <contact@vinades.vn>';
 $lang_translator['createdate'] = '04/03/2010, 15:22';
-$lang_translator['copyright'] = '@Copyright (C) 2012 VINADES.,JSC. All rights reserved';
+$lang_translator['copyright'] = '@Copyright (C) 2009-2021 VINADES.,JSC. All rights reserved';
 $lang_translator['info'] = '';
 $lang_translator['langtype'] = 'lang_module';
 
@@ -23,6 +23,7 @@ $lang_module['edit_title'] = 'Xem nội dung gửi';
 $lang_module['add_row_title'] = 'Thêm bộ phận';
 $lang_module['department_title'] = 'Các bộ phận';
 $lang_module['department_no_home'] = 'Không hiển thị tại trang chính module';
+$lang_module['department_parent'] = 'Thuộc bộ phận';
 $lang_module['alias'] = 'Liên kết tĩnh';
 $lang_module['image'] = 'Hình ảnh';
 $lang_module['error_alias'] = 'Lỗi: chưa có liên kết tĩnh';
@@ -74,6 +75,13 @@ $lang_module['delall'] = 'Xóa tất cả';
 $lang_module['siteinfo_new'] = 'Liên hệ chưa đọc';
 $lang_module['no_row_contact'] = 'Không có liên hệ nào gửi đến bạn';
 $lang_module['url_for_iframe'] = 'Liên kết dùng chèn cho iframe';
+$lang_module['supporter'] = 'Nhân viên hỗ trợ';
+$lang_module['supporter_add'] = 'Thêm nhân viên hỗ trợ';
+$lang_module['supporter_edit'] = 'Sửa thông tin nhân viên hỗ trợ';
+$lang_module['supporter_contact_add'] = 'Thêm thông tin';
+$lang_module['add'] = 'Thêm mới';
+$lang_module['active'] = 'Hoạt động';
+$lang_module['full_name'] = 'Họ tên';
 
 $lang_module['notification_contact_new'] = '<strong>%s</strong> gửi thư liên hệ với tiêu đề <strong>%s</strong>';
 $lang_module['is_default'] = 'Mặc định';
@@ -85,4 +93,26 @@ $lang_module['cats'] = 'Các chủ đề liên quan';
 $lang_module['cat'] = 'Chủ đề';
 $lang_module['mark_as_unread'] = 'Đánh dấu là chưa đọc';
 $lang_module['mark_as_read'] = 'Đánh dấu là đã đọc';
+$lang_module['mark_as_forward'] = 'Chuyển tiếp';
 $lang_module['please_choose'] = 'Hãy chọn ít nhất một thư trong danh sách trên.';
+
+$lang_module['error_required_departmentid'] = 'Lỗi: bạn cần nhập dữ liệu cho Departmentid';
+$lang_module['error_required_full_name'] = 'Lỗi: bạn cần nhập dữ liệu cho Full name';
+$lang_module['error_required_phone'] = 'Lỗi: bạn cần nhập dữ liệu cho Phone';
+$lang_module['forward'] = 'Chuyển tiếp tới: %s';
+$lang_module['forwarded'] = 'Thư đã chuyển tiếp';
+$lang_module['error_mail_empty'] = 'Lỗi: Bạn chưa nhập email';
+
+$lang_module['config'] = 'Cấu hình module';
+$lang_module['config_sendcopymode'] = 'Quyền gửi bản sao tới email';
+$lang_module['config_sendcopymode0'] = 'Thành viên đã xác thực email';
+$lang_module['config_sendcopymode1'] = 'Tất cả người dùng';
+
+$lang_module['processed_by'] = 'Người thực hiện: ';
+$lang_module['processed_time'] = 'Thời gian: ';
+$lang_module['mark_as_processed'] = 'Đánh dấu đã xử lý';
+$lang_module['mark_as_unprocess'] = 'Đánh dấu chưa xử lý';
+$lang_module['tt3_row_title'] = 'Đã xử lý';
+$lang_module['process'] = 'Đã xử lý';
+$lang_module['row_new'] = 'Thư mới';
+$lang_module['content_security_warning'] = 'Nội dung dưới đây do người gửi tự nhập và có thể chứa liên kết, hình ảnh giả mạo. Hãy kiểm tra kỹ địa chỉ trước khi nhấp vào liên kết (di chuột lên liên kết để xem địa chỉ thật). Không nhập mật khẩu hay thông tin đăng nhập vào trang được mở từ nội dung này.';

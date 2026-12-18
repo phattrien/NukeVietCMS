@@ -1,31 +1,34 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 2-2-2010 12:55
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
 if (!defined('NV_IS_FILE_LANG')) {
-    die('Stop!!!');
+    exit('Stop!!!');
 }
 
 $page_title = $lang_module['nv_lang_data'];
 $_md5_lang_multi = md5('lang_multi_' . NV_CHECK_SESSION);
-$lang_module['nv_data_note'] = sprintf($lang_module['nv_data_note'], NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&lang_multi=' . $_md5_lang_multi);
+if (!$global_config['lang_multi']) {
+    $lang_module['nv_data_note'] = sprintf($lang_module['nv_data_note2'], NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&lang_multi=' . $_md5_lang_multi) . ' ' . $lang_module['nv_data_note'];
+}
 
 $_lang_multi = $nv_Request->get_title('lang_multi', 'get', '');
 
 if ($_lang_multi == $_md5_lang_multi) {
     $errormess = '';
-    $array_config_global = array();
+    $array_config_global = [];
     $array_config_global['lang_multi'] = 1;
     $array_config_global['rewrite_optional'] = 0;
     $array_config_global['rewrite_op_mod'] = '';
 
-    $sth = $db->prepare("UPDATE " . NV_CONFIG_GLOBALTABLE . " SET config_value = :config_value WHERE lang = 'sys' AND module = 'global' AND config_name = :config_name");
+    $sth = $db->prepare('UPDATE ' . NV_CONFIG_GLOBALTABLE . " SET config_value = :config_value WHERE lang = 'sys' AND module = 'global' AND config_name = :config_name");
     foreach ($array_config_global as $config_name => $config_value) {
         $sth->bindParam(':config_name', $config_name, PDO::PARAM_STR, 30);
         $sth->bindParam(':config_value', $config_value, PDO::PARAM_STR);
@@ -34,19 +37,19 @@ if ($_lang_multi == $_md5_lang_multi) {
 
     nv_save_file_config_global();
 
-    $array_config_rewrite = array(
+    $array_config_rewrite = [
+        'rewrite_enable' => $global_config['rewrite_enable'],
         'rewrite_optional' => $array_config_global['rewrite_optional'],
         'rewrite_endurl' => $global_config['rewrite_endurl'],
         'rewrite_exturl' => $global_config['rewrite_exturl'],
         'rewrite_op_mod' => $array_config_global['rewrite_op_mod'],
         'ssl_https' => $global_config['ssl_https']
-    );
+    ];
     $rewrite = nv_rewrite_change($array_config_rewrite);
     if (empty($rewrite[0])) {
         $lang_module['nv_data_note'] .= sprintf($lang_module['err_writable'], $rewrite[1]);
     } else {
-        Header('Location: ' . NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '&rand=' . nv_genpass());
-        exit();
+        nv_redirect_location(NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '&rand=' . nv_genpass());
     }
 }
 
@@ -56,13 +59,56 @@ $xtpl = new XTemplate('main.tpl', NV_ROOTDIR . '/themes/' . $global_config['modu
 $xtpl->assign('LANG', $lang_module);
 $xtpl->assign('GLANG', $lang_global);
 
-$array_lang_setup = array();
-$result = $db->query('SELECT lang, setup FROM ' . $db_config['prefix'] . '_setup_language');
+$array_lang_setup = [];
+$db->sqlreset()->select('*')->from($db_config['prefix'] . '_setup_language')->order('weight ASC');
+$result = $db->query($db->sql());
 while ($row = $result->fetch()) {
-    $array_lang_setup[$row['lang']] = intval($row['setup']);
+    $array_lang_setup[$row['lang']] = (int) ($row['setup']);
 }
 
 if (defined('NV_IS_GODADMIN') or ($global_config['idsite'] > 0 and defined('NV_IS_SPADMIN'))) {
+    // Change weight
+    if ($nv_Request->isset_request('changeweight', 'post')) {
+        if (!defined('NV_IS_AJAX')) {
+            exit('NO_Access denied!!!');
+        }
+
+        $keylang = $nv_Request->get_title('keylang', 'post', '');
+
+        if (!isset($array_lang_setup[$keylang])) {
+            exit('NO_Access denied!!!');
+        }
+
+        $new_weight = $nv_Request->get_int('new_weight', 'post', 0);
+        if (empty($new_weight)) {
+            exit('NO_Access denied!!!');
+        }
+
+        $sql = 'SELECT lang FROM ' . $db_config['prefix'] . '_setup_language WHERE lang!=' . $db->quote($keylang) . ' ORDER BY weight ASC';
+        $result = $db->query($sql);
+
+        $weight = 0;
+        while ($row = $result->fetch()) {
+            ++$weight;
+            if ($weight == $new_weight) {
+                ++$weight;
+            }
+
+            $sql = 'UPDATE ' . $db_config['prefix'] . '_setup_language SET weight=' . $weight . ' WHERE lang=' . $db->quote($row['lang']);
+            $db->query($sql);
+        }
+
+        $sql = 'UPDATE ' . $db_config['prefix'] . '_setup_language SET weight=' . $new_weight . ' WHERE lang=' . $db->quote($keylang);
+        $db->query($sql);
+
+        nv_update_config_allow_sitelangs();
+        nv_save_file_config_global();
+
+        include NV_ROOTDIR . '/includes/header.php';
+        echo 'OK_' . $keylang;
+        include NV_ROOTDIR . '/includes/footer.php';
+    }
+
     $checksess = $nv_Request->get_title('checksess', 'get', '');
     $keylang = $nv_Request->get_title('keylang', 'get', '', 1);
     $deletekeylang = $nv_Request->get_title('deletekeylang', 'get', '', 1);
@@ -78,17 +124,12 @@ if (defined('NV_IS_GODADMIN') or ($global_config['idsite'] > 0 and defined('NV_I
             if ($activelang) {
                 $allow_sitelangs[] = $keylang;
             } elseif ($keylang != $global_config['site_lang']) {
-                $allow_sitelangs = array_diff($allow_sitelangs, array(
+                $allow_sitelangs = array_diff($allow_sitelangs, [
                     $keylang
-                ));
+                ]);
             }
 
-            $allow_sitelangs = array_unique($allow_sitelangs);
-
-            $sth = $db->prepare("UPDATE " . NV_CONFIG_GLOBALTABLE . " SET config_value = :config_value WHERE lang='sys' AND module = 'global' AND config_name = 'allow_sitelangs'");
-            $sth->bindValue(':config_value', implode(',', $allow_sitelangs), PDO::PARAM_STR);
-            $sth->execute();
-
+            nv_update_config_allow_sitelangs(array_unique($allow_sitelangs));
             nv_save_file_config_global();
 
             $xtpl->assign('URL', NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op);
@@ -99,10 +140,9 @@ if (defined('NV_IS_GODADMIN') or ($global_config['idsite'] > 0 and defined('NV_I
             echo nv_admin_theme($contents);
             include NV_ROOTDIR . '/includes/footer.php';
         } else {
-            Header('Location: ' . NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=site&' . NV_OP_VARIABLE . '=edit&idsite=' . $global_config['idsite']);
-            die();
+            nv_redirect_location(NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=site&' . NV_OP_VARIABLE . '=edit&idsite=' . $global_config['idsite']);
         }
-    } elseif ($checksess == md5($keylang . NV_CHECK_SESSION) and in_array($keylang, $lang_array_exit)) {
+    } elseif ($checksess == md5($keylang . NV_CHECK_SESSION) and in_array($keylang, $lang_array_exit, true)) {
         if (isset($array_lang_setup[$keylang]) and $array_lang_setup[$keylang] == 1) {
             include NV_ROOTDIR . '/includes/header.php';
             echo nv_admin_theme($lang_module['nv_data_setup']);
@@ -110,7 +150,7 @@ if (defined('NV_IS_GODADMIN') or ($global_config['idsite'] > 0 and defined('NV_I
         } elseif ($global_config['lang_multi']) {
             nv_insert_logs(NV_LANG_DATA, $module_name, $lang_module['nv_setup_new'] . ' ' . $lang_module['nv_lang_data'], ' langkey : ' . $keylang, $admin_info['userid']);
 
-            $site_theme = $db->query("SELECT config_value FROM " . NV_CONFIG_GLOBALTABLE . " where lang='" . $global_config['site_lang'] . "' AND module='global' AND config_name='site_theme'")->fetchColumn();
+            $site_theme = $db->query('SELECT config_value FROM ' . NV_CONFIG_GLOBALTABLE . " where lang='" . $global_config['site_lang'] . "' AND module='global' AND config_name='site_theme'")->fetchColumn();
 
             $global_config['site_theme'] = $site_theme;
 
@@ -155,19 +195,20 @@ if (defined('NV_IS_GODADMIN') or ($global_config['idsite'] > 0 and defined('NV_I
                 }
                 $lang_data = $filesavedata;
 
-                $install_lang = array(); //DO NOT DELETE THIS LINE
-                $menu_rows_lev0 = array(); //DO NOT DELETE THIS LINE
-                $menu_rows_lev1 = array(); //DO NOT DELETE THIS LINE
-
+                $install_lang = []; //DO NOT DELETE THIS LINE
+                $menu_rows_lev0 = []; //DO NOT DELETE THIS LINE
+                $menu_rows_lev1 = []; //DO NOT DELETE THIS LINE
 
                 include_once NV_ROOTDIR . '/install/data_' . $filesavedata . '.php';
 
                 $result = $db->query('SELECT * FROM ' . $db_config['prefix'] . '_' . $keylang . '_modules ORDER BY weight ASC');
                 while ($row = $result->fetch()) {
                     $setmodule = $row['title'];
-                    $row['module_file'] = $row['module_file'];
 
-                    if (in_array($row['module_file'], $modules_exit) and in_array($setmodule, $array_module_setup)) {
+                    if (in_array($row['module_file'], $modules_exit, true) and in_array($setmodule, $array_module_setup, true)) {
+                        if (!defined('NV_LANGUAGE_ADD')) {
+                            define('NV_LANGUAGE_ADD', true);
+                        }
                         nv_setup_data_module($keylang, $setmodule);
                     } else {
                         $sth = $db->prepare('DELETE FROM ' . $db_config['prefix'] . '_' . $keylang . '_modules WHERE title= :module');
@@ -178,10 +219,10 @@ if (defined('NV_IS_GODADMIN') or ($global_config['idsite'] > 0 and defined('NV_I
 
                 // Cai dat du lieu mau
                 $global_config['site_home_module'] = 'users';
-                $_site_home_module = $db->query("SELECT config_value FROM " . $db_config['prefix'] . "_config WHERE module = 'global' AND config_name = 'site_home_module' AND lang=" . $db->quote($global_config['site_lang']))
+                $_site_home_module = $db->query('SELECT config_value FROM ' . $db_config['prefix'] . "_config WHERE module = 'global' AND config_name = 'site_home_module' AND lang=" . $db->quote($global_config['site_lang']))
                     ->fetchColumn();
                 if (!empty($_site_home_module)) {
-                    $result = $db->query("SELECT COUNT(*) FROM " . $db_config['prefix'] . "_" . $keylang . "_modules where title=" . $db->quote($_site_home_module));
+                    $result = $db->query('SELECT COUNT(*) FROM ' . $db_config['prefix'] . '_' . $keylang . '_modules where title=' . $db->quote($_site_home_module));
                     if ($result->fetchColumn()) {
                         $global_config['site_home_module'] = $_site_home_module;
                     }
@@ -190,10 +231,10 @@ if (defined('NV_IS_GODADMIN') or ($global_config['idsite'] > 0 and defined('NV_I
                 try {
                     include_once NV_ROOTDIR . '/install/data_by_lang.php';
                     //xoa du lieu tai bang nvx_vi_modules
-                    $db->query("DELETE FROM " . $db_config['prefix'] . "_" . $lang_data . "_modules WHERE module_file NOT IN ('" . implode("', '", $modules_exit) . "')");
+                    $db->query('DELETE FROM ' . $db_config['prefix'] . '_' . $lang_data . "_modules WHERE module_file NOT IN ('" . implode("', '", $modules_exit) . "')");
 
                     //xoa du lieu tai bang nvx_setup_extensions
-                    $db->query("DELETE FROM " . $db_config['prefix'] . "_setup_extensions WHERE basename NOT IN ('" . implode("', '", $modules_exit) . "') AND type='module'");
+                    $db->query('DELETE FROM ' . $db_config['prefix'] . "_setup_extensions WHERE basename NOT IN ('" . implode("', '", $modules_exit) . "') AND type='module'");
 
                     //xoa du lieu tai bang nvx_vi_blocks_groups
                     $db->query('DELETE FROM ' . $db_config['prefix'] . '_' . $lang_data . '_blocks_groups WHERE module!=\'theme\' AND module NOT IN (SELECT title FROM ' . $db_config['prefix'] . '_' . $lang_data . '_modules)');
@@ -208,18 +249,22 @@ if (defined('NV_IS_GODADMIN') or ($global_config['idsite'] > 0 and defined('NV_I
                     $db->query('DELETE FROM ' . $db_config['prefix'] . '_' . $lang_data . '_modfuncs WHERE in_module NOT IN (SELECT title FROM ' . $db_config['prefix'] . '_' . $lang_data . '_modules)');
 
                     //xoa du lieu tai bang nvx_config
-                    $db->query("DELETE FROM " . $db_config['prefix'] . "_config WHERE lang= '" . $lang_data . "' AND module!='global' AND module NOT IN (SELECT title FROM " . $db_config['prefix'] . "_" . $lang_data . "_modules)");
+                    $db->query('DELETE FROM ' . $db_config['prefix'] . "_config WHERE lang= '" . $lang_data . "' AND module!='global' AND module NOT IN (SELECT title FROM " . $db_config['prefix'] . '_' . $lang_data . '_modules)');
 
-                    $result = $db->query("SELECT COUNT(*) FROM " . $db_config['prefix'] . "_" . $lang_data . "_modules WHERE title='news'");
+                    $result = $db->query('SELECT COUNT(*) FROM ' . $db_config['prefix'] . '_' . $lang_data . "_modules WHERE title='news'");
                     if ($result->fetchColumn()) {
                         $result = $db->query('SELECT catid FROM ' . $db_config['prefix'] . '_' . $lang_data . '_news_cat ORDER BY sort ASC');
-                        while (list ($catid_i) = $result->fetch(3)) {
+                        while ($_scratch = $result->fetch(3)) {
+                            list($catid_i) = $_scratch;
+                            unset($_scratch);
                             nv_copy_structure_table($db_config['prefix'] . '_' . $lang_data . '_news_' . $catid_i, $db_config['prefix'] . '_' . $lang_data . '_news_rows');
                         }
                         $result->closeCursor();
 
                         $result = $db->query('SELECT id, listcatid FROM ' . $db_config['prefix'] . '_' . $lang_data . '_news_rows ORDER BY id ASC');
-                        while (list ($id, $listcatid) = $result->fetch(3)) {
+                        while ($_scratch = $result->fetch(3)) {
+                            list($id, $listcatid) = $_scratch;
+                            unset($_scratch);
                             $arr_catid = explode(',', $listcatid);
                             foreach ($arr_catid as $catid) {
                                 $db->query('INSERT INTO ' . $db_config['prefix'] . '_' . $lang_data . '_news_' . $catid . ' SELECT * FROM ' . $db_config['prefix'] . '_' . $lang_data . '_news_rows WHERE id=' . $id);
@@ -269,7 +314,7 @@ if (defined('NV_IS_GODADMIN') or ($global_config['idsite'] > 0 and defined('NV_I
             echo nv_admin_theme($lang_module['nv_data_note']);
             include NV_ROOTDIR . '/includes/footer.php';
         }
-    } elseif ($checksess == md5($deletekeylang . NV_CHECK_SESSION . 'deletekeylang') and !in_array($deletekeylang, $global_config['allow_sitelangs'])) {
+    } elseif ($checksess == md5($deletekeylang . NV_CHECK_SESSION . 'deletekeylang') and !in_array($deletekeylang, $global_config['allow_sitelangs'], true) and in_array($deletekeylang, $lang_array_exit, true)) {
         define('NV_IS_FILE_MODULES', true);
 
         $lang = $deletekeylang;
@@ -279,10 +324,15 @@ if (defined('NV_IS_GODADMIN') or ($global_config['idsite'] > 0 and defined('NV_I
         $sql = 'SELECT title, module_file, module_data FROM ' . $db_config['prefix'] . '_' . $lang . '_modules ORDER BY weight ASC';
         $result_del_module = $db->query($sql);
 
-        while (list ($title, $module_file, $module_data) = $result_del_module->fetch(3)) {
+        while ($_scratch = $result_del_module->fetch(3)) {
+            list($title, $module_file, $module_data) = $_scratch;
+            unset($_scratch);
             if (file_exists(NV_ROOTDIR . '/modules/' . $module_file . '/action_' . $db->dbtype . '.php')) {
-                $sql_drop_module = array();
+                $sql_drop_module = [];
 
+                if (!defined('NV_LANGUAGE_DELETE')) {
+                    define('NV_LANGUAGE_DELETE', true);
+                }
                 include NV_ROOTDIR . '/modules/' . $module_file . '/action_' . $db->dbtype . '.php';
                 if (!empty($sql_drop_module)) {
                     foreach ($sql_drop_module as $sql) {
@@ -310,62 +360,106 @@ if (defined('NV_IS_GODADMIN') or ($global_config['idsite'] > 0 and defined('NV_I
             }
         }
 
-        $db->query("DELETE FROM " . NV_CONFIG_GLOBALTABLE . " WHERE lang = '" . $deletekeylang . "'");
-        $db->query("DELETE FROM " . $db_config['prefix'] . "_setup_language WHERE lang = '" . $deletekeylang . "'");
+        $db->query('DELETE FROM ' . NV_CONFIG_GLOBALTABLE . " WHERE lang = '" . $deletekeylang . "'");
+        $db->query('DELETE FROM ' . $db_config['prefix'] . "_setup_language WHERE lang = '" . $deletekeylang . "'");
+
+        $sql = 'SELECT lang FROM ' . $db_config['prefix'] . '_setup_language ORDER BY weight ASC';
+        $result = $db->query($sql);
+
+        $weight = 0;
+        while ($row = $result->fetch()) {
+            ++$weight;
+            $sql = 'UPDATE ' . $db_config['prefix'] . '_setup_language SET weight=' . $weight . ' WHERE lang=' . $db->quote($row['lang']);
+            $db->query($sql);
+        }
+
+        nv_deletefile(NV_ROOTDIR . '/' . NV_DATADIR . '/disable_site_content.' . $deletekeylang . '.txt');
 
         $nv_Cache->delAll();
 
-        Header('Location: ' . NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . $global_config['site_lang'] . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '&' . NV_LANG_VARIABLE . '=' . $global_config['site_lang'] . '&rand=' . nv_genpass());
-        exit();
+        nv_redirect_location(NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . $global_config['site_lang'] . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '&' . NV_LANG_VARIABLE . '=' . $global_config['site_lang'] . '&rand=' . nv_genpass());
     }
 }
 
-$a = 0;
-foreach ($lang_array_exit as $keylang) {
-    $delete = '';
-    $allow_sitelangs = '';
+$array_lang_installed = [];
+$num = sizeof($array_lang_setup);
+$weight = 0;
+foreach ($array_lang_setup as $keylang => $setup) {
+    if (in_array($keylang, $lang_array_exit, true)) {
+        ++$weight;
+        $xtpl->assign('ROW', [
+            'keylang' => $keylang,
+            'name' => $language_array[$keylang]['name']
+        ]);
 
-    $xtpl->assign('ROW', array(
-        'keylang' => $keylang,
-        'name' => $language_array[$keylang]['name']
-    ));
+        if ($setup == 1) {
+            $array_lang_installed[$keylang] = $keylang;
+        }
 
-    if (defined('NV_IS_GODADMIN') or ($global_config['idsite'] > 0 and defined('NV_IS_SPADMIN'))) {
-        if (isset($array_lang_setup[$keylang]) and $array_lang_setup[$keylang] == 1) {
-            if (!in_array($keylang, $global_config['allow_sitelangs'])) {
+        for ($i = 1; $i <= $num; ++$i) {
+            $xtpl->assign('WEIGHT', [
+                'w' => $i,
+                'selected' => ($i == $weight) ? ' selected="selected"' : ''
+            ]);
+
+            $xtpl->parse('main.installed_loop.weight');
+        }
+
+        if (defined('NV_IS_GODADMIN') or ($global_config['idsite'] > 0 and defined('NV_IS_SPADMIN')) and $setup == 1) {
+            if (!in_array($keylang, $global_config['allow_sitelangs'], true)) {
                 $xtpl->assign('DELETE', NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=' . $module_name . '&amp;' . NV_OP_VARIABLE . '=' . $op . '&amp;deletekeylang=' . $keylang . '&amp;checksess=' . md5($keylang . NV_CHECK_SESSION . 'deletekeylang'));
 
-                $xtpl->parse('main.loop.setup_delete');
+                $xtpl->parse('main.installed_loop.setup_delete');
             } else {
-                $xtpl->parse('main.loop.setup_note');
+                $xtpl->parse('main.installed_loop.setup_note');
             }
 
             if ($keylang != $global_config['site_lang']) {
                 $selected_yes = $selected_no = ' ';
 
-                if (in_array($keylang, $global_config['allow_sitelangs'])) {
+                if (in_array($keylang, $global_config['allow_sitelangs'], true)) {
                     $selected_yes = ' selected="selected"';
                 } else {
                     $selected_no = ' selected="selected"';
                 }
 
-                $xtpl->assign('ALLOW_SITELANGS', array(
+                $xtpl->assign('ALLOW_SITELANGS', [
                     'selected_yes' => $selected_yes,
                     'selected_no' => $selected_no,
                     'url_yes' => NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=' . $module_name . '&amp;' . NV_OP_VARIABLE . '=' . $op . '&amp;keylang=' . $keylang . '&amp;activelang=1&amp;checksess=' . md5('activelang_' . $keylang . NV_CHECK_SESSION),
                     'url_no' => NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=' . $module_name . '&amp;' . NV_OP_VARIABLE . '=' . $op . '&amp;keylang=' . $keylang . '&amp;activelang=0&amp;checksess=' . md5('activelang_' . $keylang . NV_CHECK_SESSION)
-                ));
+                ]);
 
-                $xtpl->parse('main.loop.allow_sitelangs');
+                $xtpl->parse('main.installed_loop.allow_sitelangs');
             } else {
-                $xtpl->parse('main.loop.allow_sitelangs_note');
+                $xtpl->parse('main.installed_loop.allow_sitelangs_note');
             }
-        } else {
-            $xtpl->assign('INSTALL', NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=' . $module_name . '&amp;' . NV_OP_VARIABLE . '=' . $op . '&amp;keylang=' . $keylang . '&amp;checksess=' . md5($keylang . NV_CHECK_SESSION));
-            $xtpl->parse('main.loop.setup_new');
         }
+
+        $xtpl->parse('main.installed_loop');
     }
-    $xtpl->parse('main.loop');
+}
+
+$lang_can_install = false;
+foreach ($lang_array_exit as $keylang) {
+    if (!isset($array_lang_installed[$keylang])) {
+        $lang_can_install = true;
+
+        $xtpl->assign('ROW', [
+            'keylang' => $keylang,
+            'name' => $language_array[$keylang]['name']
+        ]);
+
+        if (defined('NV_IS_GODADMIN') or ($global_config['idsite'] > 0 and defined('NV_IS_SPADMIN'))) {
+            $xtpl->assign('INSTALL', NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=' . $module_name . '&amp;' . NV_OP_VARIABLE . '=' . $op . '&amp;keylang=' . $keylang . '&amp;checksess=' . md5($keylang . NV_CHECK_SESSION));
+            $xtpl->parse('main.can_install.loop.setup_new');
+        }
+        $xtpl->parse('main.can_install.loop');
+    }
+}
+
+if ($lang_can_install) {
+    $xtpl->parse('main.can_install');
 }
 
 $xtpl->parse('main');

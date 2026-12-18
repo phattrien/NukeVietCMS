@@ -1,34 +1,38 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 10/03/2010 10:51
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
 if (!defined('NV_IS_MOD_USER')) {
-    die('Stop!!!');
+    exit('Stop!!!');
+}
+
+if (defined('NV_IS_USER_FORUM')) {
+    require_once NV_ROOTDIR . '/' . $global_config['dir_forum'] . '/nukeviet/avatar.php';
+    exit();
 }
 
 if (!defined('NV_IS_ADMIN')) {
     if (!defined('NV_IS_USER') or !$global_config['allowuserlogin']) {
-        Header('Location: ' . nv_url_rewrite(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name, true));
-        die();
+        nv_redirect_location(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name);
     }
 
-    if ((int)$user_info['safemode'] > 0) {
-        Header('Location: ' . nv_url_rewrite(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&amp;' . NV_OP_VARIABLE . '=editinfo', true));
-        die();
+    if ((int) $user_info['safemode'] > 0) {
+        nv_redirect_location(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&amp;' . NV_OP_VARIABLE . '=editinfo');
     }
 }
 
 /**
  * updateAvatar()
  *
- * @param mixed $file
- * @return void
+ * @param string $file
+ * @throws PDOException
  */
 function updateAvatar($file)
 {
@@ -54,7 +58,7 @@ function updateAvatar($file)
         }
 
         $photo = SYSTEM_UPLOADS_DIR . '/' . $module_upload . '/' . $new_photo_name;
-        $stmt = $db->prepare('UPDATE ' . NV_MOD_TABLE . ' SET photo=:photo WHERE userid=' . $user_info['userid']);
+        $stmt = $db->prepare('UPDATE ' . NV_MOD_TABLE . ' SET photo=:photo, last_update=' . NV_CURRENTTIME . ' WHERE userid=' . $user_info['userid']);
         $stmt->bindParam(':photo', $photo, PDO::PARAM_STR);
         $stmt->execute();
     }
@@ -65,7 +69,7 @@ function updateAvatar($file)
 /**
  * deleteAvatar()
  *
- * @return void
+ * @throws PDOException
  */
 function deleteAvatar()
 {
@@ -81,63 +85,61 @@ function deleteAvatar()
             nv_deletefile(NV_ROOTDIR . '/' . $oldAvatar);
         }
 
-        $stmt = $db->prepare("UPDATE " . NV_MOD_TABLE . " SET photo='' WHERE userid=" . $user_info['userid']);
+        $stmt = $db->prepare('UPDATE ' . NV_MOD_TABLE . " SET photo='', last_update=" . NV_CURRENTTIME . ' WHERE userid=' . $user_info['userid']);
         $stmt->execute();
     }
 }
 
 $page_title = $lang_module['avatar_pagetitle'];
+$page_url = NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op;
 
-$array = array();
+$array = [];
 $array['success'] = 0;
 $array['error'] = '';
 $array['u'] = (isset($array_op[1]) and ($array_op[1] == 'upd' or $array_op[1] == 'opener' or $array_op[1] == 'src')) ? $array_op[1] : '';
-$array['checkss'] = NV_CHECK_SESSION;
+$array['checkss'] = md5(NV_CHECK_SESSION . '_' . $module_name . '_editinfo_' . $user_info['userid']);
 $checkss = $nv_Request->get_title('checkss', 'post', '');
 
-//Xoa avatar
-if ($checkss == $array['checkss'] && $nv_Request->isset_request('del', 'post')) {
-    deleteAvatar();
-    die(json_encode(array(
-        'status' => 'ok',
-        'input' => 'ok',
-        'mess' => $lang_module['editinfo_ok'])));
+if (!empty($array['u'])) {
+    $page_url .= '/' . $array['u'];
 }
 
-//global config
-$sql = "SELECT content FROM " . NV_MOD_TABLE . "_config WHERE config='avatar_width'";
-$result = $db->query($sql);
-$global_config['avatar_width'] = $result->fetchColumn();
-$result->closeCursor();
+if (defined('SSO_CLIENT_DOMAIN')) {
+    $allowed_client_origin = explode(',', SSO_CLIENT_DOMAIN);
+    $array['client'] = $nv_Request->get_title('client', 'get,post', '');
+    if (!empty($array['client']) and !in_array($array['client'], $allowed_client_origin, true)) {
+        // 406 Not Acceptable
+        nv_info_die($lang_global['error_404_title'], $lang_global['error_404_title'], $lang_global['error_404_content'], 406);
+    }
+}
 
-$sql = "SELECT content FROM " . NV_MOD_TABLE . "_config WHERE config='avatar_height'";
-$result = $db->query($sql);
-$global_config['avatar_height'] = $result->fetchColumn();
-$result->closeCursor();
+//Xoa avatar
+if ($checkss == $array['checkss'] and $nv_Request->isset_request('del', 'post')) {
+    deleteAvatar();
+    nv_jsonOutput([
+        'status' => 'ok',
+        'input' => 'ok',
+        'mess' => $lang_module['editinfo_ok']
+    ]);
+}
+
+$global_config['avatar_width'] = $global_users_config['avatar_width'];
+$global_config['avatar_height'] = $global_users_config['avatar_height'];
 
 if (isset($_FILES['image_file']) and is_uploaded_file($_FILES['image_file']['tmp_name']) and !empty($array['u'])) {
     // Get post data
-    $array['x1'] = $nv_Request->get_int('x1', 'post', 0);
-    $array['y1'] = $nv_Request->get_int('y1', 'post', 0);
-    $array['x2'] = $nv_Request->get_int('x2', 'post', 0);
-    $array['y2'] = $nv_Request->get_int('y2', 'post', 0);
-    $array['w'] = $nv_Request->get_int('w', 'post', 0);
-    $array['h'] = $nv_Request->get_int('h', 'post', 0);
+    $array['crop_x'] = $nv_Request->get_int('crop_x', 'post', 0);
+    $array['crop_y'] = $nv_Request->get_int('crop_y', 'post', 0);
+    $array['crop_width'] = $array['avatar_width'] = $nv_Request->get_int('crop_width', 'post', 0);
+    $array['crop_height'] = $array['avatar_height'] = $nv_Request->get_int('crop_height', 'post', 0);
 
-    // Caculate crop size
-    $array['avatar_width'] = intval($array['x2'] - $array['x1']);
-    $array['avatar_height'] = intval($array['y2'] - $array['y1']);
-
-    if (sizeof(array_filter(array(
-        $array['x1'],
-        $array['y1'],
-        $array['x2'],
-        $array['y2'],
-        $array['w'],
-        $array['h']))) < 4 or $array['avatar_width'] < $global_config['avatar_width'] or $array['avatar_height'] < $global_config['avatar_height']) {
+    if ($array['avatar_width'] < $global_config['avatar_width'] or $array['avatar_height'] < $global_config['avatar_height']) {
         $array['error'] = $lang_module['avatar_error_data'];
     } else {
-        $upload = new NukeViet\Files\Upload(array('images'), $global_config['forbid_extensions'], $global_config['forbid_mimes'], NV_UPLOAD_MAX_FILESIZE, NV_MAX_WIDTH, NV_MAX_HEIGHT);
+        $upload = new NukeViet\Files\Upload([
+            'images'
+        ], $global_config['forbid_extensions'], $global_config['forbid_mimes'], NV_UPLOAD_MAX_FILESIZE);
+        $upload->setLanguage($lang_global);
 
         // Storage in temp dir
         $upload_info = $upload->save_file($_FILES['image_file'], NV_ROOTDIR . '/' . NV_TEMP_DIR, false);
@@ -149,11 +151,11 @@ if (isset($_FILES['image_file']) and is_uploaded_file($_FILES['image_file']['tmp
             $basename = $upload_info['basename'];
             $basename = preg_replace('/(.*)(\.[a-zA-Z]+)$/', '\1_' . nv_genpass(8) . '_' . $user_info['userid'] . '\2', $basename);
 
-            $image = new NukeViet\Files\Image($upload_info['name'], NV_MAX_WIDTH, NV_MAX_HEIGHT);
+            $image = new NukeViet\Files\Image($upload_info['name']);
 
             // Resize image, crop image
-            //$image->resizeXY($array['w'], $array['h']);
-            $image->cropFromLeft($array['x1'], $array['y1'], $array['avatar_width'], $array['avatar_height']);
+            //$image->resizeXY($array['avatar_width'], $array['avatar_height']);
+            $image->cropFromLeft($array['crop_x'], $array['crop_y'], $array['avatar_width'], $array['avatar_height']);
             $image->resizeXY($global_config['avatar_width'], $global_config['avatar_height']);
 
             // Save new image
@@ -182,6 +184,8 @@ if (isset($_FILES['image_file']) and is_uploaded_file($_FILES['image_file']['tmp
         }
     }
 }
+
+$canonicalUrl = getCanonicalUrl($page_url);
 
 $contents = nv_avatar($array);
 

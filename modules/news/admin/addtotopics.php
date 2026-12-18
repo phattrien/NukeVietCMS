@@ -1,27 +1,28 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 2-9-2010 14:43
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_FILE_ADMIN')) {
-    die('Stop!!!');
+if (!defined('NV_IS_FILE_ADMIN')) {
+    exit('Stop!!!');
 }
 
 $page_title = $lang_module['addtotopics'];
 
-$id_array = array();
+$id_array = [];
 $listid = $nv_Request->get_string('listid', 'get,post', '');
 
 if ($nv_Request->isset_request('topicsid', 'post')) {
     nv_insert_logs(NV_LANG_DATA, $module_name, 'log_add_topic', 'listid ' . $listid, $admin_info['userid']);
 
     $topicsid = $nv_Request->get_int('topicsid', 'post');
-    $listid = array_filter(array_unique(array_map('trim', explode(',', $listid))));
+    $listid = array_filter(array_unique(array_map('intval', explode(',', $listid))));
 
     foreach ($listid as $_id) {
         $db->query('UPDATE ' . NV_PREFIXLANG . '_' . $module_data . '_rows SET topicid=' . $topicsid . ' WHERE id=' . $_id);
@@ -57,19 +58,24 @@ $xtpl = new XTemplate('addtotopics.tpl', NV_ROOTDIR . '/themes/' . $global_confi
 $xtpl->assign('LANG', $lang_module);
 $xtpl->assign('GLANG', $lang_global);
 
-while (list($id, $title) = $result->fetch(3)) {
-    $xtpl->assign('ROW', array(
+while ($_scratch = $result->fetch(3)) {
+    list($id, $title) = $_scratch;
+    unset($_scratch);
+    $xtpl->assign('ROW', [
         'id' => $id,
         'title' => $title,
-        'checked' => in_array($id, $id_array) ? ' checked="checked"' : ''
-    ));
+        'checked' => in_array((int) $id, $id_array, true) ? ' checked="checked"' : ''
+    ]);
 
     $xtpl->parse('main.loop');
 }
 
 $result = $db->query('SELECT topicid, title FROM ' . NV_PREFIXLANG . '_' . $module_data . '_topics ORDER BY weight ASC');
 while ($row = $result->fetch()) {
-    $xtpl->assign('TOPICSID', array( 'key' => $row['topicid'], 'title' => $row['title'] ));
+    $xtpl->assign('TOPICSID', [
+        'key' => $row['topicid'],
+        'title' => $row['title']
+    ]);
     $xtpl->parse('main.topicsid');
 }
 
@@ -77,6 +83,7 @@ $xtpl->parse('main');
 $contents = $xtpl->text('main');
 
 $set_active_op = 'topics';
+
 include NV_ROOTDIR . '/includes/header.php';
 echo nv_admin_theme($contents);
 include NV_ROOTDIR . '/includes/footer.php';

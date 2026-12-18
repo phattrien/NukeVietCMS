@@ -1,19 +1,27 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC.
- * All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 1/9/2010, 3:21
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2023 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
 namespace NukeViet\Cache;
 
+/**
+ * NukeViet\Cache\Files
+ *
+ * @package NukeViet\Cache
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @version 4.5.00
+ * @access public
+ */
 class Files
 {
-
     private $_CacheDir = '/tmp';
 
     private $_Lang = 'vi';
@@ -22,34 +30,43 @@ class Files
 
     private $_Db;
 
-    private $_FunCompress = '';
+    private $_Current_Time = 0;
 
-    private $_FunUnCompress = '';
+    private $expiredfiles = 0;
 
+    /**
+     * __construct()
+     *
+     * @param string $CacheDir
+     * @param string $Lang
+     * @param string $Cache_Prefix
+     */
     public function __construct($CacheDir, $Lang, $Cache_Prefix)
     {
         $this->_CacheDir = $CacheDir;
         $this->_Lang = $Lang;
         $this->_Cache_Prefix = $Cache_Prefix;
 
-        // Xac dinh function nen string
-        if (function_exists('gzcompress') and function_exists('gzuncompress')) {
-            $this->_FunCompress = 'gzcompress';
-            $this->_FunUnCompress = 'gzuncompress';
-        } elseif (function_exists('gzdeflate') and function_exists('gzinflate')) {
-            $this->_FunCompress = 'gzdeflate';
-            $this->_FunUnCompress = 'gzinflate';
+        if (defined('NV_CURRENTTIME')) {
+            $this->_Current_Time = NV_CURRENTTIME;
+        } else {
+            $this->_Current_Time = time();
         }
     }
 
     /**
+     * _delete()
      *
-     * @param mixed $pattern
-     * @return
-     *
+     * @param string $modname
+     * @param string $pattern
      */
     private function _delete($modname, $pattern)
     {
+        // Validate module name to prevent path traversal or invalid names
+        if (!preg_match('/^([a-z0-9\_\-]+)$/', $modname)) {
+            return;
+        }
+
         $dir = $this->_CacheDir . '/' . $modname;
 
         if (is_dir($dir) and $dh = opendir($dir)) {
@@ -63,11 +80,9 @@ class Files
     }
 
     /**
+     * delAll()
      *
-     * @param mixed $sys
-     *
-     * @return
-     *
+     * @param bool $sys
      */
     public function delAll($sys = true)
     {
@@ -79,20 +94,17 @@ class Files
             }
 
             while (($modname = readdir($dh)) !== false) {
-                if (preg_match('/^([a-z0-9\_]+)$/', $modname)) {
-                    $this->_Delete($modname, $pattern);
-                }
+                $this->_Delete($modname, $pattern);
             }
             closedir($dh);
         }
     }
 
     /**
+     * delMod()
      *
-     * @param mixed $module_name
-     * @param mixed $lang
-     *
-     * @return void
+     * @param string $module_name
+     * @param string $lang
      */
     public function delMod($module_name, $lang = '')
     {
@@ -106,41 +118,51 @@ class Files
     }
 
     /**
+     * getItem()
      *
-     * @param mixed $module_name
-     * @param mixed $filename
-     * @return
-     *
+     * @param string $module_name
+     * @param string $filename
+     * @param int    $ttl
+     * @return false|string
      */
-    public function getItem($module_name, $filename)
+    public function getItem($module_name, $filename, $ttl = 0)
     {
-        if (!preg_match('/([a-z0-9\_]+)\.cache/', $filename)) {
+        if (!preg_match('/^([a-z0-9\_\-]+)\.cache$/', $filename)) {
             return false;
         }
 
-        if (!is_file($this->_CacheDir . '/' . $module_name . '/' . $filename)) {
+        $fullname = $this->_CacheDir . '/' . $module_name . '/' . $filename;
+
+        if (!is_file($fullname)) {
             return false;
         }
 
-        $content = file_get_contents($this->_CacheDir . '/' . $module_name . '/' . $filename);
-        if (!empty($this->_FunUnCompress)) {
-            $content = call_user_func($this->_FunUnCompress, $content);
+        if ($ttl > 0) {
+            $ttl += rand(1, 10);
         }
 
-        return $content;
+        if ($ttl > 0 and (($this->_Current_Time - filemtime($fullname)) > $ttl) and $this->expiredfiles < 5) {
+            ++$this->expiredfiles;
+
+            return false;
+        }
+
+        return file_get_contents($fullname);
     }
 
     /**
+     * setItem()
      *
-     * @param mixed $module_name
-     * @param mixed $filename
-     * @param mixed $content
-     * @return
-     *
+     * @param string $module_name
+     * @param string $filename
+     * @param mixed  $content
+     * @param int    $ttl
+     * @return false|int
      */
-    public function setItem($module_name, $filename, $content)
+    public function setItem($module_name, $filename, $content, $ttl = 0)
     {
-        if (!preg_match('/([a-z0-9\_]+)\.cache/', $filename)) {
+        // Note: $ttl not use in Files cache
+        if (!preg_match('/^([a-z0-9\_\-]+)\.cache$/', $filename)) {
             return false;
         }
 
@@ -148,16 +170,13 @@ class Files
             mkdir($this->_CacheDir . '/' . $module_name, 0777, true);
         }
 
-        if (!empty($this->_FunCompress)) {
-            $content = call_user_func($this->_FunCompress, $content);
-        }
-
         return file_put_contents($this->_CacheDir . '/' . $module_name . '/' . $filename, $content);
     }
 
     /**
+     * setDb()
      *
-     * @param resource $db
+     * @param mixed $db
      */
     public function setDb($db)
     {
@@ -165,20 +184,19 @@ class Files
     }
 
     /**
+     * db()
      *
-     * @param mixed $sql
-     * @param mixed $key
-     * @param mixed $modname
-     * @param mixed $lang
-     * @return
-     *
+     * @param mixed  $sql
+     * @param string $key
+     * @param string $modname
+     * @param string $lang
+     * @param int    $ttl
+     * @return mixed
      */
-    public function db($sql, $key, $modname, $lang = '')
+    public function db($sql, $key, $modname, $lang = '', $ttl = 0)
     {
-        $list = array();
-
         if (empty($sql)) {
-            return $list;
+            return [];
         }
 
         if (empty($lang)) {
@@ -186,23 +204,27 @@ class Files
         }
 
         $cache_file = $lang . '_' . md5($sql) . '_' . $this->_Cache_Prefix . '.cache';
-
-        if (($cache = $this->getItem($modname, $cache_file)) != false) {
-            $list = unserialize($cache);
-        } else {
-            if (($result = $this->_Db->query($sql)) !== false) {
-                $a = 0;
-                while ($row = $result->fetch()) {
-                    $key2 = (!empty($key) and isset($row[$key])) ? $row[$key] : $a;
-                    $list[$key2] = $row;
-                    ++$a;
-                }
-                $result->closeCursor();
-
-                $this->setItem($modname, $cache_file, serialize($list));
+        if (($cache = $this->getItem($modname, $cache_file)) !== false) {
+            $data = unserialize($cache, ['allowed_classes' => false]);
+            if (is_array($data)) {
+                return $data;
             }
         }
 
-        return $list;
+        if (($result = $this->_Db->query($sql)) === false) {
+            return [];
+        }
+
+        $a = 0;
+        $cache = [];
+        while ($row = $result->fetch()) {
+            $key2 = (!empty($key) and isset($row[$key])) ? $row[$key] : $a;
+            $cache[$key2] = $row;
+            ++$a;
+        }
+        $result->closeCursor();
+        $this->setItem($modname, $cache_file, serialize($cache));
+
+        return $cache;
     }
 }

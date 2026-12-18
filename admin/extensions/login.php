@@ -1,23 +1,26 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 2-1-2010 22:5
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_FILE_EXTENSIONS')) {
-    die('Stop!!!');
+if (!defined('NV_IS_FILE_EXTENSIONS')) {
+    exit('Stop!!!');
 }
 
 $page_title = $lang_module['login_pagetitle'];
 
-$request = array();
+$request = [];
 $request['username'] = $nv_Request->get_title('username', 'post', '');
 $request['password'] = $nv_Request->get_title('password', 'post', '');
 $request['redirect'] = $nv_Request->get_title('redirect', 'post,get', '');
+
+$checksess = md5(NV_CHECK_SESSION . 'mer-login');
 
 $xtpl = new XTemplate($op . '.tpl', NV_ROOTDIR . '/themes/' . $global_config['module_theme'] . '/modules/' . $module_file);
 $xtpl->assign('LANG', $lang_module);
@@ -28,8 +31,9 @@ $xtpl->assign('NV_LANG_VARIABLE', NV_LANG_VARIABLE);
 $xtpl->assign('NV_LANG_DATA', NV_LANG_DATA);
 $xtpl->assign('NV_NAME_VARIABLE', NV_NAME_VARIABLE);
 $xtpl->assign('MODULE_NAME', $module_name);
+$xtpl->assign('CHECKSESS', $checksess);
 
-if (! empty($request['username']) and ! empty($request['password'])) {
+if (!empty($request['username']) and !empty($request['password']) and $checksess === $nv_Request->get_title('checksess', 'post', '')) {
     // Fixed request
     $request['lang'] = NV_LANG_INTERFACE;
     $request['basever'] = $global_config['version'];
@@ -40,30 +44,33 @@ if (! empty($request['username']) and ! empty($request['password'])) {
     $stored_cookies = nv_get_cookies();
 
     // Debug
-    $args = array(
-        'headers' => array(
-            'Referer' => NUKEVIET_STORE_APIURL,
-        ),
+    $args = [
+        'headers' => [
+            'Referer' => NUKEVIET_STORE_APIURL
+        ],
         'cookies' => $stored_cookies,
         'body' => $request
-    );
+    ];
 
+    $cookies = [];
     $array = $NV_Http->post(NUKEVIET_STORE_APIURL, $args);
 
-    $cookies = $array['cookies'];
-    $array = ! empty($array['body']) ? (is_serialized_string($array['body']) ? unserialize($array['body']) : array()) : array();
+    if (is_array($array)) {
+        $cookies = $array['cookies'];
+        $array = !empty($array['body']) ? (is_serialized_string($array['body']) ? unserialize($array['body'], NV_UNSERIALIZE_SAFE) : []) : [];
+    }
 
     $error = '';
-    if (! empty(NukeViet\Http\Http::$error)) {
+    if (!empty(NukeViet\Http\Http::$error)) {
         $error = nv_http_get_lang(NukeViet\Http\Http::$error);
-    } elseif (empty($array['status']) or ! isset($array['error']) or ! isset($array['data']) or ! isset($array['pagination']) or ! is_array($array['error']) or ! is_array($array['data']) or ! is_array($array['pagination']) or (! empty($array['error']) and (! isset($array['error']['level']) or empty($array['error']['message'])))) {
+    } elseif (empty($array['status']) or !isset($array['error']) or !isset($array['data']) or !isset($array['pagination']) or !is_array($array['error']) or !is_array($array['data']) or !is_array($array['pagination']) or (!empty($array['error']) and (!isset($array['error']['level']) or empty($array['error']['message'])))) {
         $error = $lang_global['error_valid_response'];
-    } elseif (! empty($array['error']['message'])) {
+    } elseif (!empty($array['error']['message'])) {
         $error = $array['error']['message'];
     }
 
     // Show error
-    if (! empty($error)) {
+    if (!empty($error)) {
         $xtpl->assign('ERROR', $error);
         $xtpl->parse('main.error');
 

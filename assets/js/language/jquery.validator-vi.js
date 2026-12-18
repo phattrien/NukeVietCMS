@@ -1,23 +1,4 @@
-/*
- * Translated default messages for the jQuery validation plugin.
- * Locale: VI (Vietnamese; Tiếng Việt)
- */
-jQuery.extend(jQuery.validator.messages, {
-    required: "Trường này là bắt buộc.",
-    remote: "Xin vui lòng sửa chữa trường này.",
-    email: "Xin vui lòng nhập địa chỉ email hợp lệ.",
-    url: "Xin vui lòng nhập URL hợp lệ.",
-    date: "Xin vui lòng nhập ngày hợp lệ.",
-    dateISO: "Xin vui lòng nhập ngày hợp lệ (ISO).",
-    number: "Xin vui lòng nhập số hợp lệ.",
-    digits: "Xin vui lòng nhập chỉ chữ số",
-    creditcard: "Xin vui lòng nhập số thẻ tín dụng hợp lệ.",
-    equalTo: "Xin vui lòng nhập cùng một giá trị một lần nữa.",
-    accept: "Xin vui lòng nhập giá trị có phần mở rộng hợp lệ.",
-    maxlength: $.validator.format("Xin vui lòng nhập không quá {0} ký tự."),
-    minlength: $.validator.format("Xin vui lòng nhập ít nhất {0} ký tự."),
-    rangelength: $.validator.format("Xin vui lòng nhập một giá trị giữa {0} và {1} ký tự."),
-    range: $.validator.format("Xin vui lòng nhập một giá trị giữa {0} và {1}."),
-    max: $.validator.format("Xin vui lòng nhập một giá trị nhỏ hơn hoặc bằng {0}."),
-    min: $.validator.format("Xin vui lòng nhập một giá trị lớn hơn hoặc bằng {0}.")
-});
+/*! jQuery Validation Plugin - v1.22.1 - 2/18/2026
+ * https://jqueryvalidation.org/
+ * Copyright (c) 2026 Jörn Zaefferer; Licensed MIT */
+!function(a){"function"==typeof define&&define.amd?define(["jquery","../jquery.validate.min"],a):"object"==typeof module&&module.exports?module.exports=a(require("jquery")):a(jQuery)}(function(a){return a.extend(a.validator.messages,{required:"Hãy nhập.",remote:"Hãy sửa cho đúng.",email:"Hãy nhập email.",url:"Hãy nhập URL.",date:"Hãy nhập ngày.",dateISO:"Hãy nhập ngày (ISO).",number:"Hãy nhập số.",digits:"Hãy nhập chữ số.",creditcard:"Hãy nhập số thẻ tín dụng.",equalTo:"Hãy nhập thêm lần nữa.",extension:"Phần mở rộng không đúng.",maxlength:a.validator.format("Hãy nhập từ {0} kí tự trở xuống."),minlength:a.validator.format("Hãy nhập từ {0} kí tự trở lên."),rangelength:a.validator.format("Hãy nhập từ {0} đến {1} kí tự."),range:a.validator.format("Hãy nhập từ {0} đến {1}."),max:a.validator.format("Hãy nhập từ {0} trở xuống."),min:a.validator.format("Hãy nhập từ {0} trở lên.")}),a});

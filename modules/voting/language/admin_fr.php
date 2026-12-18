@@ -1,21 +1,21 @@
 <?php
 
 /**
-* @Project NUKEVIET 4.x
-* @Author VINADES.,JSC (contact@vinades.vn)
-* @Copyright (C) 2016 VINADES.,JSC. All rights reserved
-* @Language Français
-* @License CC BY-SA (http://creativecommons.org/licenses/by-sa/4.0/)
-* @Createdate Jun 21, 2010, 12:30:00 PM
-*/
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
+ */
 
-if (! defined('NV_ADMIN') or ! defined('NV_MAINFILE')) {
-    die( 'Stop!!!' );
+if (!defined('NV_ADMIN') or !defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
 $lang_translator['author'] = 'Phạm Chí Quang';
 $lang_translator['createdate'] = '21/6/2010, 19:30';
-$lang_translator['copyright'] = '@Copyright (C) 2010 VINADES.,JSC. Tous droits réservés.';
+$lang_translator['copyright'] = '@Copyright (C) 2009-2021 VINADES.,JSC. Tous droits réservés.';
 $lang_translator['info'] = 'Langue française pour NukeViet 4';
 $lang_translator['langtype'] = 'lang_module';
 
@@ -36,7 +36,7 @@ $lang_module['voting_allowcm'] = 'Autoriser les commentaires';
 $lang_module['voting_timeout'] = 'Date d\'expiration';
 $lang_module['voting_time'] = 'Date de commencement';
 $lang_module['voting_option'] = 'Nombre d\'options';
-$lang_module['voting_maxoption'] = 'Nombre de réponses possibles pour un sondage?';
+$lang_module['voting_maxoption'] = 'Nombre maximum d\'options par vote';
 $lang_module['voting_confirm'] = 'Confirmer';
 $lang_module['voting_error'] = 'Erreur dans le processus d\'ajouter des données';
 $lang_module['voting_question'] = 'Contenu de sondage';
@@ -56,3 +56,11 @@ $lang_module['voting_delete_success'] = 'Le sondage a été supprimé !';
 $lang_module['voting_delete_unsuccess'] = 'Erreur dans le processus de supprimer des données';
 $lang_module['warning'] = 'Remarque: Nombre d\'options doivent être moins ou égale au nombre de réponses données';
 $lang_module['voting_error_content'] = 'Remarques: vous devez saisir le contenu de sondage et les réponses';
+$lang_module['voting_active_captcha'] = 'Activation code de confirmation';
+$lang_module['voting_result'] = 'Résultats du vote';
+$lang_module['voting_type'] = 'Votez 1 fois';
+$lang_module['note_voting_type'] = 'Le vote unique n\'est disponible que lorsque "Groupes affichés" est sélectionné pour le membre';
+$lang_module['setting'] = 'Configuration du module';
+$lang_module['config_save'] = 'Enregistrer la configuration';
+$lang_module['difftimeout'] = 'Délai de re-vote';
+$lang_module['hours'] = 'heures';

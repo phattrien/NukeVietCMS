@@ -1,46 +1,52 @@
 <!-- BEGIN: main -->
+
+<!-- BEGIN: warning -->
+<div class="alert alert-danger">{LANG.warning}</div>
+<!-- END: warning -->
+
 <div class="page panel panel-default">
     <div class="panel-body">
-        <h3 class="title margin-bottom-lg">{CONTENT.title}</h3>
-    	<!-- BEGIN: socialbutton -->
-    	<div class="well well-sm">
-    		<ul class="nv-social-share">
-    			<li class="facebook">
-    				<div class="fb-like" data-href="{SELFURL}" data-layout="button_count" data-action="like" data-show-faces="false" data-share="true">&nbsp;</div>
-    			</li>
-    			<li>
-    				<div class="g-plusone" data-size="medium"></div>
-    			</li>
-    			<li>
-    				<a href="http://twitter.com/share" class="twitter-share-button">Tweet</a>
-    			</li>
-    		</ul>
-    	</div>
-    	<!-- END: socialbutton -->
+        <h1 class="title margin-bottom-lg">{CONTENT.title}</h1>
+        <!-- BEGIN: socialbutton -->
+        <div class="margin-bottom-lg">
+            <div class="social-share-container">
+                <div class="social-share-label"><i class="fa fa-share-alt" aria-hidden="true"></i> {GLANG.share}:</div>
+                <div class="social-share-buttons">
+                    <!-- BEGIN: facebook --><button type="button" class="social-share-facebook" data-toggle="nv-social-share" data-platform="facebook" data-url="{CONTENT.link}" data-title="{CONTENT.title}"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg> Facebook</button><!-- END: facebook -->
+                    <!-- BEGIN: twitter --><button type="button" class="social-share-twitter" data-toggle="nv-social-share" data-platform="twitter" data-url="{CONTENT.link}" data-title="{CONTENT.title}"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"></path></svg> Tweet</button><!-- END: twitter -->
+                </div>
+            </div>
+        </div>
+        <!-- END: socialbutton -->
 
         <!-- BEGIN: imageleft -->
-        <figure class="article left noncaption pointer" style="width:100px" onclick="modalShow('', '<img src={CONTENT.image} />');">
-                <img alt="{CONTENT.title}" src="{CONTENT.image}" width="{CONTENT.imageWidth}" class="img-thumbnail" />
+        <figure class="article left pointer" onclick="modalShowByObj('#imgpreview');">
+            <div style="width:{CONTENT.thumb.width}px;">
+                <img alt="{CONTENT.title}" src="{CONTENT.thumb.src}" class="img-thumbnail" />
                 <!-- BEGIN: alt --><figcaption>{CONTENT.imagealt}</figcaption><!-- END: alt -->
+            </div>
         </figure>
+        <div id="imgpreview" style="display:none">
+            <p class="text-center"><img alt="{CONTENT.title}" src="{CONTENT.img.src}" srcset="{CONTENT.img.srcset}" class="img-thumbnail"/></p>
+        </div>
         <!-- END: imageleft -->
 
         <!-- BEGIN: description -->
         <div class="hometext margin-bottom-lg">{CONTENT.description}</div>
         <!-- END: description -->
 
-    	<!-- BEGIN: imagecenter -->
+        <!-- BEGIN: imagecenter -->
         <figure class="article center pointer" onclick="modalShowByObj(this);">
-    			<p class="text-center"><img alt="{CONTENT.title}" src="{CONTENT.image}" width="{CONTENT.imageWidth}" class="img-thumbnail" /></p>
-    			<!-- BEGIN: alt --><figcaption>{CONTENT.imagealt}</figcaption><!-- END: alt -->
-   		</figure>
-    	<!-- END: imagecenter -->
+            <p class="text-center"><img alt="{CONTENT.title}" src="{CONTENT.img.src}" srcset="{CONTENT.img.srcset}" width="{CONTENT.img.width}" class="img-thumbnail" /></p>
+            <!-- BEGIN: alt --><figcaption>{CONTENT.imagealt}</figcaption><!-- END: alt -->
+        </figure>
+        <!-- END: imagecenter -->
 
-    	<div class="clear"></div>
+        <div class="clear"></div>
 
-    	<div id="page-bodyhtml" class="bodytext margin-bottom-lg">
-    		{CONTENT.bodytext}
-    	</div>
+        <div id="page-bodyhtml" class="bodytext margin-bottom-lg">
+            {CONTENT.bodytext}
+        </div>
     </div>
 </div>
 <!-- BEGIN: adminlink -->
@@ -60,10 +66,10 @@
 <div class="page panel panel-default">
     <div class="panel-body">
         <ul class="nv-list-item">
-    		<!-- BEGIN: loop -->
-    		<li><em class="fa fa-angle-double-right">&nbsp;</em><a title="{OTHER.title}" href="{OTHER.link}">{OTHER.title}</a></li>
-    		<!-- END: loop -->
-	   </ul>
+            <!-- BEGIN: loop -->
+            <li class="text-bold"><i class="fa fa-angle-double-right"></i> <a title="{OTHER.title}" href="{OTHER.link}">{OTHER.title}</a></li>
+            <!-- END: loop -->
+       </ul>
     </div>
 </div>
 <!-- END: other -->

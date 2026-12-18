@@ -1,44 +1,57 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 2/3/2012, 9:10
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
 namespace NukeViet\Http;
 
-class Http
+use NukeViet\Core\Server;
+use ValueError;
+
+/**
+ * NukeViet\Http\Http
+ *
+ * @package NukeViet\Http
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @version 4.5.00
+ * @access public
+ */
+class Http extends Server
 {
     /**
      * Variable to set dir
      */
     private $root_dir = '';
-    private $tmp_dir = '';
+    private static $tmp_dir = '';
 
     /**
      * All site config
      */
-    private $site_config = array(
+    private static $site_config = [
         'version' => '4.x',
         'sitekey' => 'default',
         'site_charset' => 'utf-8',
-    );
+    ];
 
     /**
      * Error message and error code
      * Error code help user to show error message with optional language
      * Error message is default by english.
      */
-    public static $error = array();
+    public static $error = [];
 
     /**
+     * __construct()
      *
-     * @param mixed $config
+     * @param mixed  $config
      * @param string $tmp_dir
-     * @return
      */
     public function __construct($config, $tmp_dir = 'tmp')
     {
@@ -48,83 +61,80 @@ class Http
          * If you store this file on other folder, you must change $store_dir below
          */
         $store_dir = '/../../../../';
-        $this->root_dir = preg_replace('/[\/]+$/', '', str_replace(DIRECTORY_SEPARATOR, '/', realpath(dirname(__file__) . $store_dir)));
+        $this->root_dir = preg_replace('/[\/]+$/', '', str_replace(DIRECTORY_SEPARATOR, '/', realpath(dirname(__FILE__) . $store_dir)));
 
         // Custom some config
-        if (! empty($config['version'])) {
-            $this->site_config['version'] = $config['version'];
+        if (!empty($config['version'])) {
+            Http::$site_config['version'] = $config['version'];
         }
-        if (! empty($config['version'])) {
-            $this->site_config['sitekey'] = $config['sitekey'];
+        if (!empty($config['version'])) {
+            Http::$site_config['sitekey'] = $config['sitekey'];
         }
-        if (! empty($config['site_charset'])) {
-            $this->site_config['site_charset'] = $config['site_charset'];
+        if (!empty($config['site_charset'])) {
+            Http::$site_config['site_charset'] = $config['site_charset'];
         }
 
         // Find my domain
-        $server_name = preg_replace('/^[a-z]+\:\/\//i', '', $this->get_Env(array( 'HTTP_HOST', 'SERVER_NAME' )));
-        $server_protocol = strtolower(preg_replace('/^([^\/]+)\/*(.*)$/', '\\1', $this->get_Env('SERVER_PROTOCOL'))) . (($this->get_Env('HTTPS') == 'on') ? 's' : '');
-        $server_port = $this->get_Env('SERVER_PORT');
-        $server_port = ($server_port == '80') ? '' : (':' . $server_port);
-
-        if (filter_var($server_name, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false) {
-            $this->site_config['my_domain'] = $server_protocol . '://' . $server_name . $server_port;
-        } else {
-            $this->site_config['my_domain'] = $server_protocol . '://[' . $server_name . ']' . $server_port;
-        }
+        parent::__construct();
+        Http::$site_config['my_domain'] = $this->original_domain;
 
         // Check user custom temp dir
-        $this->tmp_dir = $this->root_dir . '/' . $tmp_dir;
+        if (!is_null($tmp_dir)) {
+            Http::$tmp_dir = $this->root_dir . '/' . $tmp_dir;
 
-        if (! is_dir($this->tmp_dir)) {
-            $this->tmp_dir = $this->root_dir . '/tmp';
+            if (!is_dir(Http::$tmp_dir)) {
+                Http::$tmp_dir = $this->root_dir . '/tmp';
+            }
         }
     }
 
     /**
+     * request()
      *
      * @param mixed $url
      * @param mixed $args
-     * @return
+     * @return mixed
+     * @throws ValueError
      */
     private function request($url, $args)
     {
-        $defaults = array(
+        $defaults = [
             'method' => 'GET',
             'timeout' => 10,
             'redirection' => 5,
             'requested' => 0,  // Number requested if redirection
             'httpversion' => 1.0,
-            'user-agent' => 'NUKEVIET CMS ' . $this->site_config['version'] . '. Developed by VINADES. Url: http://nukeviet.vn. Code: ' . md5($this->site_config['sitekey']),
+            'user-agent' => 'NUKEVIET CMS ' . Http::$site_config['version'] . '. Developed by VINADES. Url: https://nukeviet.vn. Code: ' . md5(Http::$site_config['sitekey']),
             'referer' => null,
             'reject_unsafe_urls' => false,
             'blocking' => true,
-            'headers' => array(),
-            'cookies' => array(),
+            'headers' => [],
+            'cookies' => [],
             'body' => null,
             'compress' => false,
             'decompress' => true,
             'sslverify' => true,
-            'sslcertificates' => $this->root_dir . '/includes/certificates/ca-bundle.crt',
+            'sslcertificates' => $this->root_dir . '/' . NV_CERTS_DIR . '/cacert.pem',
             'stream' => false,
             'filename' => null,
             'limit_response_size' => null,
-        );
+        ];
 
         // Get full args
         $args = $this->build_args($args, $defaults);
 
         // Get url info
-        $infoURL = @parse_url($url);
+        $infoURL = parse_url($url);
 
         // Check valid url
         if (empty($url) or empty($infoURL['scheme'])) {
             $this->set_error(1);
+
             return false;
         }
 
         // Set SSL
-        $args['ssl'] = $infoURL['scheme'] == 'https' or $infoURL['scheme'] == 'ssl';
+        $args['ssl'] = ($infoURL['scheme'] == 'https' or $infoURL['scheme'] == 'ssl');
 
         /**
          * Block url
@@ -137,30 +147,31 @@ class Http
         //}
 
         // Determine if this request is to OUR install of NukeViet
-        $homeURL = parse_url($this->site_config['my_domain']);
-        $args['local'] = $homeURL['host'] == $infoURL['host'] || 'localhost' == $infoURL['host'];
+        $homeURL = parse_url(Http::$site_config['my_domain']);
+        $args['local'] = ($homeURL['host'] == $infoURL['host'] or 'localhost' == $infoURL['host']);
         unset($homeURL);
 
         // If Stream but no file, default is a file in temp dir with base $url name
         if ($args['stream'] and empty($args['filename'])) {
-            $args['filename'] = $this->tmp_dir . '/' . basename($url);
+            $args['filename'] = Http::$tmp_dir . '/' . basename($url);
         }
 
         // Check if streaming a file
         if ($args['stream']) {
             $args['blocking'] = true;
-            if (! @is_writable(dirname($args['filename']))) {
+            if (!@is_writable(dirname($args['filename']))) {
                 $this->set_error(3);
+
                 return false;
             }
         }
 
         // Default header is an empty array
         if (is_null($args['headers'])) {
-            $args['headers'] = array();
+            $args['headers'] = [];
         }
 
-        if (! is_array($args['headers'])) {
+        if (!is_array($args['headers'])) {
             $processedHeaders = Http::processHeaders($args['headers'], $url);
             $args['headers'] = $processedHeaders['headers'];
         }
@@ -185,7 +196,7 @@ class Http
             unset($args['headers']['referer']);
         }
 
-        if ($args['httpversion'] == '1.1' and ! isset($args['headers']['connection'])) {
+        if ($args['httpversion'] == '1.1' and !isset($args['headers']['connection'])) {
             $args['headers']['connection'] = 'close';
         }
 
@@ -193,18 +204,18 @@ class Http
 
         Http::mbstring_binary_safe_encoding();
 
-        if (! isset($args['headers']['Accept-Encoding'])) {
+        if (!isset($args['headers']['Accept-Encoding'])) {
             if ($encoding = Encoding::accept_encoding($url, $args)) {
                 $args['headers']['Accept-Encoding'] = $encoding;
             }
         }
 
-        if ((! is_null($args['body']) and '' != $args['body']) or $args['method'] == 'POST' or $args['method'] == 'PUT') {
+        if ((!is_null($args['body']) and '' != $args['body']) or $args['method'] == 'POST' or $args['method'] == 'PUT') {
             if (is_array($args['body']) or is_object($args['body'])) {
-                $args['body'] = http_build_query($args['body'], null, '&');
+                $args['body'] = http_build_query($args['body'], '', '&');
 
-                if (! isset($args['headers']['Content-Type'])) {
-                    $args['headers']['Content-Type'] = 'application/x-www-form-urlencoded; charset=' . $this->site_config['site_charset'];
+                if (!isset($args['headers']['Content-Type'])) {
+                    $args['headers']['Content-Type'] = 'application/x-www-form-urlencoded; charset=' . Http::$site_config['site_charset'];
                 }
             }
 
@@ -212,7 +223,7 @@ class Http
                 $args['body'] = null;
             }
 
-            if (! isset($args['headers']['Content-Length']) and ! isset($args['headers']['content-length'])) {
+            if (!isset($args['headers']['Content-Length']) and !isset($args['headers']['content-length'])) {
                 $args['headers']['Content-Length'] = strlen($args['body']);
             }
         }
@@ -226,8 +237,8 @@ class Http
         }
 
         // Append cookies that were used in this request to the response
-        if (! empty($args['cookies'])) {
-            $cookies_set = array();
+        if (!empty($args['cookies']) and is_array($response)) {
+            $cookies_set = [];
             foreach ($response['cookies'] as $key => $value) {
                 if (is_object($value)) {
                     $cookies_set[$key] = $value->name;
@@ -237,7 +248,7 @@ class Http
             }
 
             foreach ($args['cookies'] as $cookie) {
-                if (! in_array($cookie->name, $cookies_set) and $cookie->test($url)) {
+                if (!in_array($cookie->name, $cookies_set, true) and $cookie->test($url)) {
                     $response['cookies'][] = $cookie;
                 }
             }
@@ -247,24 +258,28 @@ class Http
     }
 
     /**
+     * get_Env()
      *
-     * @param mixed $key
-     * @return
+     * @param string $key
+     * @return string
      */
     private function get_Env($key)
     {
-        if (! is_array($key)) {
-            $key = array( $key );
+        if (!is_array($key)) {
+            $key = [$key];
         }
 
         foreach ($key as $k) {
             if (isset($_SERVER[$k])) {
                 return $_SERVER[$k];
-            } elseif (isset($_ENV[$k])) {
+            }
+            if (isset($_ENV[$k])) {
                 return $_ENV[$k];
-            } elseif (@getenv($k)) {
+            }
+            if (@getenv($k)) {
                 return @getenv($k);
-            } elseif (function_exists('apache_getenv') and apache_getenv($k, true)) {
+            }
+            if (function_exists('apache_getenv') and apache_getenv($k, true)) {
                 return apache_getenv($k, true);
             }
         }
@@ -273,26 +288,25 @@ class Http
     }
 
     /**
-     *
      * @param mixed $str
-     * @return
+     * @return array
      */
-    private function parse_str($str)
+    public static function parse_str($str)
     {
-        $r = array();
+        $r = [];
         parse_str($str, $r);
 
         return $r;
     }
 
     /**
+     * set_error()
      *
      * @param mixed $code
-     * @return
      */
     public static function set_error($code)
     {
-        $code = intval($code);
+        $code = (int) $code;
         $message = '';
 
         switch ($code) {
@@ -315,25 +329,27 @@ class Http
     }
 
     /**
+     * _dispatch_request()
      *
      * @param mixed $url
      * @param mixed $args
-     * @return
+     * @return mixed
      */
     private function _dispatch_request($url, $args)
     {
-        static $transports = array();
+        static $transports = [];
 
         $class = $this->_get_first_available_transport($args, $url);
 
-        if (! $class) {
+        if (!$class) {
             $this->set_error(4);
+
             return false;
         }
 
         // Transport claims to support request, instantiate it and give it a whirl.
         if (empty($transports[$class])) {
-            $transports[$class] = new $class;
+            $transports[$class] = new $class();
         }
 
         $response = $transports[$class]->request($url, $args);
@@ -342,24 +358,25 @@ class Http
     }
 
     /**
+     * mbstring_binary_safe_encoding()
      *
      * @param bool $reset
-     * @return
+     * @throws ValueError
      */
     public static function mbstring_binary_safe_encoding($reset = false)
     {
-        static $encodings = array();
+        static $encodings = [];
         static $overloaded = null;
 
         if (is_null($overloaded)) {
-            $overloaded = function_exists('mb_internal_encoding') and (ini_get('mbstring.func_overload') & 2);
+            $overloaded = (function_exists('mb_internal_encoding') and (ini_get('mbstring.func_overload') & 2));
         }
 
         if ($overloaded === false) {
             return;
         }
 
-        if (! $reset) {
+        if (!$reset) {
             $encoding = mb_internal_encoding();
             array_push($encodings, $encoding);
             mb_internal_encoding('ISO-8859-1');
@@ -372,8 +389,9 @@ class Http
     }
 
     /**
+     * reset_mbstring_encoding()
      *
-     * @return
+     * @throws ValueError
      */
     public static function reset_mbstring_encoding()
     {
@@ -381,16 +399,18 @@ class Http
     }
 
     /**
+     * handle_redirects()
      *
      * @param mixed $url
      * @param mixed $args
      * @param mixed $response
-     * @return
+     * @return mixed
+     * @throws ValueError
      */
     public static function handle_redirects($url, $args, $response)
     {
         // If no redirects are present, or, redirects were not requested, perform no action.
-        if (! isset($response['headers']['location']) or $args['redirection'] === 0) {
+        if (!isset($response['headers']['location']) or $args['redirection'] === 0) {
             return false;
         }
 
@@ -400,8 +420,9 @@ class Http
         }
 
         // Don't redirect if we've run out of redirects
-        if ($args['redirection'] -- <= 0) {
-            $this->set_error(5);
+        if ($args['redirection']-- <= 0) {
+            self::set_error(5);
+
             return false;
         }
 
@@ -416,13 +437,13 @@ class Http
 
         // POST requests should not POST to a redirected location
         if ($args['method'] == 'POST') {
-            if (in_array($response['response']['code'], array( 302, 303 ))) {
+            if (in_array((int) $response['response']['code'], [302, 303], true)) {
                 $args['method'] = 'GET';
             }
         }
 
         // Include valid cookies in the redirect process
-        if (! empty($response['cookies'])) {
+        if (!empty($response['cookies'])) {
             foreach ($response['cookies'] as $cookie) {
                 if ($cookie->test($redirect_location)) {
                     $args['cookies'][] = $cookie;
@@ -430,14 +451,17 @@ class Http
             }
         }
 
-        return Http::request($redirect_location, $args);
+        $http = new Http([], null);
+
+        return $http->request($redirect_location, $args);
     }
 
     /**
+     * make_absolute_url()
      *
      * @param mixed $maybe_relative_path
      * @param mixed $url
-     * @return
+     * @return mixed
      */
     public static function make_absolute_url($maybe_relative_path, $url)
     {
@@ -450,11 +474,11 @@ class Http
             return $maybe_relative_path;
         }
 
-        if (! $url_parts = @parse_url($url)) {
+        if (!$url_parts = parse_url($url)) {
             return $maybe_relative_path;
         }
 
-        if (! $relative_url_parts = @parse_url($maybe_relative_path)) {
+        if (!$relative_url_parts = parse_url($maybe_relative_path)) {
             return $maybe_relative_path;
         }
 
@@ -465,14 +489,14 @@ class Http
         }
 
         // Start off with the Absolute URL path
-        $path = ! empty($url_parts['path']) ? $url_parts['path'] : '/';
+        $path = !empty($url_parts['path']) ? $url_parts['path'] : '/';
 
         // If it's a root-relative path, then great
-        if (! empty($relative_url_parts['path']) and $relative_url_parts['path'][0] == '/') {
+        if (!empty($relative_url_parts['path']) and $relative_url_parts['path'][0] == '/') {
             $path = $relative_url_parts['path'];
         }
         // Else it's a relative path
-        elseif (! empty($relative_url_parts['path'])) {
+        elseif (!empty($relative_url_parts['path'])) {
             // Strip off any file components from the absolute path
             $path = substr($path, 0, strrpos($path, '/') + 1);
 
@@ -489,7 +513,7 @@ class Http
         }
 
         // Add the Query string
-        if (! empty($relative_url_parts['query'])) {
+        if (!empty($relative_url_parts['query'])) {
             $path .= '?' . $relative_url_parts['query'];
         }
 
@@ -497,18 +521,18 @@ class Http
     }
 
     /**
-     *
-     * @return
+     * reset()
      */
     public function reset()
     {
-        $this->error = array();
+        Http::$error = [];
     }
 
     /**
+     * is_error()
      *
      * @param mixed $resources
-     * @return
+     * @return bool
      */
     public function is_error($resources)
     {
@@ -520,21 +544,22 @@ class Http
     }
 
     /**
+     * _get_first_available_transport()
      *
-     * @param mixed $args
-     * @param mixed $url
-     * @return
+     * @param mixed      $args
+     * @param mixed|null $url
+     * @return false|string
      */
     public function _get_first_available_transport($args, $url = null)
     {
-        $request_order = array( 'Curl', 'Streams' );
+        $request_order = ['Curl', 'Streams'];
 
         // Loop over each transport on each HTTP request looking for one which will serve this request's needs
         foreach ($request_order as $transport) {
             $class = 'NukeViet\\Http\\' . $transport;
 
             // Check to see if this transport is a possibility, calls the transport statically
-            if (! call_user_func(array( $class, 'test' ), $args, $url)) {
+            if (!call_user_func([$class, 'test'], $args, $url)) {
                 continue;
             }
 
@@ -545,39 +570,42 @@ class Http
     }
 
     /**
+     * build_args()
      *
      * @param mixed $args
      * @param mixed $defaults
-     * @return
+     * @return mixed
      */
     public static function build_args($args, $defaults)
     {
         if (is_object($args)) {
             $args = get_object_vars($args);
-        } elseif (! is_array($args)) {
-            $args = $this->parse_str($args);
+        } elseif (!is_array($args)) {
+            $args = self::parse_str($args);
         }
 
         return array_merge($defaults, $args);
     }
 
     /**
+     * processResponse()
      *
      * @param mixed $strResponse
-     * @return
+     * @return string[]
      */
     public static function processResponse($strResponse)
     {
         $res = explode("\r\n\r\n", $strResponse, 2);
 
-        return array( 'headers' => $res[0], 'body' => isset($res[1]) ? $res[1] : '' );
+        return ['headers' => $res[0], 'body' => isset($res[1]) ? $res[1] : ''];
     }
 
     /**
+     * processHeaders()
      *
-     * @param mixed $headers
+     * @param mixed  $headers
      * @param string $url
-     * @return
+     * @return array
      */
     public static function processHeaders($headers, $url = '')
     {
@@ -588,23 +616,23 @@ class Http
             $headers = explode("\n", $headers);
         }
 
-        $response = array(
+        $response = [
             'code' => 0,
             'message' => ''
-        );
+        ];
 
         // If a redirection has taken place, The headers for each page request may have been passed.
         // In this case, determine the final HTTP header and parse from there.
-        for ($i = sizeof($headers) - 1; $i >= 0; $i --) {
-            if (! empty($headers[$i]) and strpos($headers[$i], ':') === false) {
+        for ($i = sizeof($headers) - 1; $i >= 0; --$i) {
+            if (!empty($headers[$i]) and strpos($headers[$i], ':') === false) {
                 $headers = array_splice($headers, $i);
                 break;
             }
         }
 
-        $cookies = array();
-        $newheaders = array();
-        foreach (( array ) $headers as $tempheader) {
+        $cookies = [];
+        $newheaders = [];
+        foreach ((array) $headers as $tempheader) {
             if (empty($tempheader)) {
                 continue;
             }
@@ -622,8 +650,8 @@ class Http
             $value = trim($value);
 
             if (isset($newheaders[$key])) {
-                if (! is_array($newheaders[$key])) {
-                    $newheaders[$key] = array( $newheaders[$key] );
+                if (!is_array($newheaders[$key])) {
+                    $newheaders[$key] = [$newheaders[$key]];
                 }
 
                 $newheaders[$key][] = $value;
@@ -636,30 +664,30 @@ class Http
             }
         }
 
-        return array(
+        return [
             'response' => $response,
             'headers' => $newheaders,
             'cookies' => $cookies
-        );
+        ];
     }
 
     /**
+     * buildCookieHeader()
      *
      * @param mixed $args
-     * @return
      */
     public static function buildCookieHeader(&$args)
     {
-        if (! empty($args['cookies'])) {
+        if (!empty($args['cookies'])) {
             // Upgrade any name => value cookie pairs to NukeViet\Http\Cookie instances
             foreach ($args['cookies'] as $name => $value) {
-                if (! is_object($value)) {
-                    $args['cookies'][$name] = new Cookie(array( 'name' => $name, 'value' => $value ));
+                if (!is_object($value)) {
+                    $args['cookies'][$name] = new Cookie(['name' => $name, 'value' => $value]);
                 }
             }
 
             $cookies_header = '';
-            foreach (( array ) $args['cookies'] as $cookie) {
+            foreach ((array) $args['cookies'] as $cookie) {
                 $cookies_header .= $cookie->getHeaderValue() . '; ';
             }
 
@@ -669,9 +697,10 @@ class Http
     }
 
     /**
+     * is_ip_address()
      *
      * @param mixed $maybe_ip
-     * @return
+     * @return false|int
      */
     public static function is_ip_address($maybe_ip)
     {
@@ -687,41 +716,50 @@ class Http
     }
 
     /**
+     * post()
      *
      * @param mixed $url
-     * @param mixed $args
-     * @return
+     * @param array $args
+     * @return mixed
+     * @throws ValueError
      */
-    public function post($url, $args = array())
+    public function post($url, $args = [])
     {
-        $defaults = array( 'method' => 'POST' );
+        $defaults = ['method' => 'POST'];
         $args = $this->build_args($args, $defaults);
+
         return $this->request($url, $args);
     }
 
     /**
+     * get()
      *
      * @param mixed $url
-     * @param mixed $args
-     * @return
+     * @param array $args
+     * @return mixed
+     * @throws ValueError
      */
-    public function get($url, $args = array())
+    public function get($url, $args = [])
     {
-        $defaults = array( 'method' => 'GET' );
+        $defaults = ['method' => 'GET'];
         $args = $this->build_args($args, $defaults);
+
         return $this->request($url, $args);
     }
 
     /**
+     * head()
      *
      * @param mixed $url
-     * @param mixed $args
-     * @return
+     * @param array $args
+     * @return mixed
+     * @throws ValueError
      */
-    public function head($url, $args = array())
+    public function head($url, $args = [])
     {
-        $defaults = array('method' => 'HEAD');
+        $defaults = ['method' => 'HEAD'];
         $args = $this->build_args($args, $defaults);
+
         return $this->request($url, $args);
     }
 }

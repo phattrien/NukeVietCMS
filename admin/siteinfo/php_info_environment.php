@@ -1,15 +1,16 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 2-1-2010 22:2
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_FILE_SITEINFO')) {
-    die('Stop!!!');
+if (!defined('NV_IS_FILE_SITEINFO')) {
+    exit('Stop!!!');
 }
 
 $page_title = $lang_module['environment_php'];
@@ -20,9 +21,9 @@ $xtpl = new XTemplate('environment_php.tpl', NV_ROOTDIR . '/themes/' . $global_c
 
 $array = phpinfo_array(16, 1);
 $caption = $lang_module['environment_php'];
-$thead = array( $lang_module['variable'], $lang_module['value'] );
+$thead = [$lang_module['variable'], $lang_module['value']];
 
-if (! empty($array['Environment'])) {
+if (!empty($array['Environment'])) {
     $xtpl->assign('CAPTION', $caption);
     $xtpl->assign('THEAD0', $thead[0]);
     $xtpl->assign('THEAD1', $thead[1]);

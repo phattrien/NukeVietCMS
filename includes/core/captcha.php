@@ -1,17 +1,19 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 12/28/2009 23:50
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
-if (! defined('NV_MAINFILE')) {
-    die('Stop!!!');
+
+if (!defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
-mt_srand((double) microtime() * 1000000);
+mt_srand(microtime(true) * 1000000);
 $maxran = 1000000;
 $random_num = mt_rand(1, $maxran);
 
@@ -21,49 +23,79 @@ $datekey = date('F j');
 $rcode = strtoupper(md5(NV_USER_AGENT . $global_config['sitekey'] . $random_num . $datekey));
 $code = substr($rcode, 2, NV_GFX_NUM);
 
-if ($global_config['captcha_type'] == 1) {
-    $builder = new Gregwar\Captcha\CaptchaBuilder($code);
-    $builder->build(NV_GFX_WIDTH, NV_GFX_HEIGHT);
-    header('Content-type: image/jpeg');
-    $builder->output();
-} else {
-    $image = imagecreate(NV_GFX_WIDTH, NV_GFX_HEIGHT);
-    $bgc = imagecolorallocate($image, 240, 240, 240);
-    imagefilledrectangle($image, 0, 0, NV_GFX_WIDTH, NV_GFX_HEIGHT, $bgc);
+$image = imagecreatetruecolor(NV_GFX_WIDTH, NV_GFX_HEIGHT);
 
-    $text_color = ImageColorAllocate($image, 50, 50, 50);
-    /* output each character */
-    for ($l = 0; $l < 5; ++ $l) {
-        $r = mt_rand(120, 255);
-        $g = mt_rand(120, 255);
-        $b = mt_rand(120, 255);
-        $color_elipse = ImageColorAllocate($image, round($r * 0.90), round($g * 0.90), round($b * 0.90));
-        $cx = mt_rand(0, NV_GFX_WIDTH - NV_GFX_HEIGHT);
-        $cy = mt_rand(0, NV_GFX_WIDTH - NV_GFX_HEIGHT);
-        $rx = mt_rand(10, NV_GFX_WIDTH - NV_GFX_HEIGHT);
-        $ry = mt_rand(10, NV_GFX_WIDTH - NV_GFX_HEIGHT);
-        ImageFilledEllipse($image, $cx, $cy, $rx, $ry, $color_elipse);
-    }
+// Tạo nền màu sáng ngẫu nhiên
+$bg_color = imagecolorallocate($image, mt_rand(220, 255), mt_rand(220, 255), mt_rand(220, 255));
+imagefilledrectangle($image, 0, 0, NV_GFX_WIDTH, NV_GFX_HEIGHT, $bg_color);
 
-    $r = mt_rand(0, 100);
-    $g = mt_rand(0, 100);
-    $b = mt_rand(0, 100);
-    $text_color = ImageColorAllocate($image, $r, $g, $b);
-
-    $ff = mt_rand(1, 15);
-    $font = NV_ROOTDIR . '/includes/fonts/captcha/font' . $ff . '.ttf';
-
-    if (file_exists($font) and nv_function_exists('imagettftext')) {
-        imagettftext($image, 15, 0, 5, NV_GFX_HEIGHT - 3, $text_color, $font, $code);
-    } else {
-        ImageString($image, 5, 20, 6, $code, $text_color);
-    }
-
-    Header('Content-type: image/jpeg');
-    header('Cache-Control:');
-    header('Pragma:');
-    header('Set-Cookie:');
-    imagejpeg($image, null, 80);
-    imagedestroy($image);
+// Nhiễu nền 1: Hình elip mờ
+for ($i = 0; $i < 10; $i++) {
+    $r = mt_rand(180, 230);
+    $g = mt_rand(180, 230);
+    $b = mt_rand(180, 230);
+    $color_elipse = imagecolorallocate($image, $r, $g, $b);
+    $cx = mt_rand(0, NV_GFX_WIDTH);
+    $cy = mt_rand(0, NV_GFX_HEIGHT);
+    $rx = mt_rand(10, NV_GFX_WIDTH / 2);
+    $ry = mt_rand(10, NV_GFX_HEIGHT / 2);
+    imagefilledellipse($image, $cx, $cy, $rx, $ry, $color_elipse);
 }
-die();
+
+// Nhiễu nền 2: Các hạt nhiễu (Salt and Pepper Noise)
+for ($i = 0; $i < 300; $i++) {
+    $dot_color = imagecolorallocate($image, mt_rand(100, 200), mt_rand(100, 200), mt_rand(100, 200));
+    imagesetpixel($image, mt_rand(0, NV_GFX_WIDTH), mt_rand(0, NV_GFX_HEIGHT), $dot_color);
+}
+
+// Vẽ từng ký tự để chúng có thể dính vào nhau và biến dạng độc lập
+$len = strlen($code);
+if ($len > 0) {
+    // Thu hẹp khoảng cách cơ bản để ép các chữ dính vào nhau
+    $char_step = (NV_GFX_WIDTH - 10) / ($len + 1);
+    $x = mt_rand(5, 10); // Vị trí bắt đầu
+
+    for ($i = 0; $i < $len; $i++) {
+        $ff = mt_rand(1, 15);
+        $font = NV_ROOTDIR . '/includes/fonts/captcha/font' . $ff . '.ttf';
+
+        // Chữ màu tối để nổi bật trên nền sáng
+        $text_color = imagecolorallocate($image, mt_rand(0, 100), mt_rand(0, 100), mt_rand(0, 100));
+
+        // Góc xoay vừa phải để dễ đọc hơn
+        $angle = mt_rand(-15, 15);
+        // Kích thước chữ vừa phải
+        $size = mt_rand(14, 18);
+        // Vị trí Y ngẫu nhiên
+        $y = mt_rand(22, NV_GFX_HEIGHT - 2);
+
+        if (file_exists($font) and nv_function_exists('imagettftext')) {
+            imagettftext($image, $size, $angle, (int) $x, $y, $text_color, $font, $code[$i]);
+        } else {
+            imagestring($image, 5, (int) $x, mt_rand(4, 10), $code[$i], $text_color);
+        }
+
+        // Cập nhật tọa độ X cho ký tự tiếp theo với khoảng cách vừa phải
+        $x += $char_step + mt_rand(-2, 2);
+    }
+}
+
+// Lớp nhiễu 3: Kẻ các đường xuyên qua chữ (Cực kỳ hiệu quả chống OCR)
+// Bước này phải làm SAU khi vẽ chữ để đường line đè lên chữ.
+$num_lines = mt_rand(2, 4);
+for ($i = 0; $i < $num_lines; $i++) {
+    imagesetthickness($image, 1);
+    $line_color = imagecolorallocate($image, mt_rand(100, 150), mt_rand(100, 150), mt_rand(100, 150));
+    $y1 = mt_rand(5, NV_GFX_HEIGHT - 5);
+    $y2 = mt_rand(5, NV_GFX_HEIGHT - 5);
+    imageline($image, 0, $y1, NV_GFX_WIDTH, $y2, $line_color);
+}
+
+// Xuất ảnh
+header('Content-type: image/jpeg');
+header('Cache-Control:');
+header('Pragma:');
+header('Set-Cookie:');
+imagejpeg($image, null, 85);
+version_compare(PHP_VERSION, '8.0.0', '<') && imagedestroy($image);
+exit();

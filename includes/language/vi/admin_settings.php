@@ -1,21 +1,21 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @Language Tiếng Việt
- * @License CC BY-SA (http://creativecommons.org/licenses/by-sa/4.0/)
- * @Createdate Mar 04, 2010, 03:22:00 PM
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2022 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_ADMIN') or ! defined('NV_MAINFILE')) {
-    die('Stop!!!');
+if (!defined('NV_ADMIN') or !defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
-$lang_translator['author'] = 'VINADES.,JSC (contact@vinades.vn)';
+$lang_translator['author'] = 'VINADES.,JSC <contact@vinades.vn>';
 $lang_translator['createdate'] = '04/03/2010, 15:22';
-$lang_translator['copyright'] = '@Copyright (C) 2012 VINADES.,JSC. All rights reserved';
+$lang_translator['copyright'] = '@Copyright (C) 2009-2021 VINADES.,JSC. All rights reserved';
 $lang_translator['info'] = '';
 $lang_translator['langtype'] = 'lang_module';
 
@@ -23,6 +23,7 @@ $lang_module['global_config'] = 'Cấu hình chung';
 $lang_module['site_config'] = 'Cấu hình site';
 $lang_module['lang_site_config'] = 'Cấu hình site Theo ngôn ngữ: %s';
 $lang_module['bots_config'] = 'Máy chủ tìm kiếm';
+$lang_module['ip_version'] = 'Loại IP';
 
 $lang_module['site_domain'] = 'Tên miền chính của site';
 $lang_module['sitename'] = 'Tên gọi của site';
@@ -38,49 +39,93 @@ $lang_module['disable_content'] = 'Nội dung thông báo site ngưng hoạt đ�
 $lang_module['submit'] = 'Lưu cấu hình';
 $lang_module['err_writable'] = 'Lỗi hệ thống không ghi được file: %s bạn cần cấu hình server cho phép ghi file này.';
 $lang_module['err_supports_rewrite'] = 'Lỗi, Máy chủ của bạn không hỗ trợ module rewrite';
+$lang_module['err_save_sysconfig'] = 'Các thay đổi đã được lưu lại tuy nhiên hệ thống không ghi được cấu hình ra file. Hãy cấp quyền ghi cho file %s sau đó thực hiện lại';
 
+$lang_module['headers'] = 'Thiết lập tiêu đề HTTP';
 $lang_module['security'] = 'Thiết lập an ninh';
+$lang_module['flood_blocker'] = 'Chống flood';
 $lang_module['is_flood_blocker'] = 'Kích hoạt tính năng chống flood';
 $lang_module['max_requests_60'] = 'Số requests tối đa trong 1 phút';
 $lang_module['max_requests_300'] = 'Số requests tối đa trong 5 phút';
+$lang_module['max_requests_error'] = 'Lỗi: Cần nhập số request lớn hơn 0';
 $lang_module['nv_anti_iframe'] = 'Chống IFRAME';
 $lang_module['nv_anti_agent'] = 'Kiểm tra và chặn các máy tính nếu agent không có';
 $lang_module['nv_allowed_html_tags'] = 'Mã HTML được chấp nhận sử dụng trong hệ thống';
-
-$lang_module['captcha_type'] = 'Loại captcha';
-$lang_module['captcha_type_0'] = 'Captcha mặc định';
-$lang_module['captcha_type_1'] = 'Cool php captcha';
+$lang_module['nv_allowed_html_tags_warning'] = 'Cảnh báo bảo mật: Danh sách thẻ này được dùng để lọc nội dung HTML do người dùng gửi lên, bao gồm cả khách chưa đăng nhập (ví dụ: form liên hệ). Nội dung sau khi lọc sẽ được hiển thị cho quản trị viên và người truy cập. Việc cho phép thêm thẻ HTML mà không đánh giá đầy đủ có thể tạo ra lỗ hổng nghiêm trọng như thực thi mã độc (XSS), chiếm quyền phiên đăng nhập quản trị hoặc giả mạo giao diện nhằm lừa đảo. Chỉ bổ sung thẻ khi thực sự cần thiết và đã hiểu rõ chức năng cũng như rủi ro của thẻ đó. Các thẻ sau luôn bị chặn do có khả năng thực thi mã và sẽ được tự động loại bỏ khi lưu cấu hình: %s.';
+$lang_module['nv_debug'] = 'Chế độ nhà phát triển';
+$lang_module['nv_debug_help'] = 'Nếu bật tùy chọn này, hệ thống sẽ hiển thị các lỗi để giúp nhà phát triển dễ dàng kiểm tra trong quá trình lập trình. Nếu website đang hoạt động trên môi trường thật, bạn <strong>nên tắt</strong> tùy chọn này';
+$lang_module['domains_restrict'] = 'Giới hạn tên miền ở các thẻ HTML nguy hiểm (iframe, object, embed...)';
+$lang_module['domains_whitelist'] = 'Tên miền tin cậy (mỗi tên miền một dòng). Nếu kích hoạt giới hạn tên miền ở mục bên trên, hệ thống sẽ cho phép sử dụng tài nguyên, liên kết từ các tên miền này';
 $lang_module['captcha'] = 'Cấu hình hiển thị captcha';
-$lang_module['captcha_0'] = 'Không hiển thị';
-$lang_module['captcha_1'] = 'Khi admin đăng nhập';
-$lang_module['captcha_2'] = 'Khi thành viên đăng nhập';
-$lang_module['captcha_3'] = 'Khi khách đăng ký';
-$lang_module['captcha_4'] = 'Khi thành viên đăng nhập hoặc khách đăng ký';
-$lang_module['captcha_5'] = 'Khi admin hoặc thành viên đăng nhập';
-$lang_module['captcha_6'] = 'Khi admin đăng nhập hoặc khách đăng ký';
-$lang_module['captcha_7'] = 'Hiển thị trong mọi trường hợp';
-$lang_module['captcha_num'] = 'Số ký tự của captcha';
-$lang_module['captcha_size'] = 'Kích thước của captcha';
+$lang_module['captcha_num'] = 'Số ký tự của captcha hình';
+$lang_module['captcha_size'] = 'Kích thước của captcha hình';
+$lang_module['recaptcha_ver'] = 'Phiên bản reCaptcha';
+$lang_module['recaptcha_sitekey'] = 'Site key của reCaptcha';
+$lang_module['recaptcha_secretkey'] = 'Secret key của reCaptcha';
+$lang_module['recaptcha_type'] = 'Kiểu reCaptcha (chỉ cho phiên bản 2)';
+$lang_module['recaptcha_type_image'] = 'Hình ảnh (nên chọn)';
+$lang_module['recaptcha_type_audio'] = 'Âm thanh';
+$lang_module['recaptcha_guide'] = 'Nhấp vào đây để lấy thông số Site key và Secret key.';
+$lang_module['captcha_for_module'] = 'Kiểu captcha được áp dụng cho các module';
+$lang_module['captcha_'] = 'Không sử dụng';
+$lang_module['captcha_captcha'] = 'Captcha hình';
+$lang_module['captcha_recaptcha'] = 'reCaptcha';
+$lang_module['captcha_type_recaptcha_note'] = 'reCaptcha sẽ bị thay bằng Captcha hình cho đến khi bạn khai báo Site key và Secret key của reCaptcha';
+$lang_module['captcha_type_recaptcha_note1'] = '. Vui lòng liên hệ bộ phận hỗ trợ nếu bạn cần sitekey hoặc recaptcha không hoạt động';
+$lang_module['select_all_as'] = 'Chọn tất cả là';
+$lang_module['captcha_area'] = 'Khu vực áp dụng captcha của module Thành viên';
+$lang_module['captcha_area_a'] = 'Admin đăng nhập';
+$lang_module['captcha_area_l'] = 'Thành viên đăng nhập';
+$lang_module['captcha_area_r'] = 'Khách đăng ký';
+$lang_module['captcha_area_m'] = 'Khách khôi phục mail kích hoạt';
+$lang_module['captcha_area_p'] = 'Khách thay mật khẩu';
+$lang_module['captcha_comm'] = 'Đối tượng áp dụng captcha khi tham gia Bình luận';
+$lang_module['captcha_comm_0'] = 'Không hiển thị';
+$lang_module['captcha_comm_1'] = 'Nếu không phải là thành viên';
+$lang_module['captcha_comm_2'] = 'Nếu không phải người quản lý bình luận';
+$lang_module['captcha_comm_3'] = 'Hiển thị trong mọi trường hợp';
+$lang_module['captcha_comm_select'] = 'Hãy chọn';
 
+$lang_module['mail_sender_name'] = 'Tên người gửi';
+$lang_module['mail_sender_name_default'] = 'Để trống hệ thống sẽ lấy từ giá trị được chỉ định (nếu có) hoặc tên site';
+$lang_module['mail_sender_email'] = 'Email người gửi';
+$lang_module['mail_sender_email_default'] = 'Để trống hệ thống sẽ lấy từ giá trị được chỉ định, email hệ thống hoặc email site tùy phương thức gửi mail. Lưu ý: Giá trị này có thể không có tác dụng tùy theo máy chủ gửi hoặc máy chủ nhận';
+$lang_module['mail_reply_name'] = 'Tên người nhận phản hồi';
+$lang_module['mail_reply_name_default'] = 'Khi không có tham số truyền vào lúc gửi mail, hệ thống sẽ lấy giá trị này. Bỏ trống hệ thống sẽ lấy từ tên site';
+$lang_module['mail_reply_email'] = 'Email nhận phản hồi';
+$lang_module['mail_reply_email_default'] = 'Khi không có tham số truyền vào lúc gửi mail, hệ thống sẽ lấy giá trị này. Bỏ trống hệ thống sẽ lấy từ email của site';
+$lang_module['mail_force_sender'] = 'Cố định người gửi. Dùng để ép tất cả thông tin người gửi có giá trị theo cấu hình tại đây thay vì thông tin trong mỗi lần gửi';
+$lang_module['mail_force_reply'] = 'Cố định người nhận phản hồi. Dùng để ép tất cả thông tin người nhận phản hồi có giá trị theo cấu hình tại đây thay vì thông tin trong mỗi lần gửi';
 $lang_module['ftp_config'] = 'Cấu hình FTP';
-$lang_module['smtp_config'] = 'Cấu hình SMTP';
+$lang_module['smtp_config'] = 'Cấu hình gửi mail';
 $lang_module['server'] = 'Server or Url';
 $lang_module['port'] = 'Port';
 $lang_module['username'] = 'User name';
 $lang_module['password'] = 'Password';
 $lang_module['ftp_path'] = 'Remote path';
-$lang_module['mail_config'] = 'Lựa chọn cấu hình';
+$lang_module['mail_config'] = 'Lựa chọn phương thức';
 $lang_module['type_smtp'] = 'SMTP';
 $lang_module['type_linux'] = 'Linux Mail';
 $lang_module['type_phpmail'] = 'PHPmail';
 $lang_module['smtp_server'] = 'Cấu hình máy chủ gửi mail';
 $lang_module['incoming_ssl'] = 'Sử dụng Xác thực';
+$lang_module['verify_peer_ssl'] = 'Ssl verify peer';
+$lang_module['verify_peer_ssl_yes'] = 'Có';
+$lang_module['verify_peer_ssl_no'] = 'Không';
+$lang_module['verify_peer_name_ssl'] = 'Ssl verify name peer';
 $lang_module['outgoing'] = 'Máy chủ (SMTP) Thư Gửi đi';
 $lang_module['outgoing_port'] = 'Cổng gửi mail';
 $lang_module['smtp_username'] = 'Tài khoản gửi mail';
 $lang_module['smtp_login'] = 'Tên Tài khoản';
 $lang_module['smtp_pass'] = 'Mật khẩu';
 $lang_module['smtp_error_openssl'] = 'Lỗi: Máy chủ của bạn không hỗ trợ gửi mail qua ssl';
+$lang_module['smtp_test'] = 'Kiểm tra cấu hình';
+$lang_module['smtp_test_subject'] = 'Email thử nghiệm';
+$lang_module['smtp_test_message'] = 'Đây là email thử nghiệm để kiểm tra cấu hình gửi mail. Đơn giản bạn hãy xóa nó đi!';
+$lang_module['smtp_test_success'] = 'Gửi email thành công';
+$lang_module['smtp_test_fail'] = 'Gửi email thất bại';
+$lang_module['smtp_test_note'] = 'Lưu ý: Nhấp lưu cấu hình nếu có thay đổi ở form trên trước khi kiểm tra cấu hình';
+$lang_module['notify_email_error'] = 'Tạo cảnh báo hệ thống khi gửi email thất bại';
 $lang_module['bot_name'] = 'Tên máy chủ ';
 $lang_module['bot_agent'] = 'UserAgent của máy chủ';
 $lang_module['bot_ips'] = 'IP của máy chủ';
@@ -101,14 +146,9 @@ $lang_module['current_time'] = 'Giờ hiện tại: %s';
 $lang_module['date_pattern'] = 'Kiểu hiển thị ngày tháng năm';
 $lang_module['time_pattern'] = 'Kiểu hiển thị giờ phút';
 $lang_module['gzip_method'] = 'Bật chế độ gzip';
-$lang_module['proxy_blocker'] = 'Kiểm tra và chặn các máy tính dùng proxy';
-$lang_module['proxy_blocker_0'] = 'Không kiểm tra';
-$lang_module['proxy_blocker_1'] = 'Kiểm tra nhẹ';
-$lang_module['proxy_blocker_2'] = 'Kiểm tra vừa';
-$lang_module['proxy_blocker_3'] = 'Kiểm tra tuyệt đối';
 $lang_module['str_referer_blocker'] = 'Kích hoạt tiện ích kiểm tra và chuyển hướng các REFERER bên ngoài đến trang chủ';
 $lang_module['my_domains'] = 'Các domain chạy site, cách nhau bởi dấu phảy';
-$lang_module['searchEngineUniqueID'] = 'Google search Engine ID<br />(Có dạng 000329275761967753447:sr7yxqgv294 , <a href="http://nukeviet.vn/vi/faq/Su-dung-Google-Custom-Search-tren-NukeViet/" target="_blank">xem chi tiết</a>)';
+$lang_module['searchEngineUniqueID'] = 'Google search Engine ID<br />(Có dạng 000329275761967753447:sr7yxqgv294 , <a href="https://nukeviet.vn/vi/faq/Su-dung-Google-Custom-Search-tren-NukeViet/" target="_blank">xem chi tiết</a>)';
 
 $lang_module['variables'] = 'Cấu hình cookie session';
 $lang_module['cookie_prefix'] = 'Tiến tố cookie';
@@ -118,6 +158,15 @@ $lang_module['live_session_time'] = 'Thời gian tồn tại session';
 $lang_module['live_session_time0'] = '=0 Tồn tại đến khi đóng trình duyệt';
 $lang_module['cookie_secure'] = 'cookie secure';
 $lang_module['cookie_httponly'] = 'cookie httponly';
+$lang_module['cookie_SameSite'] = 'cookie SameSite';
+$lang_module['cookie_secure_note'] = 'Cookie chỉ được gửi đến máy chủ khi một yêu cầu được thực hiện với giao thức https hoặc ở môi trường localhost';
+$lang_module['cookie_httponly_note'] = 'Cấm JavaScript truy cập vào cookie, ví dụ thông qua thuộc tính Document.cookie';
+$lang_module['cookie_SameSite_note'] = 'Cho phép kiểm soát việc trình duyệt gửi cookie khi trang gửi yêu cầu đến một miền khác';
+$lang_module['cookie_SameSite_note2'] = 'Thuộc tính này chỉ có hiệu lực khi phiên bản php của máy chủ >= 7.3';
+$lang_module['cookie_SameSite_Empty'] = 'Phụ thuộc vào trình duyệt';
+$lang_module['cookie_SameSite_Lax'] = 'Cookie không được gửi theo các yêu cầu phụ đến trang web khác (ví dụ: tải hình ảnh), nhưng được gửi theo các yêu cầu đến trang web gốc';
+$lang_module['cookie_SameSite_Strict'] = 'Cookie sẽ chỉ được gửi theo yêu cầu được thực hiện trên cùng một miền và sẽ không được gửi theo yêu cầu đến các trang web của bên thứ ba';
+$lang_module['cookie_SameSite_None'] = 'Cookie sẽ được gửi trong tất cả các ngữ cảnh (Chỉ có tác dụng khi thuộc tính secure bật)';
 
 $lang_module['is_user_forum'] = 'Chuyển quản lý thành viên cho diễn đàn';
 $lang_module['banip'] = 'Quản lý IP cấm';
@@ -193,19 +242,21 @@ $lang_module['last_result'] = 'Kết quả của lần thực hiện gần đây
 $lang_module['last_result_empty'] = 'n/a';
 $lang_module['last_result0'] = 'Tồi';
 $lang_module['last_result1'] = 'Đã hoàn thành';
+$lang_module['cron_interval_type'] = 'Kiểu lặp lại (nếu có)';
+$lang_module['cron_interval_type0'] = 'Sau thời gian khởi chạy trong CSDL';
+$lang_module['cron_interval_type1'] = 'Sau thời gian khởi chạy thực tế';
 $lang_module['closed_site'] = 'Chế độ đóng cửa site';
 $lang_module['closed_site_0'] = 'Site hoạt động bình thường';
 $lang_module['closed_site_1'] = 'Đóng cửa site chỉ có Quản trị tối cao truy cập';
 $lang_module['closed_site_2'] = 'Đóng cửa site Người điều hành chung truy cập';
 $lang_module['closed_site_3'] = 'Đóng cửa site Tất cả admin truy cập';
-$lang_module['ssl_https'] = 'Chế độ sử dụng SSL';
+$lang_module['closed_site_reopening_time'] = 'Thời gian dự kiến mở lại';
+$lang_module['ssl_https'] = 'Chuyển hướng các yêu cầu HTTP sang HTTPS';
 $lang_module['ssl_https_module'] = 'Các module kích hoạt SSL';
-$lang_module['ssl_https_0'] = 'Tắt SSL';
-$lang_module['ssl_https_1'] = 'Kích hoạt toàn site';
-$lang_module['ssl_https_2'] = 'Kích hoạt khu vực admin';
-$lang_module['ssl_https_3'] = 'Kích hoạt tại các module được chọn';
+$lang_module['ssl_https_0'] = 'Không';
+$lang_module['ssl_https_1'] = 'Áp dụng trên toàn bộ site';
+$lang_module['ssl_https_2'] = 'Áp dụng trong khu vực quản trị';
 $lang_module['note_ssl'] = 'Bạn có chắc chắn site bạn hỗ trợ https không? Nếu không hỗ trợ sẽ không truy cập được các khu vực tương ứng sau khi lưu?';
-$lang_module['note_ssl_modules'] = 'Mỗi ngôn ngữ sẽ có các module khác nhau, nhấp vào đây để chọn các module';
 $lang_module['timezoneAuto'] = 'Theo máy tính của khách truy cập';
 $lang_module['timezoneByCountry'] = 'Theo quốc gia của khách truy cập';
 $lang_module['allow_switch_mobi_des'] = 'Cho phép chuyển đổi giao diện mobile, desktop';
@@ -214,16 +265,22 @@ $lang_module['ftp_auto_detect_root'] = 'Xác định tự động';
 $lang_module['ftp_error_full'] = 'Hãy nhập đủ các thông số để tự động nhận diện Remote path';
 $lang_module['ftp_error_detect_root'] = 'Không thể tìm thấy thông số nào phù hợp, hãy kiểm tra lại tên đăng nhập và mật khẩu';
 $lang_module['ftp_error_support'] = 'Máy chủ của bạn hiện đang chặn hoặc không hỗ trợ thư viện FTP, hãy liên hệ với nhà cung cấp để được kích hoạt.';
+$lang_module['static_url'] = 'Hosting chứa các tệp tĩnh';
 $lang_module['cdn_url'] = 'Hosting CDN cho javascript, css';
-$lang_module['cdn_download'] = 'Download các file javascript, css';
+$lang_module['remote_api_access'] = 'Bật Remote API';
+$lang_module['remote_api_access_help'] = 'Nếu tắt toàn bộ quyền truy cập API từ bên ngoài sẽ bị chặn. Các API bên trong vẫn sử dụng bình thường';
+$lang_module['remote_api_log'] = 'Ghi lại nhật ký Remote API';
+$lang_module['api_check_time'] = 'Thời gian sai lệch tối đa giữa Client và API Server';
 
 $lang_module['plugin'] = 'Thiết lập Plugin';
 $lang_module['plugin_info'] = 'Plugin thi phải là file php được chứa trong thư mục &ldquo;<strong>includes/plugin/</strong>&rdquo;. Các Plugin này sẽ luôn luôn chạy cùng hệ thống khi được kích hoạt';
 $lang_module['plugin_file'] = 'File thực thi';
 $lang_module['plugin_area'] = 'Khu vực';
 $lang_module['plugin_area_1'] = 'Trước khi kết nối CSDL';
-$lang_module['plugin_area_2'] = 'Trước khi gọi các module';
+$lang_module['plugin_area_2'] = 'Trước khi gọi các module (cả quản trị và ngoài site)';
 $lang_module['plugin_area_3'] = 'Trước khi website gửi nội dung tới trình duyệt';
+$lang_module['plugin_area_4'] = 'Sau khi gọi các module';
+$lang_module['plugin_area_5'] = 'Trước khi gọi các module (chỉ ngoài site)';
 $lang_module['plugin_number'] = 'Số thứ tự';
 $lang_module['plugin_func'] = 'Chức năng';
 $lang_module['plugin_add'] = 'Thêm plugin';
@@ -234,3 +291,176 @@ $lang_module['notification_active'] = 'Hiển thị thông báo khi có hoạt �
 $lang_module['notification_autodel'] = 'Tự động xóa thông báo sau thời gian';
 $lang_module['notification_autodel_note'] = 'Điền <strong>0</strong> nếu không muốn tự động xóa';
 $lang_module['notification_day'] = 'ngày';
+
+$lang_module['is_login_blocker'] = 'Kích hoạt chức năng chặn đăng nhập sai nhiều lần';
+$lang_module['login_number_tracking'] = 'Số lần đăng nhập sai tối đa trong khoảng thời gian theo dõi';
+$lang_module['login_time_tracking'] = 'Thời gian theo dõi';
+$lang_module['login_time_ban'] = 'Thời gian bị cấm đăng nhập';
+
+$lang_module['two_step_verification'] = 'Yêu cầu xác thực đăng nhập hai bước tại';
+$lang_module['two_step_verification0'] = 'Không yêu cầu';
+$lang_module['two_step_verification1'] = 'Khu vực quản trị';
+$lang_module['two_step_verification2'] = 'Khu vực ngoài site';
+$lang_module['two_step_verification3'] = 'Tất cả các khu vực';
+$lang_module['two_step_verification_note'] = 'Chú ý: Cấu hình này áp dụng cho toàn bộ tài khoản của các nhóm, nếu cần cấu hình riêng cho từng nhóm hãy chọn giá trị này là <strong>%s</strong> sau đó sửa <a href="%s">nhóm</a> rồi chọn khu vực bắt buộc kích hoạt xác thực hai bước theo ý muốn';
+$lang_module['admin_2step_opt'] = 'Các phương thức xác nhận hai bước được phép trong quản trị';
+$lang_module['admin_2step_default'] = 'Phương thức xác nhận hai bước mặc định trong quản trị';
+$lang_module['admin_2step_appconfig'] = 'Thiết lập ứng dụng tại đây';
+
+$lang_module['site_phone'] = 'Số điện thoại của site';
+
+$lang_module['noflood_ip_add'] = 'Thêm IP bỏ qua kiểm tra flood';
+$lang_module['noflood_ip_edit'] = 'Sửa IP bỏ qua kiểm tra flood';
+$lang_module['noflood_ip_list'] = 'Các IP bỏ qua kiểm tra flood';
+
+$lang_module['cors'] = 'Thiết lập Cross-Site';
+$lang_module['cors_site_restrict'] = 'Bảo vệ ngoài site';
+$lang_module['cors_site_restrict_help'] = 'Kích hoạt chức năng này để chặn toàn bộ truy vấn từ bên ngoài vào khu vực ngoài site';
+$lang_module['cors_site_valid_domains'] = 'Tên miền hợp lệ ngoài site';
+$lang_module['cors_site_valid_ips'] = 'IP hợp lệ ngoài site';
+$lang_module['cors_admin_restrict'] = 'Bảo vệ khu vực quản trị';
+$lang_module['cors_admin_restrict_help'] = 'Kích hoạt chức năng này để chặn toàn bộ truy vấn từ bên ngoài vào khu vực quản trị';
+$lang_module['cors_admin_valid_domains'] = 'Tên miền hợp lệ trong quản trị';
+$lang_module['cors_admin_valid_ips'] = 'IP hợp lệ trong quản trị';
+$lang_module['cors_valid_domains_help'] = 'Nhập mỗi tên miền một dòng (vui lòng nhập đầy đủ dạng http://yourdomain.com), truy vấn từ các tên miền này được phép thực hiện';
+$lang_module['cors_valid_ips_help'] = 'Nhập mỗi IP một dòng, truy vấn từ các IP này được phép thực hiện';
+$lang_module['allow_null_origin'] = 'Cho phép truy vấn POST với Origin NULL';
+$lang_module['ip_allow_null_origin'] = 'IP được truy vấn POST với Origin NULL';
+$lang_module['ip_allow_null_origin_help'] = 'Nhập mỗi IP một dòng, nếu để trống thì tất cả các IP đều được phép';
+$lang_module['cookie_notice_popup'] = 'Bật cửa sổ thông báo sử dụng cookie khi người dùng truy cập website lần đầu';
+$lang_module['smime_certificate'] = 'Chứng chỉ chữ ký email S/MIME';
+$lang_module['smime_cn'] = 'Tên chung của chứng chỉ';
+$lang_module['smime_issuer_cn'] = 'Tổ chức phát hành chứng chỉ';
+$lang_module['smime_subjectAltName'] = 'Chứng nhận';
+$lang_module['smime_validFrom'] = 'Chứng chỉ có giá trị từ';
+$lang_module['smime_validTo'] = 'Chứng chỉ có giá trị đến';
+$lang_module['smime_signatureTypeSN'] = 'Loại chữ ký';
+$lang_module['smime_purposes'] = 'Mục đích';
+$lang_module['smime_del'] = 'Xóa';
+$lang_module['smime_del_confirm'] = 'Bạn thực sự muốn xóa chứng chỉ này?';
+$lang_module['smime_add'] = 'Thêm chứng chỉ';
+$lang_module['smime_download'] = 'Tải về';
+$lang_module['smime_add_button'] = 'Thực hiện';
+$lang_module['smime_pkcs12'] = 'File chứng chỉ (.pfx /.p12)';
+$lang_module['smime_passphrase'] = 'Mật khẩu mở khóa tệp chứng chỉ';
+$lang_module['smime_download_passphrase'] = 'Tạo mới mật khẩu mở khóa tệp chứng chỉ';
+$lang_module['smime_pkcs12_ext_error'] = 'File chứng chỉ phải có phần mở rộng là pfx hoặc p12';
+$lang_module['smime_pkcs12_cannot_be_read'] = 'Lỗi: Không thể đọc chứng chỉ';
+$lang_module['smime_pkcs12_smimesign_error'] = 'Lỗi: Chứng chỉ không hỗ trợ chữ ký email S/MIME';
+$lang_module['smime_pkcs12_cn_invalid'] = 'Lỗi: Tên chung (CN) của chứng chỉ không phải là một địa chỉ email hợp lệ';
+$lang_module['smime_pkcs12_overwrite'] = 'Chứng chỉ đã có trên máy chủ. Bạn muốn ghi đè lên bằng file chứng chỉ mới này?';
+$lang_module['smime_note'] = 'Chữ ký số S/MIME sẽ được gửi cùng với thư nếu email của người gửi có tệp chứng chỉ được lưu trữ trên máy chủ.';
+$lang_module['DKIM_signature'] = 'Chữ ký số của miền gửi thư DKIM';
+$lang_module['DKIM_note'] = 'Chữ ký số DKIM sẽ được gửi cùng với thư nếu nó được xác nhận và lưu trữ trên máy chủ.';
+$lang_module['DKIM_verified'] = 'DKIM đã được xác nhận';
+$lang_module['DKIM_unverified'] = 'DKIM chưa được xác nhận';
+$lang_module['DKIM_TXT_host'] = 'Tên của bản ghi TXT';
+$lang_module['DKIM_TXT_value'] = 'Giá trị của bản ghi TXT';
+$lang_module['dkim_verify'] = 'Xác nhận';
+$lang_module['dkim_reverify'] = 'Xác nhận lại';
+$lang_module['dkim_del'] = 'Xóa';
+$lang_module['dkim_del_confirm'] = 'Bạn thực sự muốn xóa chữ ký số này?';
+$lang_module['DKIM_verify_note'] = 'Để xác nhận chữ ký số DKIM, hãy truy cập vào trang quản lý DNS của tên miền, thêm bản ghi TXT với các thông số trên, sau đó click vào nút Xác nhận (Bạn có thể phải chờ để bản ghi mới cập nhật).';
+$lang_module['DKIM_add'] = 'Thêm chữ ký số DKIM';
+$lang_module['DKIM_add_button'] = 'Thực hiện';
+$lang_module['DKIM_domain'] = 'Miền gửi thư';
+$lang_module['DKIM_domain_error'] = 'Lỗi: Miền gửi thư không đúng định dạng';
+$lang_module['DKIM_domain_exists'] = 'Miền gửi thư này đã có trên máy chủ';
+$lang_module['DKIM_created'] = 'Chữ ký số DKIM cho miền gửi thư %s đã được tạo. Bạn cần tiến hành xác nhận chữ ký số DKIM này theo hướng dẫn ở trang tiếp theo.';
+$lang_module['dkim_included'] = 'Gửi kèm chữ ký số DKIM (nếu có) khi dùng phương thức';
+$lang_module['smime_included'] = 'Gửi kèm chứng chỉ S/MIME (nếu có) khi dùng phương thức';
+
+$lang_module['csp'] = 'Thiết lập CSP';
+$lang_module['csp_desc'] = 'Content-Security-Policy (CSP) là tên của tiêu đề phản hồi HTTP (HTTP response header) mà các trình duyệt hiện đại sử dụng để nâng cao tính bảo mật trang web. CSP cho phép bạn hạn chế việc sử dụng các tài nguyên như JavaScript, CSS hoặc bất kỳ thứ gì mà trình duyệt tải.';
+$lang_module['csp_details'] = 'Thông tin chi tiết';
+$lang_module['csp_note'] = 'Nhập mỗi giá trị một dòng. Nếu giá trị không phải là URL, hãy đặt nó trong dấu nháy đơn (ví dụ: &#039;self&#039;).';
+$lang_module['csp_default_src'] = 'Chính sách mặc định, được sử dụng trong mọi trường hợp ngoại trừ trường hợp bị ghi đè bởi một chỉ thị chính xác hơn.';
+$lang_module['csp_script_src'] = 'Chính sách dành riêng cho tập lệnh script';
+$lang_module['csp_object_src'] = 'Chính sách dành riêng cho các plugin (object, embed hoặc applet)';
+$lang_module['csp_style_src'] = 'Chính sách dành riêng cho tập css';
+$lang_module['csp_img_src'] = 'Chính sách dành riêng cho hình ảnh (img, nhưng cũng có url() hoặc image() từ CSS, hoặc phần tử liên kết liên quan đến loại hình ảnh (ví dụ: rel = ”icon”)';
+$lang_module['csp_media_src'] = 'Chính sách dành riêng cho các tập media (video, audio, source, hoặc track)';
+$lang_module['csp_frame_src'] = 'Chính sách dành riêng cho thẻ frame (iframe hoặc frame)';
+$lang_module['csp_font_src'] = 'Chính sách dành riêng cho tập phông chữ';
+$lang_module['csp_connect_src'] = 'Chính sách dành riêng cho các kết nối từ đối tượng XMLHttpRequest hoặc WebSocket';
+$lang_module['csp_form_action'] = 'Xác định các nguồn hợp lệ có thể được sử dụng như một hành động thực thi của biểu mẫu.';
+$lang_module['csp_base_uri'] = 'Chính sách bảo mật hạn chế các giá trị có thể có của phần tử &lt;base&gt;.';
+$lang_module['csp_act'] = 'Kích hoạt CSP';
+
+$lang_module['rp'] = 'Thiết lập RP';
+$lang_module['rp_desc'] = 'Referrer-Policy (RP) là tên của tiêu đề HTTP (HTTP response header) mà các trình duyệt hiện đại sử dụng để kiểm soát lượng thông tin liên kết nguồn (được gửi qua header &quot;Referer&quot; đến trang đích).';
+$lang_module['rp_desc2'] = 'Các thông tin liên kết nguồn có thể được gửi:<ul><li>Origin: bao gồm scheme (ví dụ: http, https), host (ví dụ: nukeviet.vn) và port (ví dụ: 80, 443)</li><li>Path (đường dẫn tuyệt đối trên máy phục vụ, ví dụ: thumuc1/index.php)</li><li>Querystring (chuỗi truy vấn, ví dụ: ?name=ferret&color=purple)</li></ul>';
+$lang_module['rp_details'] = 'Thông tin chi tiết';
+$lang_module['rp_act'] = 'Kích hoạt RP';
+$lang_module['rp_no_referrer'] = 'Header &quot;Referer&quot; sẽ bị bỏ qua hoàn toàn. Không có thông tin về liên kết nguồn được gửi cùng với các yêu cầu.<br/>Chú ý: NukeViet không hỗ trợ chỉ thị này!';
+$lang_module['rp_no_referrer_when_downgrade'] = 'Gửi origin, path và querystring của liên kết nguồn trong header &quot;Referer&quot; khi giao thức của trang đích giống hoặc bảo mật hơn trang nguồn (HTTP→HTTP, HTTP→HTTPS, HTTPS→HTTPS). Không gửi header &quot;Referer&quot; cho các yêu cầu đến các trang đích kém an toàn hơn (HTTPS→HTTP, HTTPS→file).';
+$lang_module['rp_origin'] = 'Chỉ gửi origin của liên kết nguồn trong header &quot;Referer&quot;. Ví dụ: với liên kết nguồn là https://example.com/page.html sẽ gửi header &quot;Referer&quot; là https://example.com/.';
+$lang_module['rp_origin_when_cross_origin'] = 'Gửi origin, path và querystring khi trang đích có cùng origin. Chỉ gửi origin đối với các trường hợp khác.';
+$lang_module['rp_same_origin'] = 'Gửi origin, path và querystring khi trang đích có cùng origin. Không gửi header &quot;Referer&quot; đối với các trường hợp khác.';
+$lang_module['rp_strict_origin'] = 'Chỉ gửi origin khi giao thức của trang đích giống trang nguồn (HTTPS→HTTPS). Không gửi header &quot;Referer&quot; đến các đích kém an toàn hơn (HTTPS→HTTP).';
+$lang_module['rp_strict_origin_when_cross_origin'] = 'Gửi origin, path và querystring khi trang đích có cùng origin. Chỉ gửi origin khi trang đích không cùng origin nhưng cùng giao thức (HTTPS→HTTPS). Không gửi header &quot;Referer&quot; đến các đích không cùng origin và giao thức kém an toàn hơn (HTTPS→HTTP). Đây là chính sách mặc định nếu không có chính sách nào được chỉ định hoặc nếu giá trị đã cung cấp không hợp lệ.';
+$lang_module['rp_unsafe_url'] = 'Gửi origin, path và querystring trong mọi trường hợp. Cảnh báo: Chính sách này sẽ làm rò rỉ thông tin có khả năng riêng tư từ các URL dạng HTTPS đến các nguồn không an toàn. Hãy xem xét cẩn thận tác động của cài đặt này.';
+$lang_module['rp_note'] = 'Để đề phòng trường hợp trình duyệt không hỗ trợ chỉ thị mong muốn, bạn có thể liệt kê nhiều chỉ thị được phân cách bằng dấu phẩy với trật tự: chỉ thị mong muốn được chỉ định sau cùng. Ví dụ: Referrer-Policy: no-referrer-when-downgrade, strict-origin-when-cross-origin. Ở ví dụ trên, chính sách no-referrer-when-downgrade sẽ được áp dụng nếu trình duyệt không hỗ trợ strict-origin-when-cross-origin.';
+$lang_module['rp_directives'] = 'Các chỉ thị RP';
+$lang_module['XSSsanitize'] = 'Lọc các mã HTML nguy hiểm trước khi gửi biểu mẫu';
+$lang_module['admin_XSSsanitize'] = 'Trong khu vực quản trị';
+$lang_module['user_XSSsanitize'] = 'Trong khu vực tương tác của người dùng';
+$lang_module['cookie_share'] = 'Chia sẻ cookie cho tên miền phụ';
+
+$lang_module['pp'] = 'Thiết lập PP';
+$lang_module['pp_desc'] = 'Permissions-Policy (PP) là tên của tiêu đề HTTP (HTTP response header) mà các trình duyệt hiện đại sử dụng để cho phép hoặc từ chối các tính năng được sử dụng trên trang web hoặc bất kỳ thẻ iframe nào trong trang web';
+$lang_module['pp_desc2'] = 'Ví dụ bạn có thể quyết định video từ bên thứ ba nào được quyền tự động phát; giới hạn quyền sử dụng Camera, Mic và loa; cho phép iframe từ trang nào có thể dùng chức năng phóng to toàn màn hình; v.v...';
+$lang_module['pp_desc3'] = 'Tiền thân của tiêu đề Permissions-Policy là Feature-Policy (FP). Các cấu hình ở đây cũng sẽ áp dụng luôn cho tiêu đề Feature-Policy. FP không hỗ trợ wildcard nên các dòng cấu hình dạng wildcard  sẽ bị bỏ qua trong tiêu đề FP';
+$lang_module['pp_act'] = 'Kích hoạt PP';
+$lang_module['pp_note'] = 'Tại form bên dưới, bạn nhập mỗi giá trị một dòng. Các giá trị có thể nhập là <code>*</code>, <code>self</code>, <code>()</code>, tên miền đầy đủ dạng https://example.com hoặc dạng wildcard https://*.example.com. Nếu có giá trị * thì toàn bộ nội dung sẽ được thay thế bằng * tương ứng với việc cho phép tất cả tại chỉ thị đó, tiếp theo nếu có () thì toàn bộ nội dung sẽ thay thế bằng () tương ứng với việc từ chối truy cập vào chỉ thị đó. Để trống đồng nghĩa với việc chỉ thị đó không xuất hiện trong tiêu đề HTTP, trường hợp này trình duyệt sẽ quyết định giá trị mặc định';
+$lang_module['pp_accelerometer'] = 'Thu thập thông tin về khả năng tăng tốc của thiết bị thông qua giao diện <code>Accelerometer</code>';
+$lang_module['pp_ambient_light_sensor'] = 'Thu thập thông tin về lượng ánh trong môi trường xung quanh của thiết bị thông qua giao diện <code>AmbientLightSensor</code>';
+$lang_module['pp_autoplay'] = 'Kiểm soát việc tự động phát của tập tin đa phương tiện';
+$lang_module['pp_battery'] = 'Kiểm soát việc truy cập trạng thái pin của thiết bị';
+$lang_module['pp_browsing_topics'] = 'Kiểm soát việc truy cập API chủ đề của thiết bị, ví dụ như thông tin về quảng cáo được cá nhân hóa';
+$lang_module['pp_camera'] = 'Kiểm soát việc truy cập camera của thiết bị';
+$lang_module['pp_display_capture'] = 'Kiểm soát việc sử dụng phương thức <code>getDisplayMedia()</code> để chụp nội dung màn hình';
+$lang_module['pp_document_domain'] = 'Kiểm soát việc thay đổi giá trị <code>document.domain</code>';
+$lang_module['pp_encrypted_media'] = 'Kiểm soát việc sử dụng API EME';
+$lang_module['pp_execution_while_not_rendered'] = 'Kiểm soát tác vụ có được thực thi trong một khung không được hiển thị hay không. Ví dụ như thẻ iframe có thuộc tính <code>display: none;</code>';
+$lang_module['pp_execution_while_out_of_viewport'] = 'Kiểm soát tác vụ có được thực thi trong một khung trong khi chúng nằm ngoài vùng hiển thị của khung hay không';
+$lang_module['pp_fullscreen'] = 'Kiểm soát việc sử dụng lệnh toàn màn hình <code>Element.requestFullscreen()</code>';
+$lang_module['pp_gamepad'] = 'Kiểm soát việc sử dụng API Gamepad';
+$lang_module['pp_geolocation'] = 'Kiểm soát việc sử dụng Geolocation (lấy thông tin về địa điểm của thiết bị)';
+$lang_module['pp_gyroscope'] = 'Kiểm soát việc truy cập thông tin về hướng của thiết bị thông qua giao diện Gyroscope';
+$lang_module['pp_hid'] = 'Kiểm soát việc sử dụng API WebHID để kết nối với các thiết bị có giao diện con người không phổ biến hoặc kỳ lạ như bàn phím hoặc gamepad thay thế hay không';
+$lang_module['pp_identity_credentials_get'] = 'Kiểm soát việc sử dụng FedCM hay không. Cụ thể hơn là <code>navigator.credentials.get()</code>';
+$lang_module['pp_idle_detection'] = 'Kiểm soát việc phát hiện người dùng không sử dụng thiết bị trong một thời gian hay không thông qua API Idle Detection';
+$lang_module['pp_local_fonts'] = 'Kiểm soát việc lấy danh sách các font được cài đặt trên thiết bị thông qua phương thức <code>Window.queryLocalFonts()</code>';
+$lang_module['pp_magnetometer'] = 'Kiểm soát việc truy cập thông tin về hướng của thiết bị thông qua giao diện Magnetometer';
+$lang_module['pp_microphone'] = 'Kiểm soát quyền sử dụng microphone';
+$lang_module['pp_midi'] = 'Kiểm soát quyền sử dụng API Web MIDI';
+$lang_module['pp_otp_credentials'] = 'Kiểm soát quyền sử dụng API WebOTP để yêu cầu mã OTP từ SMS được gửi đến thiết bị';
+$lang_module['pp_payment'] = 'Kiểm soát quyền sử dụng API Payment Request';
+$lang_module['pp_picture_in_picture'] = 'Kiểm soát việc phát video ở chế độ Picture-in-Picture (ảnh trong ảnh)';
+$lang_module['pp_publickey_credentials_create'] = 'Kiểm soát quyền sử dụng <code>navigator.credentials.create(...)</code> để tạo khóa xác thực mới';
+$lang_module['pp_publickey_credentials_get'] = 'Kiểm soát quyền sử dụng <code>navigator.credentials.get(...)</code> để lấy danh sách khóa xác thực đã được lưu trữ';
+$lang_module['pp_screen_wake_lock'] = 'Kiểm soát quyền sử dụng API Screen Wake Lock để làm cho màn hình không được tắt hoặc không giảm độ sáng';
+$lang_module['pp_serial'] = 'Kiểm soát quyền kết nối đến các thiết bị ngoại vi thông qua cổng nối tiếp';
+$lang_module['pp_speaker_selection'] = 'Kiểm soát quyền liệt kê và chọn các thiết bị loa';
+$lang_module['pp_storage_access'] = 'Kiểm soát các iframe được quyền sử dụng API Storage Access hay không';
+$lang_module['pp_usb'] = 'Kiểm soát quyền sử dụng API WebUSB';
+$lang_module['pp_web_share'] = 'Kiểm soát quyền sử dụng API Navigator.share()';
+$lang_module['pp_window_management'] = 'Kiểm soát quyền sử dụng API Window Management để quản lý các cửa sổ trên nhiều màn hình hiển thị';
+$lang_module['pp_xr_spatial_tracking'] = 'Kiểm soát quyền sử dụng API WebXR';
+
+$lang_module['fp_act'] = 'Kích hoạt FP';
+
+// Trusted proxies
+$lang_module['trusted_proxy'] = 'Quản lý proxy tin cậy';
+$lang_module['trusted_proxy_note'] = 'Khi website đặt sau reverse proxy hoặc CDN (Cloudflare, Nginx...), IP thật của khách nằm trong các header như X-Forwarded-For, CF-Connecting-IP. Chỉ tin các header này khi IP kết nối trực tiếp (REMOTE_ADDR) thuộc danh sách proxy tin cậy bên dưới, nếu không kẻ tấn công có thể giả mạo IP để vượt qua giới hạn tần suất và chống dò mật khẩu.';
+$lang_module['trusted_proxy_note_strip'] = 'Nếu website đứng sau proxy nội bộ hoặc nhà cung cấp khác không phải Cloudflare, hãy cấu hình proxy ghi đè hoặc xóa các header IP do client gửi; nếu không, kẻ tấn công vẫn có thể giả mạo IP bằng cách tự gửi header CF-Connecting-IP. Ví dụ với Nginx: proxy_set_header CF-Connecting-IP ""; và proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;';
+$lang_module['trusted_proxy_enable'] = 'Kích hoạt';
+$lang_module['trusted_proxy_enable_des'] = 'Chỉ tin các header IP của proxy khi bật tùy chọn này';
+$lang_module['trusted_proxy_list'] = 'Danh sách proxy tin cậy';
+$lang_module['trusted_proxy_list_des'] = 'Mỗi dòng một địa chỉ IP hoặc dải CIDR (hỗ trợ IPv4 và IPv6). Ví dụ: 127.0.0.1, 10.0.0.0/8, 173.245.48.0/20, 2400:cb00::/32.';
+$lang_module['trusted_proxy_fetch_cf'] = 'Lấy dải IP Cloudflare';
+$lang_module['trusted_proxy_cf_loaded'] = 'Đã bổ sung dải IP Cloudflare vào danh sách. Hãy nhấn Lưu thay đổi để áp dụng.';
+$lang_module['trusted_proxy_cf_error'] = 'Không lấy được dải IP từ Cloudflare. Hãy thử lại hoặc nhập thủ công.';
+$lang_module['trusted_proxy_invalid'] = 'Các mục sau không phải IP hoặc dải CIDR hợp lệ: %s';
+$lang_module['trusted_proxy_empty_list'] = 'Bạn đã bật trust proxy nhưng danh sách đang trống. Hãy nhập ít nhất một dải IP proxy tin cậy.';

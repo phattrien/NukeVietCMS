@@ -31,9 +31,9 @@
 					<li><em class="fa fa-comment-o">&nbsp;</em> {LANG.total_comment}: {NEWSTOP.hitscm}</li>
 				</ul>
 			</div>
-			<p class="text-justify">
+			<div class="text-justify">
 				{NEWSTOP.hometext}
-			</p>
+			</div>
 			<!-- BEGIN: adminlink -->
 			<p class="text-right">
 				{ADMINLINK}
@@ -52,6 +52,11 @@
 	<!-- END: catcontent -->
 </div>
 <!-- BEGIN: loopcat -->
+<!-- BEGIN: block_topcat -->
+<div class="block-top clear">
+    {BLOCK_TOPCAT}
+</div>
+<!-- END: block_topcat -->
 <div class="news_column two_column col-md-12">
 	<div class="panel panel-default clearfix">
 		<div class="panel-heading">
@@ -76,9 +81,9 @@
 			<!-- BEGIN: image -->
 			<a href="{CONTENT.link}" title="{CONTENT.title}"><img alt="{HOMEIMGALT01}" src="{HOMEIMG01}" width="{IMGWIDTH0}" class="img-thumbnail pull-left imghome" /></a>
 			<!-- END: image -->
-			<p class="text-justify">
+			<div class="text-justify">
 				{CONTENT.hometext}
-			</p>
+			</div>
 			<!-- BEGIN: adminlink -->
 			<p class="text-right">
 				{ADMINLINK}
@@ -95,14 +100,15 @@
 		</div>
 	</div>
 </div>
-<!-- BEGIN: clear -->
-<div class="clear">&nbsp;</div>
-<!-- END: clear -->
+<!-- BEGIN: block_bottomcat -->
+<div class="bottom-cat clear">
+    {BLOCK_BOTTOMCAT}
+</div>
+<!-- END: block_bottomcat -->
 <!-- END: loopcat -->
-<div class="clear">&nbsp;</div>
-
+<div class="clear"></div>
 <script type="text/javascript">
-$(window).load(function(){
+$(window).on('load', function() {
     $.each( $('.two_column .panel-body'), function(k,v){
         if( k % 2 == 0 ){
             var height1 = $($('.two_column .panel-body')[k]).height();

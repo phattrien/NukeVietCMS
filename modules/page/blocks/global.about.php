@@ -1,30 +1,31 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 3/25/2010 18:6
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_SYSTEM')) {
-    die('Stop!!!');
+if (!defined('NV_SYSTEM')) {
+    exit('Stop!!!');
 }
 
-if (! nv_function_exists('nv_message_page')) {
-
+if (!nv_function_exists('nv_message_page')) {
     /**
      * nv_message_page()
      *
-     * @return
+     * @param array $block_config
+     * @return string
      */
     function nv_message_page($block_config)
     {
         global $nv_Cache, $global_config, $site_mods, $db_slave, $module_name;
         $module = $block_config['module'];
 
-        if (! isset($site_mods[$module])) {
+        if (!isset($site_mods[$module])) {
             return '';
         }
 
@@ -44,7 +45,7 @@ if (! nv_function_exists('nv_message_page')) {
             $cache_file = $cache_files[$num];
 
             if (($cache = $nv_Cache->getItem($module, $cache_file)) != false) {
-                $cache = unserialize($cache);
+                $cache = unserialize($cache, NV_UNSERIALIZE_SAFE);
                 $link = NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=' . $module . '&amp;' . NV_OP_VARIABLE . '=' . $cache['alias'] . $global_config['rewrite_exturl'];
                 $title = $cache['page_title'];
                 $bodytext = strip_tags($cache['bodytext']);
@@ -52,7 +53,7 @@ if (! nv_function_exists('nv_message_page')) {
                 $is_show = true;
             }
         }
-        if (! $is_show) {
+        if (!$is_show) {
             $sql = 'SELECT id,title,alias,bodytext,keywords,add_time,edit_time FROM ' . NV_PREFIXLANG . '_' . $site_mods[$module]['module_data'] . ' WHERE status=1 ORDER BY rand() DESC';
 
             if (($query = $db_slave->query($sql)) !== false) {
@@ -82,6 +83,7 @@ if (! nv_function_exists('nv_message_page')) {
             $xtpl->assign('BODYTEXT', $bodytext);
 
             $xtpl->parse('main');
+
             return $xtpl->text('main');
         }
 

@@ -1,15 +1,16 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 24-06-2011 10:35
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_FILE_ADMIN')) {
-    die('Stop!!!');
+if (!defined('NV_IS_FILE_ADMIN')) {
+    exit('Stop!!!');
 }
 
 $page_title = $lang_module['block_list'];
@@ -18,7 +19,7 @@ $page_title = $lang_module['block_list'];
 if ($nv_Request->isset_request('getinfo', 'post')) {
     $bid = $nv_Request->get_int('bid', 'post', '0');
 
-    $array = array();
+    $array = [];
 
     if ($bid) {
         $sth = $db->prepare('SELECT title, description FROM ' . NV_PREFIXLANG . '_' . $module_data . '_blocks WHERE bid=:bid');
@@ -29,13 +30,11 @@ if ($nv_Request->isset_request('getinfo', 'post')) {
 
     $message = $array ? '' : 'Invalid post data';
 
-    include NV_ROOTDIR . '/includes/header.php';
-    echo json_encode(array(
-        'status' => ! empty($array) ? 'success' : 'error',
+    nv_jsonOutput([
+        'status' => !empty($array) ? 'success' : 'error',
         'message' => $message,
         'data' => $array
-    ));
-    include NV_ROOTDIR . '/includes/footer.php';
+    ]);
 }
 
 // Delete block
@@ -62,17 +61,15 @@ if ($nv_Request->isset_request('del', 'post')) {
         $message = 'Invalid post data';
     }
 
-    include NV_ROOTDIR . '/includes/header.php';
-    echo json_encode(array(
-        'status' => ! $message ? 'success' : 'error',
+    nv_jsonOutput([
+        'status' => !$message ? 'success' : 'error',
         'message' => $message,
-    ));
-    include NV_ROOTDIR . '/includes/footer.php';
+    ]);
 }
 
 // Add + Edit submit
 if ($nv_Request->isset_request('submit', 'post')) {
-    $data = $error = array();
+    $data = $error = [];
     $message = '';
 
     $data['bid'] = $nv_Request->get_int('bid', 'post', 0);
@@ -80,10 +77,10 @@ if ($nv_Request->isset_request('submit', 'post')) {
     $data['description'] = $nv_Request->get_title('description', 'post', '');
 
     if (empty($data['title'])) {
-        $error[] = array(
+        $error[] = [
             'name' => 'title',
             'value' => $lang_module['block_title_error']
-        );
+        ];
     } else {
         if ($data['bid']) {
             $sql = 'UPDATE ' . NV_PREFIXLANG . '_' . $module_data . '_blocks SET title = :title, description = :description WHERE bid = ' . $data['bid'];
@@ -107,26 +104,24 @@ if ($nv_Request->isset_request('submit', 'post')) {
                 $nv_Cache->delMod($module_name);
                 $message = $lang_module['save_success'];
             } else {
-                $error[] = array(
+                $error[] = [
                     'name' => '',
                     'value' => $lang_module['error_save']
-                );
+                ];
             }
         } catch (PDOException $e) {
-            $error[] = array(
+            $error[] = [
                 'name' => '',
                 'value' => $lang_module['error_save']
-            );
+            ];
         }
     }
 
-    include NV_ROOTDIR . '/includes/header.php';
-    echo json_encode(array(
+    nv_jsonOutput([
         'status' => empty($error) ? 'success' : 'error',
         'message' => $message,
         'error' => $error
-    ));
-    include NV_ROOTDIR . '/includes/footer.php';
+    ]);
 }
 
 // Write row

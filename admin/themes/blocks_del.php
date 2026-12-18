@@ -1,22 +1,23 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 2-9-2010 14:43
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_FILE_THEMES')) {
-    die('Stop!!!');
+if (!defined('NV_IS_FILE_THEMES')) {
+    exit('Stop!!!');
 }
 
 $bid = $nv_Request->get_int('bid', 'post');
+$checkss = $nv_Request->get_string('checkss', 'post');
+list($bid, $theme, $position, $title) = $db->query('SELECT bid, theme, position, title FROM ' . NV_BLOCKS_TABLE . '_groups WHERE bid=' . $bid)->fetch(3);
 
-list($bid, $theme, $position) = $db->query('SELECT bid, theme, position FROM ' . NV_BLOCKS_TABLE . '_groups WHERE bid=' . $bid)->fetch(3);
-
-if (intval($bid) > 0) {
+if ($bid > 0 and (md5($theme . NV_CHECK_SESSION) == $checkss or md5(NV_CHECK_SESSION . '_' . $bid) == $checkss)) {
     $db->query('DELETE FROM ' . NV_BLOCKS_TABLE . '_groups WHERE bid=' . $bid);
     $db->query('DELETE FROM ' . NV_BLOCKS_TABLE . '_weight WHERE bid=' . $bid);
 
@@ -26,7 +27,9 @@ if (intval($bid) > 0) {
     $sth->bindParam(':theme', $theme, PDO::PARAM_STR);
     $sth->bindParam(':position', $position, PDO::PARAM_STR);
     $sth->execute();
-    while (list($bid_i) = $sth->fetch(3)) {
+    while ($_scratch = $sth->fetch(3)) {
+        list($bid_i) = $_scratch;
+        unset($_scratch);
         ++$weight;
         $db->query('UPDATE ' . NV_BLOCKS_TABLE . '_groups SET weight=' . $weight . ' WHERE bid=' . $bid_i);
     }
@@ -38,7 +41,9 @@ if (intval($bid) > 0) {
     $sth->bindParam(':theme', $theme, PDO::PARAM_STR);
     $sth->bindParam(':position', $position, PDO::PARAM_STR);
     $sth->execute();
-    while (list($bid_i, $func_id_i) = $sth->fetch(3)) {
+    while ($_scratch = $sth->fetch(3)) {
+        list($bid_i, $func_id_i) = $_scratch;
+        unset($_scratch);
         if ($func_id_i == $func_id_old) {
             ++$weight;
         } else {
@@ -53,6 +58,8 @@ if (intval($bid) > 0) {
 
     $db->query('OPTIMIZE TABLE ' . NV_BLOCKS_TABLE . '_groups');
     $db->query('OPTIMIZE TABLE ' . NV_BLOCKS_TABLE . '_weight');
+
+    nv_insert_logs(NV_LANG_DATA, $module_name, 'Delete block', 'Name : ' . $title . ' (ID: ' . $bid . ', theme: ' . $theme . ', position: ' . $position . ')', $admin_info['userid']);
 
     echo $lang_module['block_delete_success'];
 } else {

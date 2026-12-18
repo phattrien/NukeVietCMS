@@ -1,15 +1,16 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 2-2-2010 12:55
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_FILE_THEMES')) {
-    die('Stop!!!');
+if (!defined('NV_IS_FILE_THEMES')) {
+    exit('Stop!!!');
 }
 
 $filename = $nv_Request->get_title('filename', 'get', '');
@@ -18,7 +19,7 @@ $mod = $nv_Request->get_title('mod', 'get', '');
 
 $path_filename = NV_BASE_SITEURL . NV_TEMP_DIR . '/' . $filename;
 
-if (! empty($mod) and nv_is_file($path_filename, NV_TEMP_DIR) and $checkss == md5($filename . NV_CHECK_SESSION)) {
+if (!empty($mod) and nv_is_file($path_filename, NV_TEMP_DIR) and $checkss == md5($filename . NV_CHECK_SESSION)) {
     //Download file
     $download = new NukeViet\Files\Download(NV_DOCUMENT_ROOT . $path_filename, NV_ROOTDIR . '/' . NV_TEMP_DIR, $mod);
     $download->download_file();

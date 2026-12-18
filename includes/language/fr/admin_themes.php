@@ -1,21 +1,21 @@
 <?php
 
 /**
-* @Project NUKEVIET 4.x
-* @Author VINADES.,JSC (contact@vinades.vn)
-* @Copyright (C) 2016 VINADES.,JSC. All rights reserved
-* @Language Français
-* @License CC BY-SA (http://creativecommons.org/licenses/by-sa/4.0/)
-* @Createdate Jun 21, 2010, 10:30:00 AM
-*/
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
+ */
 
-if (! defined('NV_ADMIN') or ! defined('NV_MAINFILE')) {
-    die( 'Stop!!!' );
+if (!defined('NV_ADMIN') or !defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
 $lang_translator['author'] = 'Phạm Chí Quang';
 $lang_translator['createdate'] = '21/6/2010, 17:30';
-$lang_translator['copyright'] = '@Copyright (C) 2010 VINADES.,JSC. Tous droits réservés.';
+$lang_translator['copyright'] = '@Copyright (C) 2009-2021 VINADES.,JSC. Tous droits réservés';
 $lang_translator['info'] = 'Langue française pour NukeViet 4';
 $lang_translator['langtype'] = 'lang_module';
 
@@ -140,3 +140,15 @@ $lang_module['show_device_1'] = 'Tous';
 $lang_module['show_device_2'] = 'Afficher mobiles';
 $lang_module['show_device_3'] = 'Afficher sur tablette';
 $lang_module['show_device_4'] = 'Autres équipements';
+
+$lang_module['preview_theme_on'] = 'Autoriser l\'aperçu';
+$lang_module['preview_theme_off'] = 'Annuler l\'aperçu';
+$lang_module['preview_theme_link'] = 'Aperçu de l\'interface du lien';
+$lang_module['preview_theme_link_copied'] = 'Le lien a été copié dans le presse-papiers';
+
+$lang_module['settings'] = 'La configuration';
+$lang_module['settings_utheme'] = 'Configurer l\'interface utilisateur';
+$lang_module['settings_utheme_help'] = 'Les utilisateurs peuvent basculer entre les interfaces ci-dessous';
+$lang_module['settings_utheme_note'] = 'Vous devez configurer l\'interface avant qu\'elle puisse apparaître ci-dessous';
+$lang_module['settings_utheme_lnote'] = 'Cette configuration s\'applique aux langue <strong>%s</strong>';
+$lang_module['settings_utheme_choose'] = 'Choisissez l\'interface';

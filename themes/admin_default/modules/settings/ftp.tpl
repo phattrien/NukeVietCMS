@@ -12,7 +12,7 @@
 		<table class="table table-striped table-bordered table-hover">
 			<tfoot>
 				<tr>
-					<td colspan="2"><input type="submit" value="{LANG.submit}" class="btn btn-primary" /></td>
+					<td colspan="2"><input type="hidden" name="checkss" value="{VALUE.checkss}" /><input type="submit" value="{LANG.submit}" class="btn btn-primary" /></td>
 				</tr>
 			</tfoot>
 			<tbody>
@@ -26,7 +26,7 @@
 				</tr>
 				<tr>
 					<td><strong>{LANG.password}</strong></td>
-					<td><input class="w250 form-control" type="password" name="ftp_user_pass" id="ftp_user_pass_iavim" value="{VALUE.ftp_user_pass}" /></td>
+					<td><input class="w250 form-control" type="password" autocomplete="off" name="ftp_user_pass" id="ftp_user_pass_iavim" value="{VALUE.ftp_user_pass}" /></td>
 				</tr>
 				<tr>
 					<td><strong>{LANG.ftp_path}</strong></td>

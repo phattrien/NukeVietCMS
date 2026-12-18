@@ -9,6 +9,17 @@
                     <figcaption>{IMG.title}</figcaption>
                 </div>
             </figure>
+            <!-- BEGIN: crossdomain_listener -->
+            <script type="text/javascript">
+            function SSOReciver(event) {
+                if (event.origin !== '{SSO_REGISTER_ORIGIN}') {
+                    return false;
+                }
+                location.reload();
+            }
+            window.addEventListener("message", SSOReciver, false);
+            </script>
+            <!-- END: crossdomain_listener -->
         	<div>
         		<ul class="nv-list-item xsm">
         			<li><em class="fa fa-angle-right">&nbsp;</em> {LANG.account2}: <strong>{USER.username}</strong> ({USER.email})</li>
@@ -39,7 +50,7 @@
 <div class="table-responsive margin-bottom-lg">
     <table class="table table-bordered table-striped">
         <colgroup>
- 			<col style="width:30%"/>
+ 			<col style="width:45%"/>
   		</colgroup>
         <tbody>
             <tr>
@@ -62,6 +73,14 @@
                 <td>{LANG.regdate}</td>
                 <td>{USER.regdate}</td>
             </tr>
+            <!-- BEGIN: field -->
+            <!-- BEGIN: loop -->
+            <tr>
+                <td>{FIELD.title}</td>
+                <td>{FIELD.value}</td>
+            </tr>
+            <!-- END: loop -->
+            <!-- END: field -->
             <!-- BEGIN: group_manage -->
             <tr>
                 <td>{LANG.group_manage_count}</td>
@@ -71,6 +90,10 @@
             <tr>
                 <td>{LANG.st_login2}</td>
                 <td>{USER.st_login}</td>
+            </tr>
+            <tr>
+                <td>{LANG.2step_status}</td>
+                <td>{USER.active2step} (<a href="{URL_2STEP}">{LANG.2step_link}</a>)</td>
             </tr>
             <tr>
                 <td>{LANG.last_login}</td>

@@ -1,26 +1,28 @@
 <?php
 
 /**
-* @Project NUKEVIET 4.x
-* @Author VINADES.,JSC (contact@vinades.vn)
-* @Copyright (C) 2016 VINADES.,JSC. All rights reserved
-* @Language English
-* @License CC BY-SA (http://creativecommons.org/licenses/by-sa/4.0/)
-* @Createdate Mar 04, 2010, 08:22:00 AM
-*/
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
+ */
 
-if (! defined('NV_MAINFILE')) {
-    die( 'Stop!!!' );
+if (!defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
-$lang_translator['author'] = 'VINADES.,JSC (contact@vinades.vn)';
+$lang_translator['author'] = 'VINADES.,JSC <contact@vinades.vn>';
 $lang_translator['createdate'] = '04/03/2010, 15:22';
-$lang_translator['copyright'] = '@Copyright (C) 2010 VINADES.,JSC. All rights reserved';
+$lang_translator['copyright'] = 'Copyright (C) 2009-2021 VINADES.,JSC. All rights reserved';
 $lang_translator['info'] = '';
 $lang_translator['langtype'] = 'lang_module';
 
 $lang_module['notallowuserlogin'] = 'Sorry, login temporary not available';
 $lang_module['register'] = 'Register';
+$lang_module['userlogout'] = 'Log out of a user\'s account';
+$lang_module['userloginviaopt'] = 'Login by port';
 $lang_module['login_title'] = 'If you had an account';
 $lang_module['lostpass_title'] = 'Are you forgot your password';
 $lang_module['memberlist'] = 'Member list';
@@ -34,6 +36,7 @@ $lang_module['male'] = 'Male';
 $lang_module['female'] = 'Female';
 $lang_module['na'] = 'N/A';
 $lang_module['account'] = 'Account';
+$lang_module['sig'] = 'Signature';
 $lang_module['email'] = 'Email';
 $lang_module['check'] = 'Check';
 $lang_module['page'] = 'Page %d';
@@ -44,7 +47,7 @@ $lang_module['question'] = 'Security Question';
 $lang_module['select_question'] = 'Please select question';
 $lang_module['your_question'] = 'Or your question';
 $lang_module['answer_question'] = 'Your answer';
-$lang_module['answer_your_question'] = 'Answer';
+$lang_module['answer'] = 'Answer';
 $lang_module['captcha'] = 'Security code';
 $lang_module['retype_captcha'] = 'Enter the Security code';
 $lang_module['usage_terms'] = 'Terms to register';
@@ -76,6 +79,7 @@ $lang_module['avatar_news_copy_error'] = 'Unable to save avatar';
 $lang_module['birthday'] = 'Birthday';
 $lang_module['showmail'] = 'Display email';
 $lang_module['login'] = 'Member login';
+$lang_module['login_with'] = 'Sign in with';
 $lang_module['login_submit'] = 'Login';
 $lang_module['user_info'] = 'Member information';
 $lang_module['regdate'] = 'Date';
@@ -105,6 +109,7 @@ $lang_module['email_deny_name'] = 'Sorry, email %s banned';
 $lang_module['email_registered_name'] = 'Email %s was registered. Using lost password function to reset password';
 $lang_module['account_register'] = 'Your account was created';
 $lang_module['account_register_info'] = 'Hi %1$s,<br /><br />Your account at website %2$s activated. Your login information:<br /><br />URL: <a href="%3$s">%3$s</a><br /><br />Account: %4$s<br /><br /><br />This is email automatic sending from website %2$s.<br /><br />Site administrator';
+$lang_module['account_register_openid_info'] = 'Hi %1$s,<br /><br />Your account at website %2$s activated.<br/>To log into your account please visit the page: <a href="%3$s">%3$s</a> and press the button: Sign in with %4$s.<br /><br /><br/><br/>This is email automatic sending from website %2$s.<br /><br />Site administrator';
 $lang_module['account_register_to_admin'] = 'Your account was created. We\'ll check your register information and notify you soon.';
 $lang_module['account_active'] = 'Activate information';
 $lang_module['account_active_info'] = 'Hi %1$s,<br /><br />Your account at website %2$s waitting to activate. To activate, please click link follow:<br /><br />URL: <a href="%3$s">%3$s</a><br /><br />Account information:<br /><br />Account: %4$s<br />Email: %5$s<br /><br />Activate expired on %6$s<br /><br />This is email automatic sending from website %2$s.<br /><br />Site administrator';
@@ -112,7 +117,7 @@ $lang_module['account_active_mess'] = 'Your account was created. We sent informa
 $lang_module['account_active_mess_error_mail'] = 'Error: Your account was created, but system can not send email to activate your account, please contact administrator.';
 $lang_module['account_active_ok'] = 'Account activated';
 $lang_module['account_active_error'] = 'Error: Fail to activate your account. Please check activate link or activate link is expired time';
-$lang_module['editinfo_pagetitle'] = 'Edit';
+$lang_module['editinfo_pagetitle'] = 'Account Settings';
 $lang_module['editinfo'] = 'Edit info';
 $lang_module['editinfo_confirm'] = 'Confirm';
 $lang_module['editinfo_password_notice'] = 'Leave 2 password fields blank if you don\'t want to change password';
@@ -131,10 +136,11 @@ $lang_module['pass_new'] = 'New password';
 $lang_module['pass_new_re'] = 'Repeat password';
 $lang_module['change_pass_ok'] = 'Password changed';
 $lang_module['lostpass_email_subject'] = 'Guide password recovery in website %s';
-$lang_module['lostpass_email_content'] = 'Hello %1$s,<br /><br />You propose to change my login password at the website %2$s. To change your password, you need to access the link below:<br /><br />URL: <a href="%3$s">%3$s</a><br /><br />The information required to declare:<br /><br />Account Name: %4$s<br />This letter is automatically sent to your email inbox from site %2$s. If you do not know anything about the contents of this letter, just delete it.<br /><br />Administrator';
-$lang_module['lostpass_content_mess'] = 'An email is sent to %1$s, <br /><br /> please follow istruction to activate';
+$lang_module['lostpass_email_content'] = 'Hello %1$s,<br /><br />You propose to change my login password at the website %2$s. To change your password, you will need to enter the verification code below in the corresponding box at the password change area.<br /><br />Verification code: <strong>%3$s</strong><br /><br />This code is only used once and before the deadline of %4$s<br />This letter is automatically sent to your email inbox from site %2$s. If you do not know anything about the contents of this letter, just delete it.<br /><br />Administrator';
+$lang_module['lostpass_content_mess'] = 'An email is sent to %1$s, please follow istruction to activate';
 $lang_module['lostpass_active_error'] = 'The Verification code does not match!';
 $lang_module['lostpass_newpass_mess'] = 'Let declare a new password in this box';
+$lang_module['lostpass_sendmail_error'] = 'Currently the system can not send email so you can temporarily not get your password, please contact the site administrator for assistance. Honestly apologize for this inconvenience!';
 $lang_module['logout_title'] = 'Logout';
 $lang_module['edit_info_title'] = 'Edit';
 $lang_module['img_size_title'] = 'Your avatar';
@@ -151,10 +157,12 @@ $lang_module['mode_login_2'] = 'Login by OpenID';
 $lang_module['mode_login_3'] = 'Login by Oauth';
 $lang_module['mode_login_4'] = 'Login by CAS Server';
 $lang_module['openid_login2'] = 'Login using other OpenID';
-$lang_module['openid_note1'] = 'To login by this OpenID, you must link it with your existed account. Please declare your login information (required one time only)';
-$lang_module['openid_note2'] = 'It\'s the first time you login with this OpenID. To login, you can choose one of those plans';
-$lang_module['openid_note4'] = 'Login with account create automatic by system';
-$lang_module['openid_note5'] = 'Login with your exists account';
+$lang_module['openid_note'] = 'OpenID is not registered. Please choose one of the following options';
+$lang_module['openid_connect_note'] = 'To login by this OpenID, you must link it with your existed account. Please declare your login information (required one time only)';
+$lang_module['openid_create_note'] = 'Please create a new account to assign this OpenID to it.';
+$lang_module['openid_processing_connect'] = 'I want to connect this OpenID to an existing account';
+$lang_module['openid_processing_create'] = 'I want to create a new account and connect OpenID to it';
+$lang_module['openid_processing_auto'] = 'Create me a new account and connect OpenID to it';
 $lang_module['openid_note6'] = 'Register a new account on the forum then you need an OpenID login back again';
 $lang_module['you_openid'] = 'OpenID';
 $lang_module['openid_administrator'] = 'Manage OpenID';
@@ -167,7 +175,7 @@ $lang_module['not_logged_in'] = 'You still not login by OpenID';
 $lang_module['logged_in_failed'] = 'OpenID server doesn\'t provide some required information to login to our website';
 $lang_module['logged_no_email'] = 'Unfortunately, this app does not offer e-mail, please check that you have declared for the application email then try again';
 $lang_module['openid_confirm_failed'] = 'You provided wrong infomation';
-$lang_module['openid_confirm_info'] = 'Your OpenID can be use on this site,<br />but email $s exists.<br />If you are owner of account using this email,<br />please provide password.<br />';
+$lang_module['openid_confirm_info'] = 'Email %s of OpenID that you just declare were attached earlier to the account %s. If this is your account, please confirm by declaring login password.';
 $lang_module['openid_active_info'] = 'Welcom %1$s,<br /><br />Your account at website %2$s wait to activate. To activate it, click link below:<br /><br />URL: <a href="%3$s">%3$s</a><br /><br />Information:<br /><br />Account:%4$s<br />Email: %5$s<br />OpenID: %6$s<br /><br />Activate link will be expired at %8$s<br /><br />This is automatic sent email from website %2$s. If you doesn\'t know about it\'s content, please delete it.<br /><br /><br /><br />Site admin';
 $lang_module['openid_register_info'] = 'Welcome %1$s,<br /><br />Your account at website %2$s activated. You can log in by OpenID or your account. Your account information:<br /><br />URL: <a href="%3$s">%3$s</a><br /><br />Account: %4$s<br /><br /> <br />OpenID: %5$s<br /><br />This is an email automatic sent from website %2$s. If you doesn\'t know about it\'s content, please delete it. <br /><br />Site admin';
 $lang_module['openid_register'] = 'Register through OpenID';
@@ -186,11 +194,13 @@ $lang_module['lostactivelink_question_empty'] = 'You doesn\'t specify secret que
 $lang_module['lostactivelink_no_info1'] = 'Empty user name or email';
 $lang_module['lostactivelink_no_info2'] = 'Can\'t find account match your provided information';
 $lang_module['lostactivelink_send'] = 'Activate link sent to email %s';
+$lang_module['lostactivelink_issend'] = 'An activation link was sent a moment ago. You can request a new activation link after %1$d minutes.';
 $lang_module['lostactivelink_submit'] = 'Submit';
 $lang_module['resend_activelink'] = 'Not receive activate link after registered';
 $lang_module['change_question_ok'] = 'Reserve question was changed';
 $lang_module['editinfo_error'] = '. Notice %s';
 $lang_module['editinfo_ok'] = 'Updated';
+$lang_module['editinfo_okcensor'] = 'Your information has been saved and will take effect after being moderated. While waiting for approval, you can continue to edit the information';
 $lang_module['question2'] = 'Reserve question';
 $lang_module['current_mode'] = 'Current login';
 $lang_module['current_login'] = 'Current login at';
@@ -204,6 +214,7 @@ $lang_module['openid_del'] = 'Delete';
 $lang_module['openid_active_confirm_info'] = 'Your OpenID can be used on this website,<br />but email %s was used by another account.<br />If you are owner of this account,<br />please provide your password.<br />If your password match,<br />your account will activate on next login<br />';
 $lang_module['openid_activate_account'] = 'Activate account by OpenID';
 $lang_module['openid_is_exists'] = 'This OpenID was already taken.<br />Please choose another OpenID';
+$lang_module['openid_is_wrongdata'] = 'The data is incorrect, please try again';
 $lang_module['openid_add_new'] = 'Add another OpenID to your account';
 $lang_module['email_is_exists'] = 'Your OpenID\'s email was used.<br />Please choose another OpenID';
 $lang_module['error_update_users_info'] = 'Error: System cannot update your user infomation, please contact site admin.';
@@ -226,6 +237,10 @@ $lang_module['field_min_max_error'] = '%1$s enter from %2$s to %3$s letters';
 $lang_module['field_match_type_required'] = '%s require press';
 $lang_module['errorMessage'] = 'Notifications from website';
 $lang_module['login_info'] = 'Please complete this form';
+$lang_module['old_min_user_error'] = 'Your age is under% s so it is not old enough to register';
+$lang_module['field_uname_error'] = 'Please leave it blank or enter a value without special characters';
+$lang_module['field_req_uname_error'] = 'Please enter a value without special characters';
+
 $lang_module['edit_basic'] = 'Basic';
 $lang_module['edit_others'] = 'Other';
 $lang_module['edit_avatar'] = 'Avatar';
@@ -272,10 +287,12 @@ $lang_module['changequestion_notvalid'] = 'Account  has no password so you can n
 $lang_module['changeemail_notvalid'] = 'Account has no password so you can not change email. Create your login password then return to this  page.';
 $lang_module['add_pass'] = 'Create password';
 $lang_module['openid_server'] = 'Provider';
+$lang_module['openid_email_or_id'] = 'E-mail or ID';
 $lang_module['openid_deleted'] = 'Selected Open ID has been delected from the account';
 $lang_module['openid_choose'] = 'Please choose at least one  openID.';
 $lang_module['openid_default'] = 'OpenID can not be deleted because it is being used to log your account';
 $lang_module['openid_added'] = 'New OpenID is added to your account. Please wait a few second';
+$lang_module['openid_not_found'] = 'OpenID not registered';
 $lang_module['group'] = 'Group';
 $lang_module['no_in_group'] = 'You have not registered in any group';
 $lang_module['group_name'] = 'Name of group';
@@ -293,18 +310,30 @@ $lang_module['group_status_1'] = 'Joined';
 $lang_module['group_status_2'] = 'Pending';
 $lang_module['group_type'] = 'Group type';
 $lang_module['group_type_0'] = 'Group fixed';
-$lang_module['group_type_1'] = 'Group must submit a request';
-$lang_module['group_type_2'] = 'Free group';
+$lang_module['group_type_1'] = 'Closed group';
+$lang_module['group_type_2'] = 'Open group';
+$lang_module['group_type_1_note'] = 'can only be joined by request';
+$lang_module['group_type_2_note'] = 'anyone can join';
 $lang_module['group_manage_count'] = 'Group manage number';
 $lang_module['group_manage_list'] = 'List groups manage';
+$lang_module['group_exp_time'] = 'Valid until';
+$lang_module['group_exp_unlimited'] = 'Unlimited';
+$lang_module['group_edit'] = 'Edit group';
+$lang_module['group_title'] = 'Group name';
+$lang_module['group_desc'] = 'Description';
+$lang_module['group_content'] = 'Content';
+$lang_module['group_title_empty'] = 'The group name cannot be left blank';
+$lang_module['group_edit_saved'] = 'Changes have been saved';
+
 $lang_module['lastname_firstname'] = 'Fullname';
-$lang_module['members_in_group_caption'] = 'List member group "%s" (%d account)';
-$lang_module['leaders_in_group_caption'] = 'List leader group "%s" (%d account)';
-$lang_module['pending_in_group_caption'] = 'List waiting approve group "%s" (%d account)';
+$lang_module['members_in_group_caption'] = 'List of members of the "%s" group (%d account)';
+$lang_module['leaders_in_group_caption'] = 'List of leaders of the "%s" group (%d account)';
+$lang_module['pending_in_group_caption'] = 'List of accounts pending approval to join the "%s" group (%d account)';
 $lang_module['error_group_not_found'] = 'Error: Group not found';
 $lang_module['error_users_not_found'] = 'This group empty account';
 $lang_module['error_group_in_site'] = 'Error: You can add and delete account, is account your site manage';
 $lang_module['error_not_groups'] = 'Empty account. Click <a href="%s">here</a> to create group';
+$lang_module['search_not_result'] = 'Not found any results';
 $lang_module['add_users'] = 'Add account';
 $lang_module['exclude_user2'] = 'Remove';
 $lang_module['promote'] = 'Promote';
@@ -313,8 +342,9 @@ $lang_module['approved'] = 'Approved';
 $lang_module['denied'] = 'Denied';
 $lang_module['search_id'] = 'Account';
 $lang_module['addMemberToGroup'] = 'Add to group';
-$lang_module['delConfirm'] = 'You sure to delete?';
-$lang_module['choiceUserID'] = 'Please fill account';
+$lang_module['delConfirm'] = 'You sure to delete';
+$lang_module['excludeUserConfirm'] = 'Are you sure you want to remove this member from the group';
+$lang_module['choiceUserID'] = 'Please declare account name';
 $lang_module['no_premission'] = 'No premission';
 $lang_module['no_premission_leader'] = 'Only leader have premission this area. Please back!';
 $lang_module['title'] = 'Group name';
@@ -334,12 +364,33 @@ $lang_module['active_users'] = 'Active users';
 $lang_module['actived_users'] = 'The user has been successfully activated!';
 $lang_module['not_active'] = 'Can\'t active user, please check again!';
 $lang_module['adduser_register'] = 'User has been created';
-$lang_module['adduser_register_info'] = 'Hi %1$s,<br  /><br  />Your account at website %2$s activated. Your login information:<br  /><br  />URL: <a href="%3$s">%3$s</a><br  />Account: %4$s<br  />This is email automatic sending from website %2$s.<br  />Site administrator';
+$lang_module['adduser_register_info'] = 'Hi %1$s,<br /><br />Your account at website %2$s activated. Your login information:<br /><br />URL: <a href="%3$s">%3$s</a><br />Account: %4$s<br />This is email automatic sending from website %2$s.<br />Site administrator';
 $lang_module['noresult'] = 'No results matching your request';
 $lang_module['STT'] = 'Order';
 $lang_module['min_search'] = 'Please enter more than %s characters';
 $lang_module['no_premission_pass'] = 'You are not allowed to change the member password!';
 $lang_module['info_user'] = 'Complete the form below to add new user';
 $lang_module['note_remove_leader'] = 'You can not remove yourself from the group!';
+$lang_module['not_exclude_leader'] = 'You cannot exclude leader from the group';
+$lang_module['not_del_leader'] = 'You cannot delete a group leader account';
 $lang_module['not_del_user'] = 'You can\'t delete this user because user is member of other group. You can only remove this user from your group';
 $lang_module['UserNotInGroup'] = 'This user not in your group';
+$lang_module['for_admin'] = 'For admin';
+$lang_module['2step_require_title'] = 'Requires enabled two-step authentication';
+$lang_module['2step_require_content'] = 'You must enable two-factor authentication can login. The system will automatically switch to activate this page momentarily';
+$lang_module['2step_require_directgo'] = 'Click here if the system did not redirect';
+$lang_module['2step_error_opt_backup'] = 'Please enter the code provided by the authenticator app or the saved backup code';
+$lang_module['2step_status'] = 'Two-step authentication';
+$lang_module['2step_link'] = 'Settings';
+$lang_module['delconfirm_email_title'] = 'Email notification to delete account';
+$lang_module['delconfirm_email_content'] = 'Hi %1$s,<br />We are so sorry to delete your account at website %2$s.';
+$lang_module['verify_mail_error'] = 'Error: The e-mail verification code has not been entered or is entered incorrectly.';
+$lang_module['verify_email_title'] = 'New e-mail verification';
+$lang_module['verify_email_mess'] = 'Hello!<br /><br />You have sent a request to verify your email address: %s. Copy the code below and paste it into the Verification code box on the site.<br /><br />Verification code: <span>%s</span><br/><br/>This is email automatic sending from website %s.<br /><br />Site administrator';
+$lang_module['verify_email_sent'] = 'Verification code has been sent to the address you provided above (If you don\'t see it in inbox folder, check SPAM folder). Copy and paste it into the Verification Code box below';
+$lang_module['verify_email_sent_error'] = 'There was a technical error while sending the verification code to your email. Please contact the site administrator about this.';
+$lang_module['security_alert'] = 'Privacy Notice';
+$lang_module['security_alert_openid_add'] = 'OpenID <strong>%s</strong> has just been added to your <strong>%s</strong> account by the team leader. We send you this email to inform you.<br /><br /><a href="%s" style="font-family:Roboto,RobotoDraft,Helvetica,Arial,sans-serif;line-height:16px;color:#ffffff;font-weight:400;text-decoration:none;font-size:14px;display:inline-block;padding:10px 24px;background-color:#4184f3;border-radius:5px;min-width:90px">OpenID Management</a>';
+$lang_module['security_alert_openid_add1'] = 'OpenID <strong>%s</strong> has just been added to your <strong>%s</strong> account. We\'re sending you this email to make sure it\'s you.<br /><br /><a href="%s" style="font-family:Roboto,RobotoDraft,Helvetica,Arial,sans-serif;line-height:16px;color:#ffffff;font-weight:400;text-decoration:none;font-size:14px;display:inline-block;padding:10px 24px;background-color:#4184f3;border-radius:5px;min-width:90px">OpenID Management</a>';
+$lang_module['security_alert_openid_delete'] = 'OpenID <strong>%s</strong> has just been removed from your <strong>%s</strong> account by the team leader. We send you this email to inform you.<br /><br /><a href="%s" style="font-family:Roboto,RobotoDraft,Helvetica,Arial,sans-serif;line-height:16px;color:#ffffff;font-weight:400;text-decoration:none;font-size:14px;display:inline-block;padding:10px 24px;background-color:#4184f3;border-radius:5px;min-width:90px">OpenID Management</a>';
+$lang_module['security_alert_openid_delete1'] = 'OpenID <strong>%s</strong> has just been removed from your <strong>%s</strong> account. We\'re sending you this email to make sure it\'s you.<br /><br /><a href="%s" style="font-family:Roboto,RobotoDraft,Helvetica,Arial,sans-serif;line-height:16px;color:#ffffff;font-weight:400;text-decoration:none;font-size:14px;display:inline-block;padding:10px 24px;background-color:#4184f3;border-radius:5px;min-width:90px">OpenID Management</a>';

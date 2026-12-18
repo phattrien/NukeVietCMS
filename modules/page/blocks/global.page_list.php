@@ -1,64 +1,77 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 3/25/2010 18:6
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_MAINFILE')) {
-    die('Stop!!!');
+if (!defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
-if (! nv_function_exists('nv_page_list')) {
+if (!nv_function_exists('nv_page_list')) {
+    /**
+     * nv_block_config_page_list()
+     *
+     * @param string $module
+     * @param array  $data_block
+     * @param array  $lang_block
+     * @return string
+     */
     function nv_block_config_page_list($module, $data_block, $lang_block)
     {
-        global $db, $site_mods;
         $html = '';
-        $html .= '<tr>';
-        $html .= '	<td>' . $lang_block['title_length'] . '</td>';
-        $html .= '	<td><input type="text" class="form-control w200" name="config_title_length" size="5" value="' . $data_block['title_length'] . '"/></td>';
-        $html .= '</tr>';
-        $html .= '<tr>';
-        $html .= '	<td>' . $lang_block['numrow'] . '</td>';
-        $html .= '	<td><input type="text" name="config_numrow" class="form-control w200" size="5" value="' . $data_block['numrow'] . '"/></td>';
-        $html .= '</tr>';
+        $html .= '<div class="form-group">';
+        $html .= '	<label class="control-label col-sm-6">' . $lang_block['title_length'] . ':</label>';
+        $html .= '	<div class="col-sm-9"><input type="text" class="form-control" name="config_title_length" value="' . $data_block['title_length'] . '"/></div>';
+        $html .= '</div>';
+        $html .= '<div class="form-group">';
+        $html .= '	<label class="control-label col-sm-6">' . $lang_block['numrow'] . ':</label>';
+        $html .= '	<div class="col-sm-9"><input type="text" name="config_numrow" class="form-control" value="' . $data_block['numrow'] . '"/></div>';
+        $html .= '</div>';
+
         return $html;
     }
 
+    /**
+     * nv_block_config_page_list_submit()
+     *
+     * @param string $module
+     * @param array  $lang_block
+     * @return array
+     */
     function nv_block_config_page_list_submit($module, $lang_block)
     {
         global $nv_Request;
-        $return = array();
-        $return['error'] = array();
-        $return['config'] = array();
+        $return = [];
+        $return['error'] = [];
+        $return['config'] = [];
         $return['config']['title_length'] = $nv_Request->get_int('config_title_length', 'post', 24);
         $return['config']['numrow'] = $nv_Request->get_int('config_numrow', 'post', 5);
+
         return $return;
     }
 
     /**
      * nv_page_list()
      *
-     * @return
+     * @param array $block_config
+     * @return string
      */
     function nv_page_list($block_config)
     {
-        global $nv_Cache, $global_config, $site_mods, $db, $module_name;
+        global $nv_Cache, $global_config, $site_mods, $db;
         $module = $block_config['module'];
 
-        if (! isset($site_mods[$module])) {
+        if (!isset($site_mods[$module])) {
             return '';
         }
 
-        $db->sqlreset()
-            ->select('id, title, alias, description')
-            ->from(NV_PREFIXLANG . '_' . $site_mods[$module]['module_data'])
-            ->where('status = 1')
-            ->order('weight ASC')
-            ->limit($block_config['numrow']);
+        $db->sqlreset()->select('id, title, alias, description')->from(NV_PREFIXLANG . '_' . $site_mods[$module]['module_data'])->where('status = 1')->order('weight ASC')->limit($block_config['numrow']);
 
         $list = $nv_Cache->db($db->sql(), 'id', $module);
 
@@ -81,12 +94,14 @@ if (! nv_function_exists('nv_page_list')) {
             }
 
             $xtpl->parse('main');
+
             return $xtpl->text('main');
-        } else {
-            return '';
         }
+
+        return '';
     }
 }
+
 if (defined('NV_SYSTEM')) {
     $content = nv_page_list($block_config);
 }

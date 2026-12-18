@@ -1,21 +1,21 @@
 <?php
 
 /**
-* @Project NUKEVIET 4.x
-* @Author VINADES.,JSC (contact@vinades.vn)
-* @Copyright (C) 2016 VINADES.,JSC. All rights reserved
-* @Language English
-* @License CC BY-SA (http://creativecommons.org/licenses/by-sa/4.0/)
-* @Createdate Mar 04, 2010, 08:22:00 AM
-*/
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
+ */
 
-if (! defined('NV_ADMIN') or ! defined('NV_MAINFILE')) {
-    die( 'Stop!!!' );
+if (!defined('NV_ADMIN') or !defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
-$lang_translator['author'] = 'VINADES.,JSC (contact@vinades.vn)';
+$lang_translator['author'] = 'VINADES.,JSC <contact@vinades.vn>';
 $lang_translator['createdate'] = '04/03/2010, 15:22';
-$lang_translator['copyright'] = '@Copyright (C) 2012 VINADES.,JSC. All rights reserved';
+$lang_translator['copyright'] = '@Copyright (C) 2009-2021 VINADES.,JSC. All rights reserved';
 $lang_translator['info'] = '';
 $lang_translator['langtype'] = 'lang_module';
 
@@ -91,7 +91,7 @@ $lang_module['download_error_save'] = 'Error: Save the file fails';
 $lang_module['download_ok'] = 'Download file successfully, the system will switch to the installation page in a moment';
 $lang_module['login_pagetitle'] = 'Login Merchant Site';
 $lang_module['login_require'] = 'This feature requires you to login. Click <a href="%s"> Click here to login </a>';
-$lang_module['login_creat_merchant'] = 'If you do not have an account, click <a href="http://nukeviet.vn/store/merchant/manager/"> Click here </a> to create';
+$lang_module['login_creat_merchant'] = 'If you do not have an account, click <a href="https://nukeviet.vn/store/merchant/manager/"> Click here </a> to create';
 $lang_module['login_success'] = 'Login successful, the system will redirect momentarily';
 $lang_module['extUpd'] = 'Upgrading applications';
 $lang_module['extUpdCheck'] = 'Check the upgrade package';
@@ -122,9 +122,11 @@ $lang_module['extType_other'] = 'Other';
 $lang_module['extType_sys'] = 'System';
 $lang_module['extType_admin'] = 'Part administrator';
 $lang_module['install_package'] = 'Install the application package';
+$lang_module['install_package_alert'] = 'Warning: Installing an application package from a compressed file is not safe, should only be done in case of development or the file has a clear origin. To be safe, install the application from NukeViet Store.';
 $lang_module['install_submit'] = 'Upload';
 $lang_module['install_error_filetype'] = 'Error: The installation file is zip or gz file format';
 $lang_module['install_error_nofile'] = 'Error: Selected file upload';
+$lang_module['install_ips'] = 'For security reasons, you need to add your IP address to the list of allowed IPs for uploading extension packages in the system configuration file by opening the config.php file (or equivalent if you have configured to rename it) and adding your IP address (%1$s) to the <code>extension_setup_ips</code> array. For example <code>$global_config[\'extension_setup_ips\'] = [\'%1$s\'];</code>. Then save the file and reload this page to continue';
 $lang_module['autoinstall_install'] = 'Install applications';
 $lang_module['autoinstall_nomethod'] = 'Anonymous methods implemented';
 $lang_module['autoinstall_uploadedfile'] = 'Application info is upload';
@@ -135,6 +137,7 @@ $lang_module['autoinstall_uploaded_filelist'] = 'List of file';
 $lang_module['autoinstall_uploaded_num_exists'] = 'The number of duplicate files';
 $lang_module['autoinstall_uploaded_num_invalid'] = 'The number does not match the file structure';
 $lang_module['autoinstall_error_uploadfile'] = 'Error: Can not upload files to the system. Please check back or chmod tmp directory';
+$lang_module['autoinstall_error_uploadfile1'] = 'Error: Unable to upload file to system. Please check that the file size exceeds %s';
 $lang_module['autoinstall_error_downloaded'] = 'Error: Could not find file upload';
 $lang_module['autoinstall_error_createfile'] = 'Error: Unable to save file buffer list. Please check back or chmod tmp directory';
 $lang_module['autoinstall_error_invalidfile'] = 'Error: Invalid File zip';

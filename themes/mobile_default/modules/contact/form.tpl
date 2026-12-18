@@ -1,6 +1,6 @@
 <!-- BEGIN: main -->
 <div>
-	<form method="post" action="{ACTION_FILE}" onsubmit="return nv_validForm(this);" novalidate>
+	<form method="post" action="{ACTION_FILE}" onsubmit="return nv_validForm(this);" novalidate<!-- BEGIN: recaptcha3 --> data-recaptcha3="1"<!-- END: recaptcha3 -->>
         <div class="nv-info margin-bottom-lg" data-mess="{LANG.note}">{LANG.note}</div>
 		<!-- BEGIN: cats -->
 		<div class="form-group">
@@ -32,7 +32,7 @@
 		<div class="form-group">
 			<div class="input-group">
 				<span class="input-group-addon"><em class="fa fa-user fa-lg fa-horizon"></em></span>
-				<input type="text" maxlength="100" value="" name="fname" class="form-control required" placeholder="{LANG.fullname}" data-pattern="/^(.){3,}$/" onkeypress="nv_validErrorHidden(this);" data-mess="{LANG.error_fullname}" />
+				<input type="text" maxlength="100" value="" name="fname" class="form-control required" placeholder="{LANG.fullname}" onkeypress="nv_validErrorHidden(this);" data-mess="{LANG.error_fullname}" data-callback="nv_uname_check" />
                 <span class="input-group-addon pointer" title="{GLANG.loginsubmit}" onclick="return loginForm();"><em class="fa fa-sign-in fa-lg"></em></span>
             </div>
 		</div>
@@ -77,13 +77,25 @@
     			<textarea cols="8" name="fcon" class="form-control required" maxlength="1000" placeholder="{LANG.content}" onkeypress="nv_validErrorHidden(this);" data-mess="{LANG.error_content}"></textarea>
             </div>
 		</div>
+        <div class="form-group">
+            <label><input type="checkbox" name="sendcopy" value="1" checked="checked" /><span>{LANG.sendcopy}</span></label>
+        </div>
+        <!-- BEGIN: captcha -->
 		<div class="form-group">
             <div class="middle text-right clearfix">
                 <img width="{GFX_WIDTH}" height="{GFX_HEIGHT}" title="{LANG.captcha}" alt="{LANG.captcha}" src="{NV_BASE_SITEURL}index.php?scaptcha=captcha&t={NV_CURRENTTIME}" class="captchaImg display-inline-block">
                 <em onclick="change_captcha('.fcode');" title="{GLANG.captcharefresh}" class="fa fa-pointer fa-refresh margin-left margin-right"></em>
-                <input type="text" placeholder="{LANG.captcha}" maxlength="{NV_GFX_NUM}" value="" name="fcode" class="fcode required form-control display-inline-block" style="width:100px;" data-pattern="/^(.){6,6}$/" onkeypress="nv_validErrorHidden(this);" data-mess="{LANG.error_captcha}"/>
+                <input type="text" placeholder="{LANG.captcha}" maxlength="{NV_GFX_NUM}" value="" name="fcode" class="fcode required form-control display-inline-block" style="width:100px;" data-pattern="/^(.){{NV_GFX_NUM},{NV_GFX_NUM}}$/" onkeypress="nv_validErrorHidden(this);" data-mess="{LANG.error_captcha}"/>
             </div>
 		</div>
+        <!-- END: captcha -->
+        <!-- BEGIN: recaptcha -->
+        <div class="form-group">
+            <div class="middle text-center clearfix">
+                <div class="nv-recaptcha-default"><div id="{RECAPTCHA_ELEMENT}" data-toggle="recaptcha" data-pnum="4" data-btnselector="[type=submit]"></div></div>
+            </div>
+        </div>
+        <!-- END: recaptcha -->
 		<div class="text-center form-group">
 			<input type="hidden" name="checkss" value="{CHECKSS}" />
 			<input type="button" value="{LANG.reset}" class="btn btn-default" onclick="nv_validReset(this.form);return!1;" />

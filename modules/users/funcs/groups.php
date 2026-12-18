@@ -1,47 +1,61 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 10/03/2010 10:51
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_MOD_USER')) {
-    die('Stop!!!');
+if (!defined('NV_IS_MOD_USER')) {
+    exit('Stop!!!');
 }
 
 $page_title = $lang_module['group_manage'];
+$page_url = NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op;
+
 $contents = '';
 
 // Lay danh sach nhom
-$sql = 'SELECT * FROM ' . NV_MOD_TABLE . '_groups WHERE idsite = ' . $global_config['idsite'] . ' or (idsite =0 AND group_id > 3 AND siteus = 1) ORDER BY idsite, weight';
+$sql = 'SELECT g.*, d.* FROM ' . NV_MOD_TABLE . '_groups AS g
+    LEFT JOIN ' . NV_MOD_TABLE . "_groups_detail d ON ( g.group_id = d.group_id AND d.lang='" . NV_LANG_DATA . "' )
+    LEFT JOIN " . NV_MOD_TABLE . '_groups_users u ON ( g.group_id = u.group_id )
+    WHERE (g.idsite = ' . $global_config['idsite'] . ' OR (g.idsite =0 AND g.group_id > 3 AND g.siteus = 1)) AND (u.userid = ' . $user_info['userid'] . ' AND u.is_leader = 1)
+    ORDER BY g.idsite, g.weight';
 $result = $db->query($sql);
-$groupsList = array();
+$groupsList = [];
 while ($row = $result->fetch()) {
-	$count = $db->query('SELECT * FROM ' . NV_MOD_TABLE . '_groups_users WHERE group_id=' . $row['group_id'] . ' AND userid=' . $user_info['userid'] . ' AND is_leader=1')->rowCount();
-
-	if ($count > 0) {
-		$row['config'] = unserialize($row['config']);
-		$groupsList[$row['group_id']] = $row;
-	}
+    if ($row['group_id'] < 10) {
+        $row['title'] = $lang_global['level' . $row['group_id']];
+    }
+    $row['config'] = unserialize($row['config'], NV_UNSERIALIZE_SAFE);
+    $groupsList[$row['group_id']] = $row;
+}
+if (empty($groupsList)) {
+    nv_redirect_location(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name);
 }
 
 if ($nv_Request->isset_request('gid, get_user_json ', 'post, get')) {
     $q = $nv_Request->get_title('q', 'post, get', '');
-	$gid = $nv_Request->get_int('gid', 'post, get', 0);
+    $gid = $nv_Request->get_int('gid', 'post, get', 0);
 
-	if (! isset($groupsList[$gid])) {
-		die($lang_module['no_premission_leader']);
-	}
+    if (!isset($groupsList[$gid])) {
+        exit($lang_module['no_premission_leader']);
+    }
+
+    // Báo lỗi nếu không có quyền thêm thành viên vào nhóm
+    if (empty($groupsList[$gid]['config']['access_groups_add'])) {
+        exit($lang_module['no_premission']);
+    }
 
     $db->sqlreset()
-    	->select('userid, username, email, first_name, last_name')
-    	->from(NV_MOD_TABLE)
-    	->where('( username LIKE :username OR email LIKE :email OR first_name like :first_name OR last_name like :last_name ) AND userid NOT IN (SELECT userid FROM ' . NV_MOD_TABLE . '_groups_users)')
-    	->order('username ASC')
-    	->limit(20);
+        ->select('userid, username, email, first_name, last_name')
+        ->from(NV_MOD_TABLE)
+        ->where('( username LIKE :username OR email LIKE :email OR first_name like :first_name OR last_name like :last_name ) AND userid NOT IN (SELECT userid FROM ' . NV_MOD_TABLE . '_groups_users WHERE group_id = ' . $gid . ')')
+        ->order('username ASC')
+        ->limit(20);
 
     $sth = $db->prepare($db->sql());
     $sth->bindValue(':username', '%' . $q . '%', PDO::PARAM_STR);
@@ -50,294 +64,330 @@ if ($nv_Request->isset_request('gid, get_user_json ', 'post, get')) {
     $sth->bindValue(':last_name', '%' . $q . '%', PDO::PARAM_STR);
     $sth->execute();
 
-    $array_data = array();
-    while (list($userid, $username, $email, $first_name, $last_name) = $sth->fetch(3)) {
-        $array_data[] = array('id' => $userid, 'username' => $username, 'fullname' => nv_show_name_user($first_name, $last_name));
+    $array_data = [];
+    while ($_scratch = $sth->fetch(3)) {
+        list($userid, $username, $email, $first_name, $last_name) = $_scratch;
+        unset($_scratch);
+        $array_data[] = [
+            'id' => $userid,
+            'username' => $username,
+            'fullname' => nv_show_name_user($first_name, $last_name)
+        ];
     }
 
-    header('Cache-Control: no-cache, must-revalidate');
-    header('Content-type: application/json');
-
-    ob_start('ob_gzhandler');
-    echo json_encode($array_data);
-    exit();
+    nv_jsonOutput($array_data);
 }
 
-//lấy danh sách user chưa kích hoạt
+// lấy danh sách user chưa kích hoạt
 if ($nv_Request->isset_request('gid, getuserid', 'post, get')) {
-	$gid = $nv_Request->get_int('gid', 'post, get', 0);
+    $gid = $nv_Request->get_int('gid', 'post, get', 0);
 
-	if (! isset($groupsList[$gid])) {
-		die($lang_module['no_premission_leader']);
-	}
+    if (!isset($groupsList[$gid])) {
+        exit($lang_module['no_premission_leader']);
+    }
 
-	//Kich hoat thanh vien
-	if ($nv_Request->isset_request('act', 'get, post')) {
-	    $userid = $nv_Request->get_int('userid', 'get, post', 0);
+    // Báo lỗi nếu không có quyền kích hoạt thành viên
+    if (empty($groupsList[$gid]['config']['access_waiting'])) {
+        exit($lang_module['no_premission']);
+    }
 
-	    $sql = 'SELECT * FROM ' . NV_MOD_TABLE . '_reg WHERE userid=' . $userid;
-	    $row = $db->query($sql)->fetch();
-	    if (empty($row)) {
-	        Header('Location: ' . NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name);
-	        die();
-	    }
+    // Kich hoat thanh vien
+    if ($nv_Request->isset_request('act', 'get, post')) {
+        $userid = $nv_Request->get_int('userid', 'get, post', 0);
 
-	    $sql = "INSERT INTO " . NV_MOD_TABLE . " (
-			username, md5username, password, email, first_name, last_name, gender, photo, birthday,
-			regdate, question,
-			answer, passlostkey, view_mail, remember, in_groups, active, checknum,
-			last_login, last_ip, last_agent, last_openid, idsite
-			) VALUES (
-			:username,
-			:md5_username,
-			:password,
-			:email,
-			:first_name,
-			:last_name,
-			'', '', 0, " . $row['regdate'] . ",
-			:question,
-			:answer,
-			'', 0, 0, '', 1, '', 0, '', '', '', " . $global_config['idsite'] . ")";
+        $sql = 'SELECT * FROM ' . NV_MOD_TABLE . '_reg WHERE userid=' . $userid;
+        $row = $db->query($sql)->fetch();
+        if (empty($row)) {
+            nv_redirect_location(NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name);
+        }
 
-	    $data_insert = array();
-	    $data_insert['username'] = $row['username'];
-	    $data_insert['md5_username'] = nv_md5safe($row['username']);
-	    $data_insert['password'] = $row['password'];
-	    $data_insert['email'] = nv_strtolower($row['email']);
-	    $data_insert['first_name'] = $row['first_name'];
-	    $data_insert['last_name'] = $row['last_name'];
-	    $data_insert['question'] = $row['question'];
-	    $data_insert['answer'] = $row['answer'];
-	    $userid = $db->insert_id($sql, 'userid', $data_insert);
+        $sql = 'INSERT INTO ' . NV_MOD_TABLE . " (
+            username, md5username, password, email, first_name, last_name, gender, photo, birthday,
+            regdate, question,
+            answer, passlostkey, view_mail, remember, in_groups, active, checknum,
+            last_login, last_ip, last_agent, last_openid, idsite
+            ) VALUES (
+            :username,
+            :md5_username,
+            :password,
+            :email,
+            :first_name,
+            :last_name,
+            '', '', 0, " . $row['regdate'] . ",
+            :question,
+            :answer,
+            '', 0, 0, '', 1, '', 0, '', '', '', " . $global_config['idsite'] . ')';
 
-	    if ($userid) {
-	        // Luu vao bang OpenID
-	        if (! empty($row['openid_info'])) {
-	            $reg_attribs = unserialize(nv_base64_decode($row['openid_info']));
-	            $stmt = $db->prepare('INSERT INTO ' . NV_MOD_TABLE . '_openid VALUES (' . $userid . ', :server, :opid , :email)');
-	            $stmt->bindParam(':server', $reg_attribs['server'], PDO::PARAM_STR);
-	            $stmt->bindParam(':opid', $reg_attribs['opid'], PDO::PARAM_STR);
-	            $stmt->bindParam(':email', $reg_attribs['email'], PDO::PARAM_STR);
-	            $stmt->execute();
-	        }
+        $data_insert = [];
+        $data_insert['username'] = $row['username'];
+        $data_insert['md5_username'] = nv_md5safe($row['username']);
+        $data_insert['password'] = $row['password'];
+        $data_insert['email'] = nv_strtolower($row['email']);
+        $data_insert['first_name'] = $row['first_name'];
+        $data_insert['last_name'] = $row['last_name'];
+        $data_insert['question'] = $row['question'];
+        $data_insert['answer'] = $row['answer'];
+        $userid = $db->insert_id($sql, 'userid', $data_insert);
 
-	        $db->query('INSERT INTO ' . NV_MOD_TABLE . '_groups_users VALUES('.$gid.','.$userid.',0,1,0)');
-			$db->query('UPDATE ' . NV_MOD_TABLE . '_groups SET numbers = numbers+1 WHERE group_id=4 or group_id='.$gid);
-			$db->query('UPDATE ' . NV_MOD_TABLE . ' SET group_id = '.$gid.', in_groups='.$gid.' WHERE userid='.$userid);
-	        $users_info = unserialize(nv_base64_decode($row['users_info']));
-	        $query_field = array();
-	        $query_field['userid'] = $userid;
-	        $result_field = $db->query('SELECT * FROM ' . NV_MOD_TABLE . '_field ORDER BY fid ASC');
-	        while ($row_f = $result_field->fetch()) {
-	            $query_field[$row_f['field']] = (isset($users_info[$row_f['field']])) ? $users_info[$row_f['field']] : $db->quote($row_f['default_value']);
-	        }
+        if ($userid) {
+            // Luu vao bang OpenID
+            if (!empty($row['openid_info'])) {
+                $reg_attribs = unserialize(nv_base64_decode($row['openid_info']), NV_UNSERIALIZE_SAFE);
+                $stmt = $db->prepare('INSERT INTO ' . NV_MOD_TABLE . '_openid VALUES (' . $userid . ', :server, :opid , :email)');
+                $stmt->bindParam(':server', $reg_attribs['server'], PDO::PARAM_STR);
+                $stmt->bindParam(':opid', $reg_attribs['opid'], PDO::PARAM_STR);
+                $stmt->bindParam(':email', $reg_attribs['email'], PDO::PARAM_STR);
+                $stmt->execute();
+            }
 
-	        if ($db->exec('INSERT INTO ' . NV_MOD_TABLE . '_info (' . implode(', ', array_keys($query_field)) . ') VALUES (' . implode(', ', array_values($query_field)) . ')')) {
-	            $db->query('DELETE FROM ' . NV_MOD_TABLE . '_reg WHERE userid=' . $row['userid']);
+            $db->query('INSERT INTO ' . NV_MOD_TABLE . '_groups_users (
+                group_id, userid, is_leader, approved, data, time_requested, time_approved
+            ) VALUES(
+                ' . $gid . ', ' . $userid . ', 0, 1, \'\', ' . NV_CURRENTTIME . ', ' . NV_CURRENTTIME . '
+            )');
+            $db->query('UPDATE ' . NV_MOD_TABLE . '_groups SET numbers = numbers+1 WHERE group_id=4 or group_id=' . $gid);
+            $db->query('UPDATE ' . NV_MOD_TABLE . ' SET group_id = ' . $gid . ', in_groups=' . $gid . ' WHERE userid=' . $userid);
+            $users_info = unserialize(nv_base64_decode($row['users_info']), NV_UNSERIALIZE_SAFE);
+            $query_field = [];
+            $query_field['userid'] = $userid;
+            $result_field = $db->query('SELECT * FROM ' . NV_MOD_TABLE . '_field ORDER BY fid ASC');
+            while ($row_f = $result_field->fetch()) {
+                if ($row_f['is_system'] == 1) {
+                    continue;
+                }
+                if ($row_f['field_type'] == 'number' or $row_f['field_type'] == 'date') {
+                    $query_field[$row_f['field']] = (isset($users_info[$row_f['field']])) ? (float) $users_info[$row_f['field']] : (float) $row_f['default_value'];
+                } else {
+                    $query_field[$row_f['field']] = (isset($users_info[$row_f['field']])) ? $db->quote($users_info[$row_f['field']]) : $db->quote($row_f['default_value']);
+                }
+            }
 
-	            nv_insert_logs(NV_LANG_DATA, $module_name, $lang_module['active_users'], 'userid: ' . $userid . ' - username: ' . $row['username'], $user_info['userid']);
+            if ($db->exec('INSERT INTO ' . NV_MOD_TABLE . '_info (' . implode(', ', array_keys($query_field)) . ') VALUES (' . implode(', ', array_values($query_field)) . ')')) {
+                $db->query('DELETE FROM ' . NV_MOD_TABLE . '_reg WHERE userid=' . $row['userid']);
 
-	            $full_name = nv_show_name_user($row['first_name'], $row['last_name'], $row['username']);
-	            $subject = $lang_module['adduser_register'];
-                $_url = nv_url_rewrite(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name, true);
-	            if (strpos($_url, NV_MY_DOMAIN) !== 0) {
-	                $_url = NV_MY_DOMAIN . $_url;
-	            }
-	            $message = sprintf($lang_module['adduser_register_info'], $full_name, $global_config['site_name'], $_url, $row['username']);
-	            @nv_sendmail($global_config['site_email'], $row['email'], $subject, $message);
-	        } else {
-	            $db->query('DELETE FROM ' . NV_MOD_TABLE . ' WHERE userid=' . $row['userid']);
-	        }
-	    }
+                nv_insert_logs(NV_LANG_DATA, $module_name, $lang_module['active_users'], 'userid: ' . $userid . ' - username: ' . $row['username'], $user_info['userid']);
 
-	    die('OK');
-	}
+                $full_name = nv_show_name_user($row['first_name'], $row['last_name'], $row['username']);
+                $subject = $lang_module['adduser_register'];
+                $_url = NV_MY_DOMAIN . nv_url_rewrite(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name, true);
+                $message = sprintf($lang_module['adduser_register_info'], $full_name, $global_config['site_name'], $_url, $row['username']);
+                @nv_sendmail([
+                    $global_config['site_name'],
+                    $global_config['site_email']
+                ], $row['email'], $subject, $message);
+            } else {
+                $db->query('DELETE FROM ' . NV_MOD_TABLE . ' WHERE userid=' . $row['userid']);
+            }
+        }
 
-	$xtpl = new XTemplate('getuserid.tpl', NV_ROOTDIR . '/themes/' . $global_config['module_theme'] . '/modules/' . $module_file);
+        exit('OK');
+    }
 
-	$lang_module['fullname'] = $global_config['name_show'] == 0 ? $lang_module['lastname_firstname'] : $lang_module['firstname_lastname'];
-	$xtpl->assign('LANG', $lang_module);
-	$xtpl->assign('NV_BASE_SITEURL', NV_BASE_SITEURL);
-	$xtpl->assign('NV_NAME_VARIABLE', NV_NAME_VARIABLE);
-	$xtpl->assign('GLOBAL_CONFIG', $global_config);
-	$xtpl->assign('NV_LANG_INTERFACE', NV_LANG_INTERFACE);
-	$xtpl->assign('MODULE_NAME', $module_name);
-	$xtpl->assign('MODULE_FILE', $module_file);
-	$xtpl->assign('FORM_ACTION', NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '&gid=' . $gid . '&getuserid=1');
+    $xtpl = new XTemplate('getuserid.tpl', NV_ROOTDIR . '/themes/' . $global_config['module_theme'] . '/modules/' . $module_info['module_theme']);
 
-	$array = array();
-	$base_url = NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '&amp;area=' . $area . '&amp;return=' . $return . '&amp;submit=1';
+    $lang_module['fullname'] = $global_config['name_show'] == 0 ? $lang_module['lastname_firstname'] : $lang_module['firstname_lastname'];
+    $xtpl->assign('LANG', $lang_module);
+    $xtpl->assign('NV_BASE_SITEURL', NV_BASE_SITEURL);
+    $xtpl->assign('NV_NAME_VARIABLE', NV_NAME_VARIABLE);
+    $xtpl->assign('GLOBAL_CONFIG', $global_config);
+    $xtpl->assign('NV_LANG_INTERFACE', NV_LANG_INTERFACE);
+    $xtpl->assign('MODULE_NAME', $module_name);
+    $xtpl->assign('MODULE_FILE', $module_file);
+    $xtpl->assign('FORM_ACTION', NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '&gid=' . $gid . '&getuserid=1');
 
-	if ($nv_Request->isset_request('submit', 'get')) {
-	    $array_user = array();
-	    $generate_page = '';
+    $array = [];
+    $base_url = NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '&amp;area=' . $area . '&amp;return=' . $return . '&amp;sm=1';
 
-	    $array['user_id'] = $nv_Request->get_title('user_id', 'get', '');
-	    $array['username'] = $nv_Request->get_title('username', 'get', '');
-	    $array['full_name'] = $nv_Request->get_title('full_name', 'get', '');
-	    $array['email'] = $nv_Request->get_title('email', 'get', '');
+    if ($nv_Request->isset_request('sm', 'get')) {
+        $array_user = [];
+        $generate_page = '';
 
-	    $is_null = true;
-	    foreach ($array as $check) {
-	        if (! empty($check)) {
-	            $is_null = false;
-	            break;
-	        }
-	    }
+        $array['user_id'] = $nv_Request->get_int('user_id', 'get', 0);
+        $array['username'] = $nv_Request->get_title('username', 'get', '');
+        $array['full_name'] = $nv_Request->get_title('full_name', 'get', '');
+        $array['email'] = $nv_Request->get_title('email', 'get', '');
 
-	    $array_where = array();
+        $is_null = true;
+        foreach ($array as $check) {
+            if (!empty($check)) {
+                $is_null = false;
+                break;
+            }
+        }
 
-		if (! empty($array['user_id'])) {
-	        $base_url .= '&amp;user_id=' . rawurlencode($array['user_id']);
-	        $array_where[] = "( userid = '" . $array['user_id'] . "' )";
-	    }
+        $array_where = [];
 
-	    if (! empty($array['username'])) {
-	        $base_url .= '&amp;username=' . rawurlencode($array['username']);
-	        $array_where[] = "( username LIKE '%" . $db->dblikeescape($array['username']) . "%' )";
-	    }
+        if (!empty($array['user_id'])) {
+            $base_url .= '&amp;user_id=' . rawurlencode($array['user_id']);
+            $array_where[] = "( userid = '" . $array['user_id'] . "' )";
+        }
 
-	    if (! empty($array['full_name'])) {
-	        $base_url .= '&amp;full_name=' . rawurlencode($array['full_name']);
+        if (!empty($array['username'])) {
+            $base_url .= '&amp;username=' . rawurlencode($array['username']);
+            $array_where[] = "( username LIKE '%" . $db->dblikeescape($array['username']) . "%' )";
+        }
 
-	        $where_fullname = $global_config['name_show'] == 0 ? "concat(last_name,' ',first_name)" : "concat(first_name,' ',last_name)";
-	        $array_where[] =  "(" . $where_fullname ." LIKE '%" . $db->dblikeescape($array['full_name']) . "%' )";
-	    }
+        if (!empty($array['full_name'])) {
+            $base_url .= '&amp;full_name=' . rawurlencode($array['full_name']);
 
-	    if (! empty($array['email'])) {
-	        $base_url .= '&amp;email=' . rawurlencode($array['email']);
-	        $array_where[] = "( email LIKE '%" . $db->dblikeescape($array['email']) . "%' )";
-	    }
+            $where_fullname = $global_config['name_show'] == 0 ? "concat(last_name,' ',first_name)" : "concat(first_name,' ',last_name)";
+            $array_where[] = '(' . $where_fullname . " LIKE '%" . $db->dblikeescape($array['full_name']) . "%' )";
+        }
 
-	    $page = $nv_Request->get_int('page', 'get', 1);
-	    $per_page = 10;
+        if (!empty($array['email'])) {
+            $base_url .= '&amp;email=' . rawurlencode($array['email']);
+            $array_where[] = "( email LIKE '%" . $db->dblikeescape($array['email']) . "%' )";
+        }
 
-	    $db->sqlreset()
-	        ->select('COUNT(*)')
-	        ->from(NV_MOD_TABLE.'_reg');
-	    if (! empty($array_where)) {
-	        $db->where(implode(' AND ', $array_where));
-	    }
+        $page = $nv_Request->get_int('page', 'get', 1);
+        $per_page = 10;
 
-	    $num_items = $db->query($db->sql())->fetchColumn();
+        $db->sqlreset()
+            ->select('COUNT(*)')
+            ->from(NV_MOD_TABLE . '_reg');
+        if (!empty($array_where)) {
+            $db->where(implode(' AND ', $array_where));
+        }
 
-	    $db->select('*')
-	        ->limit($per_page)
-	        ->offset(($page - 1) * $per_page);
-	    $result2 = $db->query($db->sql());
-	    while ($row = $result2->fetch()) {
-	        $array_user[$row['userid']] = $row;
-	    }
+        $num_items = $db->query($db->sql())
+            ->fetchColumn();
 
-	    if (! empty($array_user)) {
-	        foreach ($array_user as $row) {
-	            $row['regdate'] = nv_date('d/m/Y H:i', $row['regdate']);
-	            $row['return'] = $row[$return];
-	            $xtpl->assign('ROW', $row);
-	            $xtpl->parse('resultdata.data.row');
-	        }
+        $db->select('*')
+            ->limit($per_page)
+            ->offset(($page - 1) * $per_page);
+        $result2 = $db->query($db->sql());
+        while ($row = $result2->fetch()) {
+            $array_user[$row['userid']] = $row;
+        }
 
-	        $generate_page = nv_generate_page($base_url, $num_items, $per_page, $page);
-	        if (! empty($generate_page)) {
-	            $xtpl->assign('GENERATE_PAGE', $generate_page);
-	            $xtpl->parse('resultdata.data.generate_page');
-	        }
+        if (!empty($array_user)) {
+            foreach ($array_user as $row) {
+                $row['regdate'] = nv_date('d/m/Y H:i', $row['regdate']);
+                $row['return'] = $row[$return];
+                $xtpl->assign('ROW', $row);
+                $xtpl->parse('resultdata.data.row');
+            }
 
-	        $xtpl->parse('resultdata.data');
-	    } elseif ($nv_Request->isset_request('submit', 'get')) {
-	        $xtpl->parse('resultdata.nodata');
-	    }
+            $generate_page = nv_generate_page($base_url, $num_items, $per_page, $page);
+            if (!empty($generate_page)) {
+                $xtpl->assign('GENERATE_PAGE', $generate_page);
+                $xtpl->parse('resultdata.data.generate_page');
+            }
 
-	    $xtpl->parse('resultdata');
-	    $contents = $xtpl->text('resultdata');
+            $xtpl->parse('resultdata.data');
+        } elseif ($nv_Request->isset_request('sm', 'get')) {
+            $xtpl->parse('resultdata.nodata');
+        }
 
-	    echo $contents;
-		die();
-	}
-	else {
-	    $xtpl->parse('main');
-	    $contents = $xtpl->text('main');
+        $xtpl->parse('resultdata');
+        $contents = $xtpl->text('resultdata');
 
-	    echo $contents;
-		die();
-	}
+        echo $contents;
+        exit();
+    }
+    $xtpl->parse('main');
+    $contents = $xtpl->text('main');
+
+    echo $contents;
+    exit();
 }
 
 // Xóa thành viên
 if ($nv_Request->isset_request('gid,del', 'post')) {
-	$gid = $nv_Request->get_int('gid', 'post', 0);
+    $gid = $nv_Request->get_int('gid', 'post', 0);
     $uid = $nv_Request->get_int('del', 'post', 0);
 
-	if (! isset($groupsList[$gid]) or $gid < 10) {
-        die($lang_module['error_group_not_found']);
+    if (!isset($groupsList[$gid]) or $gid < 10) {
+        exit($lang_module['error_group_not_found']);
     }
 
-	//kiểm tra user_id xóa có nằm trong nhóm được quản lí k, hoặc nằm trong nhóm khác
-	$result_user = $db->query('SELECT * FROM ' . NV_MOD_TABLE . '_groups_users WHERE userid=' . $uid );
-	$array_groups_user = array();
-	while ($_row = $result_user->fetch()) {
-		$array_groups_user[$_row['group_id']] = $_row;
-	}
-
-	if (! isset($array_groups_user[$gid])){// không nằm trong danh sách nhóm dc quản lí
-		die($lang_module['del_user_err']);
-	}else{// nằm ở 2 nhóm khác
-		die($lang_module['not_del_user']);
-	}
-
-	if ($groupsList[$gid]['idsite'] != $global_config['idsite'] and $groupsList[$gid]['idsite'] == 0) {
-        $row = $db->query('SELECT idsite FROM ' . NV_MOD_TABLE . ' WHERE userid=' . $uid)->fetch();
-        if (! empty($row)) {
-            if ($row['idsite'] != $global_config['idsite']) {
-                die($lang_module['error_group_in_site']);
-            }
-        } else {
-            die($lang_module['search_not_result']);
-        }
+    // Báo lỗi nếu không có quyền xóa thành viên
+    if (empty($groupsList[$gid]['config']['access_delus'])) {
+        exit($lang_module['no_premission']);
     }
 
-    if (! nv_del_user( $uid)) {
-        die($lang_module['del_user_err']);
+    // kiểm tra user_id xóa có nằm trong nhóm được quản lí k, hoặc nằm trong nhóm khác
+    $result_user = $db->query('SELECT * FROM ' . NV_MOD_TABLE . '_groups_users WHERE userid=' . $uid);
+    $array_groups_user = [];
+    while ($_row = $result_user->fetch()) {
+        $array_groups_user[$_row['group_id']] = $_row;
     }
 
-    $nv_Cache->delMod($module_name);
-    die('OK');
-}
-// Them thanh vien vao nhom
-if ($nv_Request->isset_request('gid,uid', 'post')) {
-    $gid = $nv_Request->get_int('gid', 'post', 0);
-    $uid = $nv_Request->get_int('uid', 'post', 0);
-    if (! isset($groupsList[$gid]) or $gid < 10) {
-        die($lang_module['error_group_not_found']);
+    // Báo lỗi nếu thành viên không thuộc nhóm quản lý
+    if (!isset($array_groups_user[$gid])) {
+        exit($lang_module['del_user_err']);
+    }
+
+    // Báo lỗi nếu thành viên là trưởng nhóm
+    if ($array_groups_user[$gid]['is_leader']) {
+        exit($lang_module['not_del_leader']);
+    }
+
+    // Báo lỗi nếu thành viên còn tham gia nhóm khác
+    if (sizeof($array_groups_user) > 1) {
+        exit($lang_module['not_del_user']);
     }
 
     if ($groupsList[$gid]['idsite'] != $global_config['idsite'] and $groupsList[$gid]['idsite'] == 0) {
         $row = $db->query('SELECT idsite FROM ' . NV_MOD_TABLE . ' WHERE userid=' . $uid)->fetch();
-        if (! empty($row)) {
+        if (!empty($row)) {
             if ($row['idsite'] != $global_config['idsite']) {
-                die($lang_module['error_group_in_site']);
+                exit($lang_module['error_group_in_site']);
             }
         } else {
-            die($lang_module['search_not_result']);
+            exit($lang_module['search_not_result']);
         }
     }
 
-    if (! nv_groups_add_user($gid, $uid, 1, $module_data)) {
-        die($lang_module['search_not_result']);
+    if (!nv_del_user($uid)) {
+        exit($lang_module['del_user_err']);
     }
 
-    // Update for table users
-    $in_groups = array();
-    $result_gru = $db->query('SELECT group_id FROM ' . NV_MOD_TABLE . '_groups_users WHERE userid=' . $uid);
-    while ($row_gru = $result_gru->fetch()) {
-        $in_groups[] = $row_gru['group_id'];
+    $nv_Cache->delMod($module_name);
+    exit('OK');
+}
+
+// Them thanh vien vao nhom
+if ($nv_Request->isset_request('gid,uid', 'post')) {
+    $gid = $nv_Request->get_int('gid', 'post', 0);
+    $uid = $nv_Request->get_int('uid', 'post', 0);
+    if (!isset($groupsList[$gid]) or $gid < 10) {
+        exit($lang_module['error_group_not_found']);
     }
-    $db->exec("UPDATE " . NV_MOD_TABLE . " SET in_groups='" . implode(',', $in_groups) . "' WHERE userid=" . $uid);
+
+    // Báo lỗi nếu không có quyền thêm thành viên vào nhóm
+    if (empty($groupsList[$gid]['config']['access_groups_add'])) {
+        exit($lang_module['no_premission']);
+    }
+
+    // Không cho trưởng nhóm thêm tài khoản quản trị vào nhóm
+    $is_admin = $db->query('SELECT COUNT(*) FROM ' . NV_AUTHORS_GLOBALTABLE . ' WHERE admin_id = ' . $uid)->fetchColumn();
+    $is_admin = $is_admin ?: $db->query('SELECT COUNT(*) FROM ' . NV_MOD_TABLE . '_groups_users WHERE group_id IN (1,2,3) AND userid = ' . $uid)->fetchColumn();
+    if ($is_admin) {
+        exit($lang_module['no_premission']);
+    }
+
+    if ($groupsList[$gid]['idsite'] != $global_config['idsite'] and $groupsList[$gid]['idsite'] == 0) {
+        $row = $db->query('SELECT idsite FROM ' . NV_MOD_TABLE . ' WHERE userid=' . $uid)->fetch();
+        if (!empty($row)) {
+            if ($row['idsite'] != $global_config['idsite']) {
+                exit($lang_module['error_group_in_site']);
+            }
+        } else {
+            exit($lang_module['search_not_result']);
+        }
+    }
+
+    if (!nv_groups_add_user($gid, $uid, 1, $module_data)) {
+        exit($lang_module['search_not_result']);
+    }
+
+    $db->exec('UPDATE ' . NV_MOD_TABLE . " SET last_update=" . NV_CURRENTTIME . ' WHERE userid=' . $uid);
 
     $nv_Cache->delMod($module_name);
     nv_insert_logs(NV_LANG_DATA, $module_name, $lang_module['addMemberToGroup'], 'Member Id: ' . $uid . ' group ID: ' . $gid, $user_info['userid']);
 
-    die('OK');
+    exit('OK');
 }
 
 // Loai thanh vien khoi nhom
@@ -345,150 +395,212 @@ if ($nv_Request->isset_request('gid,exclude', 'post')) {
     $gid = $nv_Request->get_int('gid', 'post', 0);
     $uid = $nv_Request->get_int('exclude', 'post', 0);
 
-	if ($uid == $user_info['userid']) {
-        die($lang_module['note_remove_leader']);
+    if ($uid == $user_info['userid']) {
+        exit($lang_module['note_remove_leader']);
     }
 
-    if (! isset($groupsList[$gid]) or $gid < 10) {
-        die($lang_module['error_group_not_found']);
+    if (!isset($groupsList[$gid]) or $gid < 10) {
+        exit($lang_module['error_group_not_found']);
+    }
+
+    // Báo lỗi nếu không có quyền loại thành viên khỏi nhóm
+    if (empty($groupsList[$gid]['config']['access_groups_del'])) {
+        exit($lang_module['no_premission']);
     }
 
     if ($groupsList[$gid]['idsite'] != $global_config['idsite'] and $groupsList[$gid]['idsite'] == 0) {
         $row = $db->query('SELECT idsite FROM ' . NV_MOD_TABLE . ' WHERE userid=' . $uid)->fetch();
-        if (! empty($row)) {
+        if (!empty($row)) {
             if ($row['idsite'] != $global_config['idsite']) {
-                die($lang_module['error_group_in_site']);
+                exit($lang_module['error_group_in_site']);
             }
         } else {
-            die($lang_module['search_not_result']);
+            exit($lang_module['search_not_result']);
         }
     }
 
-    if (! nv_groups_del_user($gid, $uid, $module_data)) {
-        die($lang_module['UserNotInGroup']);
+    // Không cho loại trừ quản trị khỏi nhóm
+    $row = $db->query('SELECT is_leader FROM ' . NV_MOD_TABLE . '_groups_users WHERE group_id=' . $gid . ' AND userid=' . $uid)->fetch();
+    if (empty($row)) {
+        exit($lang_module['search_not_result']);
+    }
+    if ($row['is_leader']) {
+        exit($lang_module['not_exclude_leader']);
     }
 
-    // Update for table users
-    $in_groups = array();
-    $result_gru = $db->query('SELECT group_id FROM ' . NV_MOD_TABLE . '_groups_users WHERE userid=' . $uid);
-    while ($row_gru = $result_gru->fetch()) {
-        $in_groups[] = $row_gru['group_id'];
+    if (!nv_groups_del_user($gid, $uid, $module_data)) {
+        exit($lang_module['UserNotInGroup']);
     }
-    $db->query("UPDATE " . NV_MOD_TABLE . " SET in_groups='" . implode(',', $in_groups) . "' WHERE userid=" . $uid);
+    $db->query('UPDATE ' . NV_MOD_TABLE . " SET last_update=" . NV_CURRENTTIME . ' WHERE userid=' . $uid);
 
     $nv_Cache->delMod($module_name);
     nv_insert_logs(NV_LANG_DATA, $module_name, $lang_module['exclude_user2'], 'Member Id: ' . $uid . ' group ID: ' . $gid, $user_info['userid']);
-    die('OK');
-}
-
-// Thang cap thanh vien
-if ($nv_Request->isset_request('gid,promote', 'post')) {
-    $gid = $nv_Request->get_int('gid', 'post', 0);
-    $uid = $nv_Request->get_int('promote', 'post', 0);
-    if (! isset($groupsList[$gid]) or $gid < 10) {
-        die($lang_module['error_group_not_found']);
-    }
-
-    if ($groupsList[$gid]['idsite'] != $global_config['idsite'] and $groupsList[$gid]['idsite'] == 0) {
-        $row = $db->query('SELECT idsite FROM ' . NV_MOD_TABLE . ' WHERE userid=' . $uid)->fetch();
-        if (! empty($row)) {
-            if ($row['idsite'] != $global_config['idsite']) {
-                die($lang_module['error_group_in_site']);
-            }
-        } else {
-            die($lang_module['search_not_result']);
-        }
-    }
-
-    $db->query('UPDATE ' . NV_MOD_TABLE . '_groups_users SET is_leader = 1 WHERE group_id = ' . $gid . ' AND userid=' . $uid);
-
-    $nv_Cache->delMod($module_name);
-    nv_insert_logs(NV_LANG_DATA, $module_name, $lang_module['promote'], 'Member Id: ' . $uid . ' group ID: ' . $gid, $user_info['userid']);
-    die('OK');
-}
-
-// Giang cap quan tri
-if ($nv_Request->isset_request('gid,demote', 'post')) {
-    $gid = $nv_Request->get_int('gid', 'post', 0);
-    $uid = $nv_Request->get_int('demote', 'post', 0);
-    if (! isset($groupsList[$gid]) or $gid < 10) {
-        die($lang_module['error_group_not_found']);
-    }
-
-    if ($groupsList[$gid]['idsite'] != $global_config['idsite'] and $groupsList[$gid]['idsite'] == 0) {
-        $row = $db->query('SELECT idsite FROM ' . NV_MOD_TABLE . ' WHERE userid=' . $uid)->fetch();
-        if (! empty($row)) {
-            if ($row['idsite'] != $global_config['idsite']) {
-                die($lang_module['error_group_in_site']);
-            }
-        } else {
-            die($lang_module['search_not_result']);
-        }
-    }
-
-    $db->query('UPDATE ' . NV_MOD_TABLE . '_groups_users SET is_leader = 0 WHERE group_id = ' . $gid . ' AND userid=' . $uid);
-
-    $nv_Cache->delMod($module_name);
-    nv_insert_logs(NV_LANG_DATA, $module_name, $lang_module['demote'], 'Member Id: ' . $uid . ' group ID: ' . $gid, $user_info['userid']);
-    die('OK');
+    exit('OK');
 }
 
 // Duyet vao nhom
 if ($nv_Request->isset_request('gid,approved', 'post')) {
     $gid = $nv_Request->get_int('gid', 'post', 0);
     $uid = $nv_Request->get_int('approved', 'post', 0);
-    if (! isset($groupsList[$gid]) or $gid < 10) {
-        die($lang_module['error_group_not_found']);
+    if (!isset($groupsList[$gid]) or $gid < 10) {
+        exit($lang_module['error_group_not_found']);
     }
 
     if ($groupsList[$gid]['idsite'] != $global_config['idsite'] and $groupsList[$gid]['idsite'] == 0) {
         $row = $db->query('SELECT idsite FROM ' . NV_MOD_TABLE . ' WHERE userid=' . $uid)->fetch();
-        if (! empty($row)) {
+        if (!empty($row)) {
             if ($row['idsite'] != $global_config['idsite']) {
-                die($lang_module['error_group_in_site']);
+                exit($lang_module['error_group_in_site']);
             }
         } else {
-            die($lang_module['search_not_result']);
+            exit($lang_module['search_not_result']);
         }
     }
 
-    $db->query('UPDATE ' . NV_MOD_TABLE . '_groups_users SET approved = 1 WHERE group_id = ' . $gid . ' AND userid=' . $uid);
+    // Chỉ duyệt yêu cầu đang chờ
+    $approved = $db->query('SELECT approved FROM ' . NV_MOD_TABLE . '_groups_users WHERE group_id = ' . $gid . ' AND userid=' . $uid)->fetchColumn();
+    if ($approved === false or (int) $approved !== 0) {
+        exit($lang_module['search_not_result']);
+    }
+
+    $db->query('UPDATE ' . NV_MOD_TABLE . '_groups_users SET approved = 1, time_approved = ' . NV_CURRENTTIME . ' WHERE group_id = ' . $gid . ' AND userid=' . $uid);
     $db->query('UPDATE ' . NV_MOD_TABLE . '_groups SET numbers = numbers+1 WHERE group_id = ' . $gid);
+    // Cấp quyền của nhóm cho thành viên sau khi được duyệt
+    nv_groups_rebuild_user_in_groups($uid, $module_data);
 
     $nv_Cache->delMod($module_name);
     nv_insert_logs(NV_LANG_DATA, $module_name, $lang_module['approved'], 'Member Id: ' . $uid . ' group ID: ' . $gid, $user_info['userid']);
-    die('OK');
+    exit('OK');
 }
 
 // Tu choi gia nhap nhom
 if ($nv_Request->isset_request('gid,denied', 'post')) {
     $gid = $nv_Request->get_int('gid', 'post', 0);
     $uid = $nv_Request->get_int('denied', 'post', 0);
-    if (! isset($groupsList[$gid]) or $gid < 10) {
-        die($lang_module['error_group_not_found']);
+    if (!isset($groupsList[$gid]) or $gid < 10) {
+        exit($lang_module['error_group_not_found']);
     }
 
     if ($groupsList[$gid]['idsite'] != $global_config['idsite'] and $groupsList[$gid]['idsite'] == 0) {
         $row = $db->query('SELECT idsite FROM ' . NV_MOD_TABLE . ' WHERE userid=' . $uid)->fetch();
-        if (! empty($row)) {
+        if (!empty($row)) {
             if ($row['idsite'] != $global_config['idsite']) {
-                die($lang_module['error_group_in_site']);
+                exit($lang_module['error_group_in_site']);
             }
         } else {
-            die($lang_module['search_not_result']);
+            exit($lang_module['search_not_result']);
         }
     }
 
-    $db->query('DELETE FROM ' . NV_MOD_TABLE . '_groups_users WHERE group_id = ' . $gid . ' AND userid=' . $uid);
+    // Chỉ từ chối yêu cầu đang chờ
+    $approved = $db->query('SELECT approved FROM ' . NV_MOD_TABLE . '_groups_users WHERE group_id = ' . $gid . ' AND userid=' . $uid)->fetchColumn();
+    if ($approved === false or (int) $approved !== 0) {
+        exit($lang_module['search_not_result']);
+    }
+
+    // Xóa yêu cầu và dựng lại danh sách nhóm của thành viên
+    nv_groups_del_user($gid, $uid, $module_data);
 
     $nv_Cache->delMod($module_name);
     nv_insert_logs(NV_LANG_DATA, $module_name, $lang_module['denied'], 'Member Id: ' . $uid . ' group ID: ' . $gid, $user_info['userid']);
-    die('OK');
+    exit('OK');
+}
+
+// Chinh sua noi dung cua group
+if (sizeof($array_op) == 3 and $array_op[0] == 'groups' and $array_op[1] and $array_op[2] == 'edit') {
+    $group_id = (int) $array_op[1];
+    if (!isset($groupsList[$group_id]) or !($group_id < 4 or $group_id > 9)) {
+        nv_redirect_location($page_url);
+    }
+
+    $page_url .= '/' . $group_id . '/edit';
+
+    $count = $db->query('SELECT COUNT(*) FROM ' . NV_MOD_TABLE . '_groups_users WHERE group_id=' . $group_id . ' AND is_leader=1 AND userid=' . $user_info['userid'])->fetchColumn();
+    if (!$count) {
+        nv_redirect_location(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op);
+    }
+
+    if (!defined('NV_EDITOR')) {
+        define('NV_EDITOR', 'ckeditor5-classic');
+    }
+    require_once NV_ROOTDIR . '/' . NV_EDITORSDIR . '/' . NV_EDITOR . '/nv.php';
+
+    if ($nv_Request->isset_request('save', 'post')) {
+        $rowcontent = [];
+        $rowcontent['group_title'] = $nv_Request->get_title('group_title', 'post', '', 1);
+        if (empty($rowcontent['group_title'])) {
+            nv_jsonOutput([
+                'status' => 'error',
+                'input' => 'group_title',
+                'mess' => $lang_module['group_title_empty']
+            ]);
+        }
+        $rowcontent['group_desc'] = $nv_Request->get_title('group_desc', 'post', '', 1);
+
+        if (defined('NV_EDITOR') and nv_function_exists('nv_aleditor')) {
+            $rowcontent['group_content'] = $nv_Request->get_editor('group_content', '', NV_ALLOWED_HTML_TAGS);
+            $rowcontent['group_content'] = nv_nl2br($rowcontent['group_content'], '');
+        } else {
+            $rowcontent['group_content'] = $nv_Request->get_textarea('group_content', '', NV_ALLOWED_HTML_TAGS, true);
+        }
+
+        $stmt = $db->prepare('UPDATE ' . NV_MOD_TABLE . '_groups_detail
+            SET title = :title, description = :description, content = :content
+            WHERE group_id = ' . $group_id . " AND lang='" . NV_LANG_DATA . "'");
+        $stmt->bindParam(':title', $rowcontent['group_title'], PDO::PARAM_STR);
+        $stmt->bindParam(':description', $rowcontent['group_desc'], PDO::PARAM_STR);
+        $stmt->bindParam(':content', $rowcontent['group_content'], PDO::PARAM_STR, strlen($rowcontent['group_content']));
+        $stmt->execute();
+
+        $nv_Cache->delMod($module_name);
+        nv_insert_logs(NV_LANG_DATA, $module_name, $lang_module['group_edit'], 'Group ID: ' . $group_id, $user_info['userid']);
+
+        nv_jsonOutput([
+            'status' => 'ok',
+            'input' => nv_url_rewrite(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '/' . $group_id, true),
+            'mess' => $lang_module['group_edit_saved']
+        ]);
+    }
+
+    if (defined('NV_EDITOR') and nv_function_exists('nv_aleditor')) {
+        $htmlbodyhtml = htmlspecialchars(nv_editor_br2nl($groupsList[$group_id]['content']));
+        $htmlbodyhtml = nv_aleditor('group_content', '100%', '300px', $htmlbodyhtml, 'Basic');
+    } else {
+        $htmlbodyhtml = nv_htmlspecialchars(nv_br2nl($groupsList[$group_id]['content']));
+        $htmlbodyhtml = '<textarea class="textareaform" name="group_content" id="group_content" cols="60" rows="15">' . $htmlbodyhtml . '</textarea>';
+    }
+
+    $xtpl = new XTemplate($op . '.tpl', NV_ROOTDIR . '/themes/' . $module_info['template'] . '/modules/' . $module_info['module_theme']);
+    $xtpl->assign('LANG', $lang_module);
+    $xtpl->assign('GLANG', $lang_global);
+    $xtpl->assign('EDIT_GROUP_URL', NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=' . $module_name . '&amp;' . NV_OP_VARIABLE . '=' . $op . '/' . $group_id . '/edit');
+    $xtpl->assign('DATA', $groupsList[$group_id]);
+    $xtpl->assign('HTMLBODYTEXT', $htmlbodyhtml);
+
+    $xtpl->parse('editgroup');
+    $contents = $xtpl->text('editgroup');
+
+    $array_mod_title[] = [
+        'catid' => 0,
+        'title' => $lang_module['group_manage'],
+        'link' => NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=' . $module_name . '&amp;' . NV_OP_VARIABLE . '=' . $op
+    ];
+    $array_mod_title[] = [
+        'catid' => 0,
+        'title' => $groupsList[$group_id]['title'],
+        'link' => NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=' . $module_name . '&amp;' . NV_OP_VARIABLE . '=' . $op . '/' . $group_id
+    ];
+
+    $canonicalUrl = getCanonicalUrl($page_url);
+
+    include NV_ROOTDIR . '/includes/header.php';
+    echo nv_site_theme($contents);
+    include NV_ROOTDIR . '/includes/footer.php';
 }
 
 $lang_module['nametitle'] = $global_config['name_show'] == 0 ? $lang_module['lastname_firstname'] : $lang_module['firstname_lastname'];
 
-$xtpl = new XTemplate($op . '.tpl', NV_ROOTDIR . '/themes/' . $module_info['template'] . '/modules/' . $module_file);
+$xtpl = new XTemplate($op . '.tpl', NV_ROOTDIR . '/themes/' . $module_info['template'] . '/modules/' . $module_info['module_theme']);
 $xtpl->assign('LANG', $lang_module);
 $xtpl->assign('GLANG', $lang_global);
 $xtpl->assign('TEMPLATE', $global_config['module_theme']);
@@ -497,55 +609,76 @@ $xtpl->assign('OP', $op);
 
 // Danh sach thanh vien
 if (sizeof($array_op) == 2 and $array_op[0] == 'groups' and $array_op[1]) {
-    $group_id = $array_op[1];
-    if (! isset($groupsList[$group_id]) or ! ($group_id < 4 or $group_id > 9)) {
-        Header('Location: ' . nv_url_rewrite(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op, true));
-        die();
+    $group_id = (int) $array_op[1];
+    if (!isset($groupsList[$group_id]) or !($group_id < 4 or $group_id > 9)) {
+        nv_redirect_location($page_url);
     }
 
-	// Kiem tra lai quyen truong nhom
-	$count = $db->query( 'SELECT COUNT(*) FROM ' . NV_MOD_TABLE . '_groups_users WHERE group_id=' . $group_id . ' AND is_leader=1 AND userid=' . $user_info['userid'] )->fetchColumn();
-	if ($count > 0) {
-	    $filtersql = ' userid NOT IN (SELECT userid FROM ' . NV_MOD_TABLE . '_groups_users WHERE group_id=' . $group_id . ')';
-	    if ($groupsList[$group_id]['idsite'] != $global_config['idsite'] and $groupsList[$group_id]['idsite'] == 0) {
-	        $filtersql .= ' AND idsite=' . $global_config['idsite'];
-	    }
-	    $xtpl->assign('FILTERSQL', nv_base64_encode($crypt->aes_encrypt($filtersql, NV_CHECK_SESSION)));
-	    $xtpl->assign('GID', $group_id);
-		$xtpl->assign('MIN_SEARCH', sprintf($lang_module['min_search'], NV_MIN_SEARCH_LENGTH));
+    $page_url .= '/' . $group_id;
 
-	    if ($group_id > 9) {
-	    	if($groupsList[$group_id]['config']['access_groups_add'] != 0){
-	    		$xtpl->parse('userlist.tools.addUserGroup');
-	    	}
-			if($groupsList[$group_id]['config']['access_addus'] != 0){
-	    		$xtpl->parse('userlist.tools.add_user');
-	    	}
-			if($groupsList[$group_id]['config']['access_waiting'] != 0){
-	    		$xtpl->parse('userlist.tools.user_waiting');
-	    	}
-			if($groupsList[$group_id]['config']['access_addus'] != 0 or $groupsList[$group_id]['config']['access_groups_add'] != 0 or $groupsList[$group_id]['config']['access_waiting'] != 0){
-	    		$xtpl->parse('userlist.tools');
-	    	}
-	    }
+    // Kiem tra lai quyen truong nhom
+    $count = $db->query('SELECT COUNT(*) FROM ' . NV_MOD_TABLE . '_groups_users WHERE group_id=' . $group_id . ' AND is_leader=1 AND userid=' . $user_info['userid'])->fetchColumn();
+    if (!$count) {
+        nv_redirect_location(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op);
+    }
 
-	    $xtpl->parse('userlist');
-	    $contents = $xtpl->text('userlist');
-	} else {
-		$contents = nv_theme_alert($lang_module['no_premission'], $lang_module['no_premission_leader'], 'danger');
-	}
+    $filtersql = ' userid NOT IN (SELECT userid FROM ' . NV_MOD_TABLE . '_groups_users WHERE group_id=' . $group_id . ')';
+    if ($groupsList[$group_id]['idsite'] != $global_config['idsite'] and $groupsList[$group_id]['idsite'] == 0) {
+        $filtersql .= ' AND idsite=' . $global_config['idsite'];
+    }
 
-	// Them vao tieu de
-	$array_mod_title[] = array(
-	    'catid' => 0,
-	    'title' => $lang_module['group_manage'],
-	    'link' => NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=' . $module_name . '&amp;' . NV_OP_VARIABLE . '=' . $op
-	);
-	$array_mod_title[] = array(
-	    'catid' => 0,
-	    'title' => $groupsList[$group_id]['title'],
-	    'link' => NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=' . $module_name . '&amp;' . NV_OP_VARIABLE . '=' . $op . '/' . $group_id
-	);
+    $groupsList[$group_id]['exp'] = !empty($groupsList[$group_id]['exp_time']) ? nv_date('d/m/Y', $groupsList[$group_id]['exp_time']) : $lang_module['group_exp_unlimited'];
+    $groupsList[$group_id]['group_avatar'] = !empty($groupsList[$group_id]['group_avatar']) ? NV_BASE_SITEURL . NV_UPLOADS_DIR . '/' . $module_upload . '/' . $groupsList[$group_id]['group_avatar'] : NV_BASE_SITEURL . NV_ASSETS_DIR . '/images/user-group.jpg';
+    $groupsList[$group_id]['group_type_mess'] = $lang_module['group_type_' . $groupsList[$group_id]['group_type']];
+    $groupsList[$group_id]['group_type_note'] = !empty($lang_module['group_type_' . $groupsList[$group_id]['group_type'] . '_note']) ? $lang_module['group_type_' . $groupsList[$group_id]['group_type'] . '_note'] : '';
+
+    $xtpl->assign('FILTERSQL', $crypt->encrypt($filtersql, NV_CHECK_SESSION));
+    $xtpl->assign('GID', $group_id);
+    $xtpl->assign('DATA', $groupsList[$group_id]);
+    $xtpl->assign('MIN_SEARCH', sprintf($lang_module['min_search'], NV_MIN_SEARCH_LENGTH));
+    $xtpl->assign('EDIT_GROUP_URL', NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=' . $module_name . '&amp;' . NV_OP_VARIABLE . '=' . $op . '/' . $group_id . '/edit');
+
+    if ($group_id > 9) {
+        if ($groupsList[$group_id]['config']['access_groups_add'] != 0) {
+            $xtpl->parse('userlist.tools.addUserGroup');
+        }
+        if ($groupsList[$group_id]['config']['access_addus'] != 0) {
+            $xtpl->parse('userlist.tools.add_user');
+        }
+        if ($groupsList[$group_id]['config']['access_waiting'] != 0) {
+            $xtpl->parse('userlist.tools.user_waiting');
+        }
+        $xtpl->parse('userlist.tools');
+    }
+
+    if (!empty($groupsList[$group_id]['description'])) {
+        $xtpl->parse('userlist.group_desc');
+    }
+
+    if (!empty($groupsList[$group_id]['group_type_note'])) {
+        $xtpl->parse('userlist.group_type_note');
+    }
+
+    if (!empty($groupsList[$group_id]['content'])) {
+        $xtpl->parse('userlist.group_content');
+    }
+
+    $xtpl->parse('userlist');
+    $contents = $xtpl->text('userlist');
+
+    // Them vao tieu de
+    $array_mod_title[] = [
+        'catid' => 0,
+        'title' => $lang_module['group_manage'],
+        'link' => NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=' . $module_name . '&amp;' . NV_OP_VARIABLE . '=' . $op
+    ];
+    $array_mod_title[] = [
+        'catid' => 0,
+        'title' => $groupsList[$group_id]['title'],
+        'link' => NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=' . $module_name . '&amp;' . NV_OP_VARIABLE . '=' . $op . '/' . $group_id
+    ];
+
+    $canonicalUrl = getCanonicalUrl($page_url);
 
     include NV_ROOTDIR . '/includes/header.php';
     echo nv_site_theme($contents);
@@ -561,16 +694,16 @@ if ($nv_Request->isset_request('listUsers', 'get')) {
     $base_url = NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=groups&listUsers=' . $group_id;
 
     if (!isset($groupsList[$group_id])) {
-        die($lang_module['error_group_not_found']);
+        exit($lang_module['error_group_not_found']);
     }
     $xtpl->assign('GID', $group_id);
     $title = ($group_id < 10) ? $lang_global['level' . $group_id] : $groupsList[$group_id]['title'];
 
-    $array_userid = array();
-    $array_number = array();
-    $group_users = array();
+    $array_userid = [];
+    $array_number = [];
+    $group_users = [];
 
-    //Danh sách xin gia nhập nhóm
+    // Danh sách xin gia nhập nhóm
     if (empty($type) or $type == 'pending') {
         $db->sqlreset()
             ->select('COUNT(*)')
@@ -591,7 +724,7 @@ if ($nv_Request->isset_request('listUsers', 'get')) {
         }
     }
 
-    //Danh sách quản trị nhóm
+    // Danh sách quản trị nhóm
     if (empty($type) or $type == 'leaders') {
         $db->sqlreset()
             ->select('COUNT(*)')
@@ -612,7 +745,7 @@ if ($nv_Request->isset_request('listUsers', 'get')) {
         }
     }
 
-    //Danh sách thành viên của nhóm
+    // Danh sách thành viên của nhóm
     if (empty($type) or $type == 'members') {
         $db->sqlreset()
             ->select('COUNT(*)')
@@ -636,48 +769,51 @@ if ($nv_Request->isset_request('listUsers', 'get')) {
     if (!empty($group_users)) {
         $sql = 'SELECT userid, username, first_name, last_name, email, idsite FROM ' . NV_MOD_TABLE . ' WHERE userid IN (' . implode(',', $array_userid) . ')';
         $result = $db->query($sql);
-        $array_userid = array();
+        $array_userid = [];
         while ($row = $result->fetch()) {
             $array_userid[$row['userid']] = $row;
         }
         $idsite = ($global_config['idsite'] == $groupsList[$group_id]['idsite']) ? 0 : $global_config['idsite'];
         foreach ($group_users as $_type => $arr_userids) {
             $xtpl->assign('PTITLE', sprintf($lang_module[$_type . '_in_group_caption'], $title, number_format($array_number[$_type], 0, ',', '.')));
-            $stt=1;
+            $stt = 1;
             foreach ($arr_userids as $_userid) {
-
                 $row = $array_userid[$_userid];
                 $row['full_name'] = nv_show_name_user($row['first_name'], $row['last_name'], $row['username']);
-				$row['stt'] = $stt;
+                $row['stt'] = $stt;
                 $xtpl->assign('LOOP', $row);
 
                 if ($group_id > 3 and ($idsite == 0 or $idsite == $row['idsite']) and $_type != 'leaders') {
-                	if ($user_info['userid'] != $_userid) {
-                		if ($groupsList[$group_id]['config']['access_groups_del']) {
-	                		$xtpl->parse('listUsers.' . $_type . '.loop.tools.deletemember');
-						}
+                    if ($user_info['userid'] != $_userid) {
+                        if ($groupsList[$group_id]['config']['access_groups_del']) {
+                            $xtpl->parse('listUsers.' . $_type . '.loop.tools.deletemember');
+                        }
 
-						//kiểm tra thành viên có phải là admin k.
-						$result_admin = $db->query('SELECT admin_id FROM ' . NV_AUTHORS_GLOBALTABLE . ' WHERE admin_id = ' . $_userid );
+                        // kiểm tra thành viên có phải là admin k.
+                        $result_admin = $db->query('SELECT admin_id FROM ' . NV_AUTHORS_GLOBALTABLE . ' WHERE admin_id = ' . $_userid);
 
-						if (! $row_admin = $result_admin->fetch()) {
-							if ($groupsList[$group_id]['config']['access_editus']) {
-								$xtpl->assign('LINK_EDIT', nv_url_rewrite(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=editinfo/' . $group_id . '/' . $row['userid'], true));
-		                		$xtpl->parse('listUsers.' . $_type . '.loop.tools.edituser');
-							}
+                        if (!$row_admin = $result_admin->fetch()) {
+                            // Không hiển thị nút sửa nếu thành viên còn thuộc nhóm quản trị hoặc nhóm tùy chỉnh khác
+                            $count_other = $db->query('SELECT COUNT(*) FROM ' . NV_MOD_TABLE . '_groups_users
+                            WHERE userid = ' . $_userid . ' AND (group_id IN (1,2,3) OR (group_id >= 10 AND group_id != ' . $group_id . '))')->fetchColumn();
 
-							$count = $db->query('SELECT * FROM ' . NV_MOD_TABLE . '_groups_users WHERE userid=' . $_userid )->rowCount();
+                            if ($groupsList[$group_id]['config']['access_editus'] and !$count_other) {
+                                $xtpl->assign('LINK_EDIT', nv_url_rewrite(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=editinfo/' . $group_id . '/' . $row['userid'], true));
+                                $xtpl->parse('listUsers.' . $_type . '.loop.tools.edituser');
+                            }
 
-							if ($groupsList[$group_id]['config']['access_delus'] and $count == 1) {
-		                		$xtpl->parse('listUsers.' . $_type . '.loop.tools.deluser');
-							}
-						}
+                            $count = $db->query('SELECT * FROM ' . NV_MOD_TABLE . '_groups_users WHERE userid=' . $_userid)->rowCount();
 
-                		$xtpl->parse('listUsers.' . $_type . '.loop.tools');
-					}
+                            if ($groupsList[$group_id]['config']['access_delus'] and $count == 1) {
+                                $xtpl->parse('listUsers.' . $_type . '.loop.tools.deluser');
+                            }
+                        }
+
+                        $xtpl->parse('listUsers.' . $_type . '.loop.tools');
+                    }
                 }
                 $xtpl->parse('listUsers.' . $_type . '.loop');
-				$stt++;
+                ++$stt;
             }
 
             $generate_page = nv_generate_page($base_url . '&type=' . $_type, $array_number[$_type], $per_page, $page, 'true', 'false', 'nv_urldecode_ajax', 'id_' . $_type);
@@ -713,13 +849,13 @@ if ($nv_Request->isset_request('list', 'get')) {
     foreach ($groupsList as $group_id => $values) {
         $xtpl->assign('GROUP_ID', $group_id);
 
-        $loop = array(
+        $loop = [
             'title' => $values['title'],
             'add_time' => nv_date('d/m/Y H:i', $values['add_time']),
-            'exp_time' => ! empty($values['exp_time']) ? nv_date('d/m/Y H:i', $values['exp_time']) : $lang_global['unlimited'],
+            'exp_time' => !empty($values['exp_time']) ? nv_date('d/m/Y H:i', $values['exp_time']) : $lang_global['unlimited'],
             'number' => number_format($values['numbers']),
-            'link_userlist' => nv_url_rewrite(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=' . $module_name . '&amp;' . NV_OP_VARIABLE . '=' . $op .'/' . $group_id, true)
-        );
+            'link_userlist' => nv_url_rewrite(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=' . $module_name . '&amp;' . NV_OP_VARIABLE . '=' . $op . '/' . $group_id, true)
+        ];
 
         $xtpl->assign('LOOP', $loop);
         $xtpl->parse('list.loop');
@@ -737,29 +873,34 @@ foreach ($_lis as $_li) {
         if ($_li['func_name'] == $op or $_li['func_name'] == 'avatar') {
             continue;
         }
-        if ($_li['func_name'] == 'register' and ! $global_config['allowuserreg']) {
+        if ($_li['func_name'] == 'register' and !$global_config['allowuserreg']) {
             continue;
         }
 
         $href = NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $_alias[$_li['func_name']];
-        if (! empty($nv_redirect)) {
+        if (!empty($nv_redirect)) {
             $href .= '&nv_redirect=' . $nv_redirect;
         }
-        $li = array( 'href' => $href, 'title' => $_li['func_name'] == 'main' ? $module_info['custom_title'] : $_li['func_custom_name'] );
+        $li = [
+            'href' => $href,
+            'title' => $_li['func_name'] == 'main' ? $module_info['custom_title'] : $_li['func_custom_name']
+        ];
         $xtpl->assign('NAVBAR', $li);
         $xtpl->parse('main.navbar');
     }
 }
 
 // Them vao tieu de
-$array_mod_title[] = array(
+$array_mod_title[] = [
     'catid' => 0,
     'title' => $lang_module['group_manage'],
     'link' => NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&amp;' . NV_NAME_VARIABLE . '=' . $module_name . '&amp;' . NV_OP_VARIABLE . '=' . $op
-);
+];
 
 $xtpl->parse('main');
 $contents = $xtpl->text('main');
+
+$canonicalUrl = getCanonicalUrl($page_url);
 
 include NV_ROOTDIR . '/includes/header.php';
 echo nv_site_theme($contents);

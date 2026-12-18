@@ -1,27 +1,28 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 3/19/2010 12:19
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_FILE_ADMIN')) {
-    die('Stop!!!');
+if (!defined('NV_IS_FILE_ADMIN')) {
+    exit('Stop!!!');
 }
 
 $bid = $nv_Request->get_int('bid', 'get', 0);
 
 if (empty($bid)) {
-    die('Stop!!!');
+    exit('Stop!!!');
 }
 
-$row = $db->query('SELECT * FROM ' . NV_BANNERS_GLOBALTABLE. '_rows WHERE id=' . $bid)->fetch();
+$row = $db->query('SELECT * FROM ' . NV_BANNERS_GLOBALTABLE . '_rows WHERE id=' . $bid)->fetch();
 
 if (empty($row)) {
-    die('Stop!!!');
+    exit('Stop!!!');
 }
 
 $current_day = date('d');
@@ -56,7 +57,7 @@ $caption = sprintf($lang_module['show_list_stat1'], nv_monthname($data_month), $
 
 $data_ext = $data_val = '';
 
-if (in_array($nv_Request->get_string('ext', 'get', 'no'), array( 'day', 'country', 'browse', 'os' ))) {
+if (in_array($nv_Request->get_string('ext', 'get', 'no'), ['day', 'country', 'browse', 'os'], true)) {
     switch ($nv_Request->get_string('ext', 'get')) {
         case 'day':
             if ($nv_Request->isset_request('val', 'get') and preg_match('/^[0-9]+$/', $nv_Request->get_string('val', 'get')) and $nv_Request->get_int('val', 'get', 0) <= $day_max and $nv_Request->get_int('val', 'get', 0) >= $day_min) {
@@ -69,32 +70,29 @@ if (in_array($nv_Request->get_string('ext', 'get', 'no'), array( 'day', 'country
                 $caption = sprintf($lang_module['show_list_stat2'], str_pad($data_val, 2, '0', STR_PAD_LEFT), nv_monthname($data_month), $current_year);
             }
             break;
-
         case 'country':
             if ($nv_Request->isset_request('val', 'get') and ($nv_Request->get_string('val', 'get') == 'Unknown' or preg_match('/^[A-Z]{2}$/', $nv_Request->get_string('val', 'get')))) {
                 $data_ext = 'country';
                 $data_val = $nv_Request->get_string('val', 'get');
-                $where .= ' AND click_country= ?';
+                $where .= ' AND click_country= ' . $db->quote($data_val);
                 $base_url .= '&amp;ext=' . $data_ext . '&amp;val=' . $data_val;
                 $caption = sprintf($lang_module['show_list_stat3'], (isset($countries[$data_val]) ? $countries[$data_val][1] : $data_val), nv_monthname($data_month), $current_year);
             }
             break;
-
         case 'browse':
             if ($nv_Request->isset_request('val', 'get') and preg_match('/^[a-zA-Z0-9]+$/', $nv_Request->get_string('val', 'get'))) {
                 $data_ext = 'browse';
                 $data_val = $nv_Request->get_string('val', 'get');
-                $where .= ' AND click_browse_name= ?';
+                $where .= ' AND click_browse_name= ' . $db->quote($data_val);
                 $base_url .= '&amp;ext=' . $data_ext . '&amp;val=' . $data_val;
                 $caption = sprintf($lang_module['show_list_stat4'], '{pattern}', nv_monthname($data_month), $current_year);
             }
             break;
-
         case 'os':
             if ($nv_Request->isset_request('val', 'get') and preg_match('/^[a-zA-Z0-9-\\s]+$/', $nv_Request->get_string('val', 'get'))) {
                 $data_ext = 'os';
                 $data_val = $nv_Request->get_string('val', 'get');
-                $where .= ' AND click_os_name= ?';
+                $where .= ' AND click_os_name= ' . $db->quote($data_val);
                 $base_url .= '&amp;ext=' . $data_ext . '&amp;val=' . $data_val;
                 $caption = sprintf($lang_module['show_list_stat5'], '{pattern}', nv_monthname($data_month), $current_year);
             }
@@ -103,29 +101,26 @@ if (in_array($nv_Request->get_string('ext', 'get', 'no'), array( 'day', 'country
 }
 
 $db->sqlreset()
-    ->select('COUNT(*)')->from(NV_BANNERS_GLOBALTABLE. '_click')
+    ->select('COUNT(*)')->from(NV_BANNERS_GLOBALTABLE . '_click')
     ->where($where);
 
-$stmt = $db->prepare($db->sql()) ;
-$stmt->bindParam(1, $data_val, PDO::PARAM_STR, strlen($data_val));
-$stmt->execute();
-
-$num_items = $stmt->fetchColumn();
+$num_items = $db->query($db->sql())
+    ->fetchColumn();
 if (empty($num_items)) {
-    die('Wrong URL');
+    exit('Wrong URL');
 }
 
 $page = $nv_Request->get_int('page', 'get', 1);
 $per_page = 50;
 
-$db->where('*')
+$db->select('*')
     ->order('click_time DESC')
     ->limit($per_page)
     ->offset(($page - 1) * $per_page);
 
 $result = $db->query($db->sql());
 
-$contents = array();
+$contents = [];
 $replacement = '';
 
 $a = 0;
@@ -135,7 +130,7 @@ while ($row = $result->fetch()) {
     $contents['rows'][$a][] = isset($countries[$row['click_country']]) ? $countries[$row['click_country']][1] : $row['click_country'];
     $contents['rows'][$a][] = $row['click_browse_name'];
     $contents['rows'][$a][] = $row['click_os_name'];
-    $contents['rows'][$a][] = ! empty($row['click_ref']) ? "<a href=\"" . $row['click_ref'] . "\">" . $lang_module['select'] . "</a>" : "";
+    $contents['rows'][$a][] = !empty($row['click_ref']) ? '<a href="' . nv_htmlspecialchars($row['click_ref']) . '">' . $lang_module['select'] . '</a>' : '';
 
     if ($data_ext == 'browse' and empty($replacement)) {
         $replacement = $row['click_browse_name'];
@@ -146,12 +141,12 @@ while ($row = $result->fetch()) {
     ++$a;
 }
 
-if (! empty($replacement)) {
+if (!empty($replacement)) {
     $caption = preg_replace('/\{pattern\}/', $replacement, $caption);
 }
 
 $contents['caption'] = $caption;
-$contents['thead'] = array( $lang_module['click_date'], $lang_module['click_ip'], $lang_module['click_country'], $lang_module['click_browse'], $lang_module['click_os'], $lang_module['click_ref'] );
+$contents['thead'] = [$lang_module['click_date'], $lang_module['click_ip'], $lang_module['click_country'], $lang_module['click_browse'], $lang_module['click_os'], $lang_module['click_ref']];
 $contents['generate_page'] = nv_generate_page($base_url, $num_items, $per_page, $page, true, true, 'nv_urldecode_ajax', 'statistic');
 
 $contents = nv_show_list_stat_theme($contents);

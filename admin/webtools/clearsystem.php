@@ -1,15 +1,16 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 9/9/2010, 6:51
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_FILE_WEBTOOLS')) {
-    die('Stop!!!');
+if (!defined('NV_IS_FILE_WEBTOOLS')) {
+    exit('Stop!!!');
 }
 
 $page_title = $lang_module['clearsystem'];
@@ -17,18 +18,16 @@ $page_title = $lang_module['clearsystem'];
 /**
  * nv_clear_files()
  *
- * @param mixed $dir
- * @param mixed $base
- * @return
+ * @param string $dir
+ * @param string $base
+ * @return array
  */
 function nv_clear_files($dir, $base)
 {
-    global $client_info;
-
-    $dels = array();
+    $dels = [];
     if ($dh = opendir($dir)) {
         while (($file = readdir($dh)) !== false) {
-            if (! preg_match("/^[\.]{1,2}([a-zA-Z0-9]*)$/", $file) and $file != "index.html" and is_file($dir . '/' . $file)) {
+            if (!preg_match("/^[\.]{1,2}([a-zA-Z0-9]*)$/", $file) and $file != 'index.html' and is_file($dir . '/' . $file)) {
                 if (unlink($dir . '/' . $file)) {
                     $dels[] = $base . '/' . $file;
                 }
@@ -36,11 +35,13 @@ function nv_clear_files($dir, $base)
         }
         closedir($dh);
     }
-    if (! file_exists($dir . '/index.html')) {
+    if (!file_exists($dir . '/index.html')) {
         file_put_contents($dir . '/index.html', '');
     }
+
     return $dels;
 }
+$checkss = md5(NV_CHECK_SESSION . '_' . $module_name . '_' . $op . '_' . $admin_info['userid']);
 
 $xtpl = new XTemplate('clearsystem.tpl', NV_ROOTDIR . '/themes/' . $global_config['module_theme'] . '/modules/' . $module_file);
 $xtpl->assign('NV_BASE_ADMINURL', NV_BASE_ADMINURL);
@@ -49,44 +50,24 @@ $xtpl->assign('MODULE_NAME', $module_name);
 $xtpl->assign('NV_OP_VARIABLE', NV_OP_VARIABLE);
 $xtpl->assign('OP', $op);
 $xtpl->assign('LANG', $lang_module);
+$xtpl->assign('CHECKSS', $checkss);
 
 if (defined('NV_IS_GODADMIN')) {
     $xtpl->parse('main.godadmin');
 }
 
-if ($nv_Request->isset_request('submit', 'post') and $nv_Request->isset_request('deltype', 'post')) {
-    $deltype = $nv_Request->get_typed_array('deltype', 'post', 'string', array());
+if ($checkss == $nv_Request->get_string('checkss', 'post') and $nv_Request->isset_request('deltype', 'post')) {
+    $deltype = $nv_Request->get_typed_array('deltype', 'post', 'string', []);
 
-    nv_insert_logs(NV_LANG_DATA, $module_name, $lang_module['clearsystem'], implode(", ", $deltype), $admin_info['userid']);
+    nv_insert_logs(NV_LANG_DATA, $module_name, $lang_module['clearsystem'], implode(', ', $deltype), $admin_info['userid']);
     clearstatcache();
-    if (in_array('clearcache', $deltype)) {
-        if ($dh = opendir(NV_ROOTDIR . '/' . NV_CACHEDIR)) {
-            while (($modname = readdir($dh)) !== false) {
-                if (preg_match($global_config['check_module'], $modname)) {
-                    $cacheDir = NV_ROOTDIR . '/' . NV_CACHEDIR . '/' . $modname;
-                    $files = nv_clear_files($cacheDir, NV_CACHEDIR . '/' . $modname);
-                    foreach ($files as $file) {
-                        $xtpl->assign('DELFILE', $file);
-                        $xtpl->parse('main.delfile.loop');
-                    }
-                }
-            }
-            closedir($dh);
-        }
-        $nv_Cache->delAll();
-        if (defined('NV_IS_GODADMIN')) {
-            $timestamp = intval($global_config['timestamp']) + 1;
-            $db->query("UPDATE " . NV_CONFIG_GLOBALTABLE . " SET config_value = '" . $timestamp . "' WHERE lang = 'sys' AND module = 'global' AND config_name = 'timestamp'");
-            nv_save_file_config_global();
-        }
-    }
 
     if (defined('NV_IS_GODADMIN')) {
-        if (in_array('clearfiletemp', $deltype)) {
-            $dir = NV_ROOTDIR . "/" . NV_TEMP_DIR;
+        if (in_array('clearfiletemp', $deltype, true)) {
+            $dir = NV_ROOTDIR . '/' . NV_TEMP_DIR;
             if ($dh = opendir($dir)) {
                 while (($file = readdir($dh)) !== false) {
-                    if (preg_match("/^(" . nv_preg_quote(NV_TEMPNAM_PREFIX) . ")[a-zA-Z0-9\-\_\.]+$/", $file)) {
+                    if (preg_match('/^(' . nv_preg_quote(NV_TEMPNAM_PREFIX) . ")[a-zA-Z0-9\-\_\.]+$/", $file)) {
                         if (is_file($dir . '/' . $file)) {
                             if (@unlink($dir . '/' . $file)) {
                                 $xtpl->assign('DELFILE', NV_TEMP_DIR . '/' . $file);
@@ -105,7 +86,7 @@ if ($nv_Request->isset_request('submit', 'post') and $nv_Request->isset_request(
             }
         }
 
-        if (in_array('clearerrorlogs', $deltype)) {
+        if (in_array('clearerrorlogs', $deltype, true)) {
             $dir = NV_ROOTDIR . '/' . NV_LOGS_DIR . '/error_logs';
             $files = nv_clear_files($dir, NV_LOGS_DIR . '/error_logs');
             foreach ($files as $file) {
@@ -135,7 +116,7 @@ if ($nv_Request->isset_request('submit', 'post') and $nv_Request->isset_request(
             }
         }
 
-        if (in_array('clearip_logs', $deltype)) {
+        if (in_array('clearip_logs', $deltype, true)) {
             $dir = NV_ROOTDIR . '/' . NV_LOGS_DIR . '/ip_logs';
             $files = nv_clear_files($dir, NV_LOGS_DIR . '/ip_logs');
             foreach ($files as $file) {
@@ -144,6 +125,28 @@ if ($nv_Request->isset_request('submit', 'post') and $nv_Request->isset_request(
             }
         }
     }
+
+    if (in_array('clearcache', $deltype, true)) {
+        if ($dh = opendir(NV_ROOTDIR . '/' . NV_CACHEDIR)) {
+            while (($modname = readdir($dh)) !== false) {
+                if (preg_match($global_config['check_module'], $modname)) {
+                    $cacheDir = NV_ROOTDIR . '/' . NV_CACHEDIR . '/' . $modname;
+                    $files = nv_clear_files($cacheDir, NV_CACHEDIR . '/' . $modname);
+                    foreach ($files as $file) {
+                        $xtpl->assign('DELFILE', $file);
+                        $xtpl->parse('main.delfile.loop');
+                    }
+                }
+            }
+            closedir($dh);
+        }
+        $nv_Cache->delAll();
+        if (defined('NV_IS_GODADMIN')) {
+            $db->query('UPDATE ' . NV_CONFIG_GLOBALTABLE . " SET config_value = '" . NV_CURRENTTIME . "' WHERE lang = 'sys' AND module = 'global' AND config_name = 'timestamp'");
+            nv_save_file_config_global();
+        }
+    }
+
     $xtpl->parse('main.delfile');
 }
 

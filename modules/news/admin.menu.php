@@ -1,28 +1,30 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 07/30/2013 10:27
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_ADMIN')) {
-    die('Stop!!!');
+if (!defined('NV_ADMIN')) {
+    exit('Stop!!!');
 }
 
-if (! function_exists('nv_news_array_cat_admin')) {
+if (!function_exists('nv_news_array_cat_admin')) {
     /**
      * nv_news_array_cat_admin()
      *
-     * @return
+     * @param string $module_data
+     * @return array
      */
     function nv_news_array_cat_admin($module_data)
     {
         global $db_slave;
 
-        $array_cat_admin = array();
+        $array_cat_admin = [];
         $sql = 'SELECT * FROM ' . NV_PREFIXLANG . '_' . $module_data . '_admins ORDER BY userid ASC';
         $result = $db_slave->query($sql);
 
@@ -37,10 +39,10 @@ if (! function_exists('nv_news_array_cat_admin')) {
 $is_refresh = false;
 $array_cat_admin = nv_news_array_cat_admin($module_data);
 
-if (! empty($module_info['admins'])) {
+if (!empty($module_info['admins'])) {
     $module_admin = explode(',', $module_info['admins']);
     foreach ($module_admin as $userid_i) {
-        if (! isset($array_cat_admin[$userid_i])) {
+        if (!isset($array_cat_admin[$userid_i])) {
             $db->query('INSERT INTO ' . NV_PREFIXLANG . '_' . $module_data . '_admins (userid, catid, admin, add_content, pub_content, edit_content, del_content) VALUES (' . $userid_i . ', 0, 1, 1, 1, 1, 1)');
             $is_refresh = true;
         }
@@ -59,15 +61,31 @@ if (defined('NV_IS_SPADMIN')) {
 } else {
     if (isset($array_cat_admin[$admin_id][0])) {
         $NV_IS_ADMIN_MODULE = true;
-        if (intval($array_cat_admin[$admin_id][0]['admin']) == 2) {
+        if ((int) ($array_cat_admin[$admin_id][0]['admin']) == 2) {
             $NV_IS_ADMIN_FULL_MODULE = true;
         }
     }
 }
 
-$allow_func = array( 'main', 'view', 'stop', 'publtime', 'waiting', 'declined', 're-published', 'content', 'rpc', 'del_content', 'alias', 'topicajax', 'sourceajax', 'tagsajax' );
+$allow_func = [
+    'main',
+    'view',
+    'stop',
+    'publtime',
+    'waiting',
+    'declined',
+    're-published',
+    'content',
+    'rpc',
+    'del_content',
+    'alias',
+    'alias_tag',
+    'topicajax',
+    'sourceajax',
+    'tagsajax'
+];
 
-if (! isset($site_mods['cms'])) {
+if (!isset($site_mods['cms'])) {
     $submenu['content'] = $lang_module['content_add'];
 }
 
@@ -77,8 +95,14 @@ if ($NV_IS_ADMIN_MODULE) {
     $submenu['groups'] = $lang_module['block'];
     $submenu['topics'] = $lang_module['topics'];
     $submenu['sources'] = $lang_module['sources'];
+    $submenu['authors'] = $lang_module['author_manage'];
     $submenu['admins'] = $lang_module['admin'];
-    $submenu['setting'] = $lang_module['setting'];
+    $submenu['setting'] = [
+        'title' => $lang_module['setting'],
+        'submenu' => [
+            'voices' => $lang_module['voice_manager']
+        ]
+    ];
 
     $allow_func[] = 'cat';
     $allow_func[] = 'change_cat';
@@ -107,7 +131,10 @@ if ($NV_IS_ADMIN_MODULE) {
     $allow_func[] = 'change_block';
     $allow_func[] = 'list_block';
 
+    $allow_func[] = 'authors';
+
     $allow_func[] = 'tags';
     $allow_func[] = 'setting';
+    $allow_func[] = 'voices';
     $allow_func[] = 'move';
 }

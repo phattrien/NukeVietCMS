@@ -1,22 +1,25 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate Thu, 17 Apr 2014 04:03:46 GMT
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_FILE_THEMES')) {
-    die('Stop!!!');
+if (!defined('NV_IS_FILE_THEMES')) {
+    exit('Stop!!!');
 }
 
-$config_theme = array();
-$propety = array();
+$config_theme = [];
+$propety = [];
 
-if ($nv_Request->isset_request('submit', 'post')) {
-    $css = "";
+$selectedtab = $nv_Request->get_int('selectedtab', 'get,post', 0);
+
+if ($nv_Request->isset_request('save', 'post')) {
+    $css = '';
 
     // Css property for body
     $property['color'] = $nv_Request->get_title('body_color', 'post', '');
@@ -43,9 +46,9 @@ if ($nv_Request->isset_request('submit', 'post')) {
     $property['customcss'] = $nv_Request->get_textarea('body_customcss', 'post', '');
     $config_theme['body'] = array_filter($property);
     if (!empty($config_theme['body'])) {
-        $css .= nv_css_setproperties("[body]", $config_theme['body']);
+        $css .= nv_css_setproperties('[body]', $config_theme['body']);
     }
-    $property = array();
+    $property = [];
 
     // Css property for link
     $property['color'] = $nv_Request->get_title('link_a_color', 'post', '');
@@ -55,9 +58,9 @@ if ($nv_Request->isset_request('submit', 'post')) {
     $property['font_style'] = $property['font_style'] ? 'italic' : '';
     $config_theme['a_link'] = array_filter($property);
     if (!empty($config_theme['a_link'])) {
-        $css .= nv_css_setproperties("[a_link]", $config_theme['a_link']);
+        $css .= nv_css_setproperties('[a_link]', $config_theme['a_link']);
     }
-    $property = array();
+    $property = [];
 
     // Css property for link (hover)
     $property['color'] = $nv_Request->get_title('link_a_hover_color', 'post', '');
@@ -67,9 +70,9 @@ if ($nv_Request->isset_request('submit', 'post')) {
     $property['font_style'] = $property['font_style'] ? 'italic' : '';
     $config_theme['a_link_hover'] = array_filter($property);
     if (!empty($config_theme['a_link_hover'])) {
-        $css .= nv_css_setproperties("[a_link_hover]", $config_theme['a_link_hover']);
+        $css .= nv_css_setproperties('[a_link_hover]', $config_theme['a_link_hover']);
     }
-    $property = array();
+    $property = [];
 
     // Css property for content
     $property['margin'] = $nv_Request->get_title('content_margin', 'post', '');
@@ -87,9 +90,9 @@ if ($nv_Request->isset_request('submit', 'post')) {
     $property['customcss'] = $nv_Request->get_textarea('content_customcss', 'post', '');
     $config_theme['content'] = array_filter($property);
     if (!empty($config_theme['content'])) {
-        $css .= nv_css_setproperties("[content]", $config_theme['content']);
+        $css .= nv_css_setproperties('[content]', $config_theme['content']);
     }
-    $property = array();
+    $property = [];
 
     // Css property for header
     $property['background_color'] = $nv_Request->get_title('header_background_color', 'post', '');
@@ -111,9 +114,9 @@ if ($nv_Request->isset_request('submit', 'post')) {
     $property['customcss'] = $nv_Request->get_textarea('header_customcss', 'post', '');
     $config_theme['header'] = array_filter($property);
     if (!empty($config_theme['header'])) {
-        $css .= nv_css_setproperties("[header]", $config_theme['header']);
+        $css .= nv_css_setproperties('[header]', $config_theme['header']);
     }
-    $property = array();
+    $property = [];
 
     // Css property for footer
     $property['background_color'] = $nv_Request->get_title('footer_background_color', 'post', '');
@@ -135,9 +138,9 @@ if ($nv_Request->isset_request('submit', 'post')) {
     $property['customcss'] = $nv_Request->get_textarea('footer_customcss', 'post', '');
     $config_theme['footer'] = array_filter($property);
     if (!empty($config_theme['footer'])) {
-        $css .= nv_css_setproperties("[footer]", $config_theme['footer']);
+        $css .= nv_css_setproperties('[footer]', $config_theme['footer']);
     }
-    $property = array();
+    $property = [];
 
     // Css property for footer
     $property['background_color'] = $nv_Request->get_title('block_background_color', 'post', '');
@@ -161,9 +164,9 @@ if ($nv_Request->isset_request('submit', 'post')) {
     $property['customcss'] = $nv_Request->get_textarea('block_customcss', 'post', '');
     $config_theme['block'] = array_filter($property);
     if (!empty($config_theme['block'])) {
-        $css .= nv_css_setproperties("[block]", $config_theme['block']);
+        $css .= nv_css_setproperties('[block]', $config_theme['block']);
     }
-    $property = array();
+    $property = [];
 
     $property['background_color'] = $nv_Request->get_title('block_heading_background_color', 'post', '');
     $property['background_image'] = $nv_Request->get_title('block_heading_background_image', 'post', '');
@@ -171,65 +174,69 @@ if ($nv_Request->isset_request('submit', 'post')) {
     $property['background_position'] = $nv_Request->get_title('block_heading_background_position', 'post', '');
     $config_theme['block_heading'] = array_filter($property);
     if (!empty($config_theme['block_heading'])) {
-        $css .= nv_css_setproperties("[block_heading]", $config_theme['block_heading']);
+        $css .= nv_css_setproperties('[block_heading]', $config_theme['block_heading']);
     }
-    $property = array();
+    $property = [];
 
     $property['family'] = $nv_Request->get_title('gfont_family', 'post', '');
     $property['styles'] = $nv_Request->get_title('gfont_styles', 'post', '');
     $property['subset'] = $nv_Request->get_title('gfont_subset', 'post', '');
-    empty($property['family']) && ($property['styles'] = $property['subset'] = "");
+    empty($property['family']) and ($property['styles'] = $property['subset'] = '');
     $config_theme['gfont'] = array_filter($property);
 
     // General css
-    if (($generalcss = nv_unhtmlspecialchars($nv_Request->get_textarea('generalcss', 'post', ''))) != "") {
+    if (($generalcss = nv_unhtmlspecialchars($nv_Request->get_textarea('generalcss', 'post', ''))) != '') {
         $config_theme['generalcss'] = $generalcss;
-        $css .= nv_css_setproperties("[generalcss]", $config_theme['generalcss']);
+        $css .= nv_css_setproperties('[generalcss]', $config_theme['generalcss']);
     }
 
     $config_value = array_filter($config_theme);
-    !empty($css) && $config_value['css_content'] = $css;
+    !empty($css) and $config_value['css_content'] = $css;
+
     $config_value = serialize($config_value);
 
     if (isset($module_config['themes'][$selectthemes])) {
-        $sth = $db->prepare("UPDATE " . NV_CONFIG_GLOBALTABLE . " SET config_value= :config_value WHERE config_name = :config_name AND lang = '" . NV_LANG_DATA . "' AND module='themes'");
+        $sth = $db->prepare('UPDATE ' . NV_CONFIG_GLOBALTABLE . " SET config_value= :config_value WHERE config_name = :config_name AND lang = '" . NV_LANG_DATA . "' AND module='themes'");
     } else {
-        $sth = $db->prepare("INSERT INTO " . NV_CONFIG_GLOBALTABLE . " (lang, module, config_name, config_value) VALUES ('" . NV_LANG_DATA . "', 'themes', :config_name, :config_value)");
+        $sth = $db->prepare('INSERT INTO ' . NV_CONFIG_GLOBALTABLE . " (lang, module, config_name, config_value) VALUES ('" . NV_LANG_DATA . "', 'themes', :config_name, :config_value)");
     }
 
     $sth->bindParam(':config_name', $selectthemes, PDO::PARAM_STR);
     $sth->bindParam(':config_value', $config_value, PDO::PARAM_STR, strlen($config_value));
     $sth->execute();
 
-    if (defined('NV_CONFIG_DIR') and $global_config['idsite'] > 0) {
-        if (isset($global_config['sitetimestamp'])) {
-            $sitetimestamp = intval($global_config['sitetimestamp']) + 1;
-            $db->query("UPDATE " . NV_CONFIG_GLOBALTABLE . " SET config_value = '" . $sitetimestamp . "' WHERE lang = 'sys' AND module = 'site' AND config_name = 'sitetimestamp'");
-        } else {
-            $db->query("INSERT INTO " . NV_CONFIG_GLOBALTABLE . " (lang, module, config_name, config_value) VALUES ('sys', 'site', 'sitetimestamp', '1')");
+    if (isset($global_config['sitetimestamp'])) {
+        $sitetimestamp = (int) ($global_config['sitetimestamp']) + 1;
+        $db->query('UPDATE ' . NV_CONFIG_GLOBALTABLE . " SET config_value = '" . $sitetimestamp . "' WHERE lang = 'sys' AND module = 'site' AND config_name = 'sitetimestamp'");
+    } else {
+        try {
+            $db->query('INSERT INTO ' . NV_CONFIG_GLOBALTABLE . " (lang, module, config_name, config_value) VALUES ('sys', 'site', 'sitetimestamp', '1')");
+        } catch (PDOException $e) {
+            trigger_error($e->getMessage());
         }
     }
 
     $nv_Cache->delMod('settings');
+    $gfonts = new NukeViet\Client\Gfonts();
+    $gfonts->destroyAll();
 
-    if (file_exists(NV_ROOTDIR . "/" . NV_ASSETS_DIR . "/css/" . $selectthemes . "." . NV_LANG_DATA . "." . $global_config['idsite'] . ".css")) {
-        nv_deletefile(NV_ROOTDIR . "/" . NV_ASSETS_DIR . "/css/" . $selectthemes . "." . NV_LANG_DATA . "." . $global_config['idsite'] . ".css");
+    if (file_exists(NV_ROOTDIR . '/' . NV_ASSETS_DIR . '/css/' . $selectthemes . '.' . NV_LANG_DATA . '.' . $global_config['idsite'] . '.css')) {
+        nv_deletefile(NV_ROOTDIR . '/' . NV_ASSETS_DIR . '/css/' . $selectthemes . '.' . NV_LANG_DATA . '.' . $global_config['idsite'] . '.css');
     }
 
-    Header('Location: ' . NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '&selectthemes=' . $selectthemes . '&rand=' . nv_genpass());
-    die();
+    nv_redirect_location(NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '&selectthemes=' . $selectthemes . '&selectedtab=' . $selectedtab . '&rand=' . nv_genpass());
 } else {
-    $default_config_theme = "";
+    $default_config_theme = '';
     require NV_ROOTDIR . '/themes/' . $selectthemes . '/config_default.php';
     if (isset($module_config['themes'][$selectthemes])) {
-        $config_theme = unserialize($module_config['themes'][$selectthemes]);
+        $config_theme = unserialize($module_config['themes'][$selectthemes], NV_UNSERIALIZE_SAFE);
         $config_theme = array_replace_recursive($default_config_theme, $config_theme);
     } else {
         $config_theme = $default_config_theme;
     }
 }
 
-$xtpl = new XTemplate('config.tpl', NV_ROOTDIR . '/themes/' . $selectthemes . '/system/');
+$xtpl = new XTemplate('config.tpl', NV_ROOTDIR . '/themes/' . $selectthemes . '/system');
 $xtpl->assign('LANG', $lang_module);
 $xtpl->assign('NV_LANG_VARIABLE', NV_LANG_VARIABLE);
 $xtpl->assign('NV_LANG_DATA', NV_LANG_DATA);
@@ -241,9 +248,14 @@ $xtpl->assign('OP', $op);
 $xtpl->assign('NV_ADMIN_THEME', $global_config['admin_theme']);
 $xtpl->assign('SELECTTHEMES', $selectthemes);
 $xtpl->assign('UPLOADS_DIR', NV_UPLOADS_DIR . '/' . $module_upload);
+$xtpl->assign('SELECTEDTAB', $selectedtab);
+
+for ($i = 0; $i <= 6; ++$i) {
+    $xtpl->assign('TAB' . $i . '_ACTIVE', $i == $selectedtab ? ' active' : '');
+}
 
 // List style border
-$boder_style = array(
+$boder_style = [
     'none' => 'None',
     'solid' => 'Solid',
     'dotted' => 'Dotted',
@@ -253,23 +265,27 @@ $boder_style = array(
     'ridge' => 'Ridge',
     'inset' => 'Inset',
     'outset' => 'Outset',
-    'hidden' => 'Hidden' );
+    'hidden' => 'Hidden'
+];
 
 if (isset($module_config['themes'][$selectthemes])) {
     foreach ($boder_style as $key => $value) {
-        $xtpl->assign('BLOCK_BORDER_STYLE', array(
-            'key' => $key,
-            'value' => $value,
-            'selected' => (isset($config_theme['block']['border_style']) && $config_theme['block']['border_style'] == $key) ? ' selected="selected"' : '' ));
+        $xtpl->assign(
+            'BLOCK_BORDER_STYLE',
+            [
+                'key' => $key,
+                'value' => $value,
+                'selected' => (isset($config_theme['block']['border_style']) and $config_theme['block']['border_style'] == $key) ? ' selected="selected"' : '']
+        );
         $xtpl->parse('main.block_border_style');
     }
 
-    $config_theme['body']['font_weight'] = ! empty($config_theme['body']['font_weight']) ? ' checked="checked"' : '';
-    $config_theme['body']['font_style'] = ! empty($config_theme['body']['font_style']) ? ' checked="checked"' : '';
-    $config_theme['a_link']['font_weight'] = ! empty($config_theme['a_link']['font_weight']) ? ' checked="checked"' : '';
-    $config_theme['a_link']['font_style'] = ! empty($config_theme['a_link']['font_style']) ? ' checked="checked"' : '';
-    $config_theme['a_link_hover']['font_weight'] = ! empty($config_theme['a_link_hover']['font_weight']) ? ' checked="checked"' : '';
-    $config_theme['a_link_hover']['font_style'] = ! empty($config_theme['a_link_hover']['font_style']) ? ' checked="checked"' : '';
+    $config_theme['body']['font_weight'] = !empty($config_theme['body']['font_weight']) ? ' checked="checked"' : '';
+    $config_theme['body']['font_style'] = !empty($config_theme['body']['font_style']) ? ' checked="checked"' : '';
+    $config_theme['a_link']['font_weight'] = !empty($config_theme['a_link']['font_weight']) ? ' checked="checked"' : '';
+    $config_theme['a_link']['font_style'] = !empty($config_theme['a_link']['font_style']) ? ' checked="checked"' : '';
+    $config_theme['a_link_hover']['font_weight'] = !empty($config_theme['a_link_hover']['font_weight']) ? ' checked="checked"' : '';
+    $config_theme['a_link_hover']['font_style'] = !empty($config_theme['a_link_hover']['font_style']) ? ' checked="checked"' : '';
 
     $xtpl->assign('CONFIG_THEME_BODY', $config_theme['body']);
     $xtpl->assign('CONFIG_THEME_A_LINK', $config_theme['a_link']);

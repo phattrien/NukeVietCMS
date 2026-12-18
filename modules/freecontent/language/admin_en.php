@@ -1,21 +1,21 @@
 <?php
 
 /**
-* @Project NUKEVIET 4.x
-* @Author VINADES.,JSC (contact@vinades.vn)
-* @Copyright (C) 2016 VINADES.,JSC. All rights reserved
-* @Language English
-* @License CC BY-SA (http://creativecommons.org/licenses/by-sa/4.0/)
-* @Createdate Aug 21, 2015, 01:56:00 AM
-*/
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
+ */
 
-if (! defined('NV_ADMIN') or ! defined('NV_MAINFILE')) {
-    die( 'Stop!!!' );
+if (!defined('NV_ADMIN') or !defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
-$lang_translator['author'] = 'Trương Đắc Ngọc (truongdacngoc1993@gmail.com)';
+$lang_translator['author'] = 'Trương Đắc Ngọc <truongdacngoc1993@gmail.com>';
 $lang_translator['createdate'] = '21/08/2015, 08:56';
-$lang_translator['copyright'] = '';
+$lang_translator['copyright'] = '@Copyright (C) 2009-2021 VINADES.,JSC. All rights reserved';
 $lang_translator['info'] = '';
 $lang_translator['langtype'] = 'lang_module';
 
@@ -52,7 +52,6 @@ $lang_module['content_target_self'] = '_self';
 $lang_module['content_target_parent'] = '_parent';
 $lang_module['content_target_top'] = '_top';
 $lang_module['content_title_error'] = 'Name of the content can not be empty';
-$lang_module['content_link_error'] = 'It appears this is not a valid link';
 $lang_module['content_total_rows'] = 'Total';
 $lang_module['content_delete'] = 'Content delete';
 $lang_module['content_delete_confirm'] = 'Deleted data unrecoverable, you may want to delete?';

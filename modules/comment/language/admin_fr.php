@@ -1,21 +1,21 @@
 <?php
 
 /**
-* @Project NUKEVIET 4.x
-* @Author VINADES.,JSC (contact@vinades.vn)
-* @Copyright (C) 2016 VINADES.,JSC. All rights reserved
-* @Language Français
-* @License CC BY-SA (http://creativecommons.org/licenses/by-sa/4.0/)
-* @Createdate Jul 31, 2015, 09:30:00 AM
-*/
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
+ */
 
-if (! defined('NV_ADMIN') or ! defined('NV_MAINFILE')) {
-    die( 'Stop!!!' );
+if (!defined('NV_ADMIN') or !defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
-$lang_translator['author'] = 'Nguyễn Phú Thành';
+$lang_translator['author'] = 'Nguyễn Phú Thành <phuthanh.nguyen215@gmail.com>';
 $lang_translator['createdate'] = '31/07/2015, 16:30';
-$lang_translator['copyright'] = 'phuthanh.nguyen215@gmail.com';
+$lang_translator['copyright'] = '@Copyright (C) 2009-2021 VINADES.,JSC. All rights reserved';
 $lang_translator['info'] = '';
 $lang_translator['langtype'] = 'lang_module';
 
@@ -70,6 +70,12 @@ $lang_module['auto_postcomm'] = 'Contrôler les commentaires';
 $lang_module['auto_postcomm_0'] = 'Contrôler tous';
 $lang_module['auto_postcomm_1'] = 'Ne peut pas controller';
 $lang_module['auto_postcomm_2'] = 'Contrôler si vous n\'êtes pas membres';
+$lang_module['perpagecomm'] = 'Nombre de commentaires affichés sur une page';
+$lang_module['perpagecomm_note'] = 'Entrez au moins 1 et pas plus de 100';
+$lang_module['timeoutcomm'] = 'Temps (s) minimum entre chaque poste commentaire';
+$lang_module['timeoutcomm_note'] = 'Entrez 0 pour un nombre illimité. Remarque devrait permettre captcha si choisir cette valeur est 0, la valeur est pas applicable pour l\'administrateur';
+$lang_module['allowattachcomm'] = 'Active les pièces jointes';
+$lang_module['alloweditorcomm'] = 'Autorise l\'éditeur';
 $lang_module['adminscomm'] = 'Admin gère les commentaires';
 $lang_module['view_comm'] = 'Ceux qui ont le droit de regarder les commentaires';
 $lang_module['allowed_comm'] = 'Ceux qui ont le droit d\'écrire les commentaires';
@@ -79,10 +85,9 @@ $lang_module['sortcomm'] = 'Mettre en ordre des commentaires';
 $lang_module['sortcomm_0'] = 'Les nouveaux avant';
 $lang_module['sortcomm_1'] = 'Les anciens avant';
 $lang_module['sortcomm_2'] = 'Aimé le plus';
-$lang_module['captcha'] = 'Configuration de captcha';
-$lang_module['captcha_0'] = 'Masqué';
-$lang_module['captcha_1'] = 'Si vous n\'êtes pas membres';
-$lang_module['captcha_2'] = 'On n\'est pas le responsable des commentaires';
-$lang_module['captcha_3'] = 'Présente dans tous les cas';
 $lang_module['siteinfo_queue_comments'] = 'Le nombre de commentaire en liste d\'attente d\'être vérifié';
-$lang_module['notification_comment_queue'] = 'Commentaire messages de modération par %s<br  /><em>%s</em>';
+$lang_module['notification_comment_queue'] = 'Commentaire messages de modération par %s<br /><em>%s</em>';
+$lang_module['attach'] = 'Joindre un fichier';
+$lang_module['attach_choose'] = 'Sélectionnez';
+$lang_module['attach_view'] = 'Accès';
+$lang_module['attach_download'] = 'Télécharger les pièces jointes';

@@ -1,22 +1,30 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate Thu, 12 Sep 2013 04:07:53 GMT
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
 namespace NukeViet\Core;
 
 use PDO;
 use PDOException;
+use PDOStatement;
 
 /**
- * extends for PDO
+ * NukeViet\Core\Database
+ *
+ * @package NukeViet\Core
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @version 4.5.00
+ * @access public
  */
-class Database extends pdo
+class Database extends PDO
 {
     public $connect = 0;
     public $server = '';
@@ -34,21 +42,27 @@ class Database extends pdo
     private $_limit = 0;
     private $_offset = 0;
 
+    private $sqls = [];
+    private $debug = false;
+    private $allowedDebug = false;
+
     /**
+     * __construct()
+     *
      * @param array $config
      */
     public function __construct($config)
     {
-        $_alldbtype = array( 'mysql', 'pgsql', 'mssql', 'sybase', 'dblib' );
+        $_alldbtype = ['mysql', 'pgsql', 'mssql', 'sybase', 'dblib'];
 
-        $driver_options = array(
+        $driver_options = [
             PDO::ATTR_EMULATE_PREPARES => false,
             PDO::ATTR_PERSISTENT => $config['persistent'],
             PDO::ATTR_CASE => PDO::CASE_LOWER,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
-        );
+        ];
 
-        if (in_array($config['dbtype'], $_alldbtype)) {
+        if (in_array($config['dbtype'], $_alldbtype, true)) {
             $dsn = $config['dbtype'] . ':dbname=' . $config['dbname'] . ';host=' . $config['dbhost'] . ';charset=' . $config['charset'];
             if (!empty($config['dbport'])) {
                 $dsn .= ';port=' . $config['dbport'];
@@ -60,16 +74,21 @@ class Database extends pdo
         } elseif ($config['dbtype'] == 'sqlite') {
             $dsn = 'sqlite:' . $config['dbname'];
         } else {
-            trigger_error($config['dbtype'] . ' is not supported', 256);
+            throw new \NukeViet\Http\HttpException($config['dbtype'] . ' is not supported', 500);
         }
 
         $this->server = $config['dbhost'];
         $this->dbtype = $config['dbtype'];
         $this->dbname = $config['dbname'];
         $this->user = $config['dbuname'];
+
         try {
             parent::__construct($dsn, $config['dbuname'], $config['dbpass'], $driver_options);
             parent::exec("SET SESSION time_zone='" . NV_SITE_TIMEZONE_GMT_NAME . "'");
+            if (empty($config['persistent'])) {
+                $this->setAttribute(PDO::ATTR_STATEMENT_CLASS, ['\NukeViet\Core\NukeVietPDOStatement', [$this]]);
+                $this->allowedDebug = true;
+            }
             $this->connect = 1;
         } catch (PDOException $e) {
             trigger_error($e->getMessage());
@@ -77,21 +96,22 @@ class Database extends pdo
     }
 
     /**
+     * insert_id()
      * Insert a row into the database return primary key column
      *
-     * @param string $query
-     * @param string $column The name of the primary key column
-     * @param array $data
-     * @return integer|false
+     * @param string $_sql
+     * @param string $column
+     * @param array  $data
+     * @return mixed
      */
-    public function insert_id($_sql, $column = '', $data = array())
+    public function insert_id($_sql, $column = '', $data = [])
     {
         try {
             if ($this->dbtype == 'oci') {
                 $_sql .= ' RETURNING ' . $column . ' INTO :primary_key';
             }
             $stmt = $this->prepare($_sql);
-            if(!empty($data)) {
+            if (!empty($data)) {
                 foreach (array_keys($data) as $key) {
                     $stmt->bindParam(':' . $key, $data[$key], PDO::PARAM_STR, strlen($data[$key]));
                 }
@@ -103,24 +123,26 @@ class Database extends pdo
 
             if ($this->dbtype == 'oci') {
                 return $primary_key;
-            } else {
-                return $this->lastInsertId();
             }
+
+            return $this->lastInsertId();
         } catch (PDOException $e) {
             trigger_error($e->getMessage());
         }
+
         return false;
     }
-    
+
     /**
+     * affected_rows_count()
      * Database::affected_rows_count()
      * Get the number of affected rows by the last INSERT, UPDATE, REPLACE or DELETE query
      *
-     * @param mixed $_sql
-     * @param mixed $data
-     * @return
+     * @param string $_sql
+     * @param array  $data
+     * @return false|int
      */
-    public function affected_rows_count($_sql, $data = array())
+    public function affected_rows_count($_sql, $data = [])
     {
         try {
             $stmt = $this->prepare($_sql);
@@ -130,15 +152,17 @@ class Database extends pdo
                 }
             }
             $stmt->execute();
+
             return $stmt->rowCount();
-        }
-        catch (PDOException $e) {
+        } catch (PDOException $e) {
             trigger_error($e->getMessage());
         }
+
         return false;
     }
 
     /**
+     * columns_array()
      *
      * @param string $table
      * @return array
@@ -146,41 +170,46 @@ class Database extends pdo
     public function columns_array($table)
     {
         //Array: field 	type 	null 	key 	default 	extra
-        $return = array();
+        $return = [];
         if ($this->dbtype == 'mysql') {
-            $result = $this->query('SHOW COLUMNS FROM ' . $table);
+            $sql = 'SHOW COLUMNS FROM ' . $table;
+            $result = $this->query($sql);
             while ($row = $result->fetch()) {
                 $return[$row['field']] = $row;
             }
         } elseif ($this->dbtype == 'oci') {
-            $result = $this->query("SELECT column_name, data_type, nullable, data_default, char_length FROM all_tab_columns WHERE table_name = '" . strtoupper($table) . "' ORDER BY column_id");
+            $sql = "SELECT column_name, data_type, nullable, data_default, char_length FROM all_tab_columns WHERE table_name = '" . strtoupper($table) . "' ORDER BY column_id";
+            $result = $this->query($sql);
             while ($row = $result->fetch()) {
                 if ($row['char_length']) {
-                    $row['data_type'] .= '(' .$row['char_length']. ')';
+                    $row['data_type'] .= '(' . $row['char_length'] . ')';
                 }
                 $column_name = strtolower($row['column_name']);
 
-                $_tmp = array();
+                $_tmp = [];
                 $_tmp['field'] = $column_name;
                 $_tmp['type'] = $row['data_type'];
-                $_tmp['null'] = ($row['nullable'] =='N') ? 'NO' : 'YES';
+                $_tmp['null'] = ($row['nullable'] == 'N') ? 'NO' : 'YES';
                 $_tmp['key'] = '';
                 $_tmp['default'] = $row['data_default'];
                 $_tmp['extra'] = '';
                 $return[$column_name] = $_tmp;
             }
         }
+
         return $return;
     }
 
     /**
-     * @param string $table
-     * @param string $column
-     * @param string $type
-     * @param integer $length
-     * @param boolean $null
-     * @param string $default
-     * @return
+     * columns_add()
+     *
+     * @param string     $table
+     * @param string     $column
+     * @param string     $type
+     * @param mixed|null $length
+     * @param bool       $null
+     * @param mixed|null $default
+     * @return false|PDOStatement
      */
     public function columns_add($table, $column, $type, $length = null, $null = true, $default = null)
     {
@@ -223,7 +252,7 @@ class Database extends pdo
                     $sql .= $default;
                 }
             }
-            if (! $null) {
+            if (!$null) {
                 $sql .= ' NOT NULL';
             }
         } elseif ($this->dbtype == 'oci') {
@@ -260,7 +289,7 @@ class Database extends pdo
                     $sql .= $default;
                 }
             }
-            if (! $null) {
+            if (!$null) {
                 $sql .= ' NOT NULL ENABLE';
             }
             $sql .= ')';
@@ -276,25 +305,53 @@ class Database extends pdo
     }
 
     /**
+     * dblikeescape()
+     * Escape ký tự đặc biệt trong LIKE (%, _).
      *
-     * @param mixed $value
-     * @return
+     * @param array|string $value
+     * @param bool         $is_prepared True nếu dùng cho Prepared Statement (bindValue), False (mặc định) nếu dùng ghép chuỗi SQL trực tiếp.
+     * @return array|string
      */
-    public function dblikeescape($value)
+    public function dblikeescape($value, $is_prepared = false)
     {
         if (is_array($value)) {
-            $value = array_map(array( $this, __function__ ), $value);
+            $value = array_map(function ($val) use ($is_prepared) {
+                return $this->dblikeescape($val, $is_prepared);
+            }, $value);
         } else {
-            $value = trim($this->quote($value), "'");
-            $value = addcslashes($value, '_%');
+            if ($is_prepared) {
+                $value = addcslashes($value, '\_%');
+            } else {
+                $value = trim($this->quote($value), "'");
+                $value = addcslashes($value, '_%');
+            }
         }
+
         return $value;
     }
 
     /**
-     * reset query.
+     * regexpescape()
      *
-     * @return Database $this
+     * @param mixed $value
+     * @return string|array|null
+     */
+    public function regexpescape($value)
+    {
+        if (is_array($value)) {
+            $value = array_map([$this, __FUNCTION__], $value);
+        } else {
+            $value = preg_replace('/([.*?+\[\]{}^$|(\)])/','\\\\\1',$value);
+            $value = preg_replace('/(\\\[.*?+\[\]{}^$|(\)\\\])/','\\\\\1',$value);
+        }
+
+        return $value;
+    }
+
+    /**
+     * sqlreset()
+     *
+     * @return $this
      */
     public function sqlreset()
     {
@@ -312,10 +369,10 @@ class Database extends pdo
     }
 
     /**
-     * select for the query.
+     * select()
      *
      * @param string $select
-     * @return Database $this
+     * @return $this
      */
     public function select($select = '')
     {
@@ -325,10 +382,10 @@ class Database extends pdo
     }
 
     /**
-     * from for the query.
+     * from()
      *
      * @param string $from
-     * @return Database $this
+     * @return $this
      */
     public function from($from = '')
     {
@@ -338,10 +395,10 @@ class Database extends pdo
     }
 
     /**
-     * join for the query.
+     * join()
      *
-     * @param string join_table_on
-     * @return Database $this
+     * @param string $join_table_on
+     * @return $this
      */
     public function join($join_table_on)
     {
@@ -351,10 +408,10 @@ class Database extends pdo
     }
 
     /**
-     * where for the query.
+     * where()
      *
      * @param string $where
-     * @return Database $this
+     * @return $this
      */
     public function where($where = '')
     {
@@ -364,10 +421,10 @@ class Database extends pdo
     }
 
     /**
-     * group for the query.
+     * group()
      *
      * @param string $group
-     * @return Database $this
+     * @return $this
      */
     public function group($group = '')
     {
@@ -377,10 +434,10 @@ class Database extends pdo
     }
 
     /**
-     * having for the query.
+     * having()
      *
      * @param string $having
-     * @return Database $this
+     * @return $this
      */
     public function having($having = '')
     {
@@ -390,10 +447,10 @@ class Database extends pdo
     }
 
     /**
-     * order for the query.
+     * order()
      *
      * @param string $order
-     * @return Database $this
+     * @return $this
      */
     public function order($order = '')
     {
@@ -403,31 +460,36 @@ class Database extends pdo
     }
 
     /**
-     * sets the limit for the query.
+     * limit()
      *
      * @param int $limit
-     * @return Database $this
+     * @return $this
      */
     public function limit($limit)
     {
-        $this->_limit = (int)$limit;
+        $this->_limit = (int) $limit;
 
         return $this;
     }
 
     /**
-     * sets the offset for the query.
+     * offset()
      *
      * @param int $offset
-     * @return Database $this
+     * @return $this
      */
     public function offset($offset)
     {
-        $this->_offset = (int)$offset;
+        $this->_offset = (int) $offset;
 
         return $this;
     }
 
+    /**
+     * sql()
+     *
+     * @return string
+     */
     public function sql()
     {
         $return = 'SELECT ' . $this->_select;
@@ -470,5 +532,181 @@ class Database extends pdo
         }
 
         return $return;
+    }
+
+    /**
+     * query()
+     *
+     * @param string   $statement
+     * @param int|null $fetchMode
+     * @param array    $fetchModeArgs
+     * @return false|PDOStatement
+     */
+    #[\ReturnTypeWillChange]
+    public function query($statement, $fetchMode = null, ...$fetchModeArgs)
+    {
+        if ($this->debug) {
+            $this->sqls[] = $statement;
+        }
+        if (version_compare(PHP_VERSION, '8.0.0', '>=')) {
+            return parent::query($statement, $fetchMode, ...$fetchModeArgs);
+        }
+
+        return parent::query($statement);
+    }
+
+    /**
+     * exec()
+     *
+     * @param string $statement
+     * @return false|int
+     */
+    #[\ReturnTypeWillChange]
+    public function exec($statement)
+    {
+        if ($this->debug) {
+            $this->sqls[] = $statement;
+        }
+
+        return parent::exec($statement);
+    }
+
+    /**
+     * prepare()
+     *
+     * @param string $statement
+     * @param array  $driver_options
+     * @return false|PDOStatement
+     */
+    #[\ReturnTypeWillChange]
+    public function prepare($statement, $driver_options = [])
+    {
+        //if ($this->debug) {
+        //    $this->sqls[] = $statement;
+        //}
+
+        return parent::prepare($statement, $driver_options);
+    }
+
+    /**
+     * enableDebug()
+     */
+    public function enableDebug()
+    {
+        if (!$this->allowedDebug) {
+            throw new \NukeViet\Http\HttpException('Could not enable debugger because DB Persistent is on!', 500);
+        }
+        $this->debug = true;
+        $this->sqls = [];
+    }
+
+    /**
+     * disableDebug()
+     */
+    public function disableDebug()
+    {
+        $this->debug = false;
+        $this->sqls = [];
+    }
+
+    /**
+     * debugListSQL()
+     *
+     * @return array
+     */
+    public function debugListSQL()
+    {
+        return $this->sqls;
+    }
+
+    /**
+     * getNumQueries()
+     *
+     * @return int
+     */
+    public function getNumQueries()
+    {
+        return sizeof($this->sqls);
+    }
+
+    /**
+     * addDebugListSql()
+     *
+     * @param string $sql
+     */
+    public function addDebugListSql($sql)
+    {
+        $this->sqls[] = $sql;
+    }
+
+    /**
+     * appendLastDebugSql()
+     *
+     * @param string $sql
+     */
+    public function appendLastDebugSql($sql)
+    {
+        end($this->sqls);
+        $key = key($this->sqls);
+        if (isset($this->sqls[$key])) {
+            $this->sqls[$key] .= "\n\n" . $sql;
+        } else {
+            $this->sqls[] = $sql;
+        }
+    }
+
+    /**
+     * isDebug()
+     *
+     * @return false
+     */
+    public function isDebug()
+    {
+        return $this->debug;
+    }
+}
+
+/**
+ * NukeViet\Core\NukeVietPDOStatement
+ *
+ * @package NukeViet\Core
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @version 4.5.00
+ * @access public
+ */
+class NukeVietPDOStatement extends PDOStatement
+{
+    protected $pdo;
+
+    /**
+     * __construct()
+     *
+     * @param mixed $pdo
+     */
+    protected function __construct($pdo)
+    {
+        $this->pdo = $pdo;
+    }
+
+    /**
+     * execute()
+     *
+     * @param array|null $args
+     * @return bool
+     * @throws PDOException
+     */
+    #[\ReturnTypeWillChange]
+    public function execute($args = null)
+    {
+        $result = parent::execute($args);
+        if ($this->pdo->isDebug()) {
+            ob_start();
+            $this->debugDumpParams();
+            $this->pdo->addDebugListSql(ob_get_contents());
+            ob_end_clean();
+        }
+
+        return $result;
     }
 }

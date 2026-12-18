@@ -1,52 +1,58 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 5/12/2010, 1:34
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_FILE_SEOTOOLS')) {
-    die('Stop!!!');
+if (!defined('NV_IS_FILE_SEOTOOLS')) {
+    exit('Stop!!!');
 }
 
-$xtpl = new XTemplate('robots.tpl', NV_ROOTDIR . '/themes/' . $global_config['module_theme'] . '/modules/' . $module_file);
-$xtpl->assign('LANG', $lang_module);
-$xtpl->assign('GLANG', $lang_global);
-$xtpl->assign('NV_BASE_ADMINURL', NV_BASE_ADMINURL);
-$xtpl->assign('NV_NAME_VARIABLE', NV_NAME_VARIABLE);
-$xtpl->assign('MODULE_NAME', $module_name);
-$xtpl->assign('NV_OP_VARIABLE', NV_OP_VARIABLE);
-$xtpl->assign('OP', $op);
-
+$checkss = md5(NV_CHECK_SESSION . '_' . $module_name . '_' . $op . '_' . $admin_info['userid']);
 $cache_file = NV_ROOTDIR . '/' . NV_DATADIR . '/robots.php';
+if ($checkss == $nv_Request->get_string('checkss', 'post')) {
+    // Có dạng filename[/COPYRIGHT.txt] = 0|1|2
+    $robots_data = [];
+    $_robots_data = $nv_Request->get_array('filename', 'post');
+    foreach ($_robots_data as $key => $value) {
+        $key = (string) $key;
+        if (!is_numeric($value) or !in_array((int) $value, [0, 1, 2], true)) {
+            continue;
+        }
+        // Loại ký tự phá literal trong file cache hoặc chèn dòng vào robots.txt
+        if ($key === '' or preg_match('/[\'"\\\\\x00-\x1F]/', $key)) {
+            continue;
+        }
+        $robots_data[$key] = (int) $value;
+    }
 
-if ($nv_Request->isset_request('submit', 'post')) {
-    $robots_data = $nv_Request->get_array('filename', 'post');
     $fileother = $nv_Request->get_array('fileother', 'post');
     $optionother = $nv_Request->get_array('optionother', 'post');
-    $robots_other = array();
+    $robots_other = [];
     foreach ($fileother as $key => $value) {
-        if (! empty($value)) {
-            $robots_other[$value] = intval($optionother[$key]);
+        $value = trim((string) $value);
+        if ($value === '' or preg_match('/[\'"\\\\\x00-\x1F]/', $value)) {
+            continue;
         }
+        $robots_other[$value] = (int) ($optionother[$key]);
     }
 
     $content_config = "<?php\n\n";
     $content_config .= NV_FILEHEAD . "\n\n";
-    $content_config .= "if ( ! defined( 'NV_MAINFILE' ) ) die( 'Stop!!!' );\n\n";
+    $content_config .= "if (!defined('NV_MAINFILE')) {\n    exit('Stop!!!');\n}\n\n";
     $content_config .= "\$cache = '" . serialize($robots_data) . "';\n\n";
-    $content_config .= "\$cache_other = '" . serialize($robots_other) . "';";
+    $content_config .= "\$cache_other = '" . serialize($robots_other) . "';\n";
 
     file_put_contents($cache_file, $content_config, LOCK_EX);
 
-    $check_rewrite_file = nv_check_rewrite_file();
-
     $redirect = false;
-    if (empty($global_config['check_rewrite_file'])) {
-        $rbcontents = array();
+    if (!$global_config['check_rewrite_file'] or !$global_config['rewrite_enable']) {
+        $rbcontents = [];
         $rbcontents[] = 'User-agent: *';
 
         foreach ($robots_data as $key => $value) {
@@ -57,7 +63,7 @@ if ($nv_Request->isset_request('submit', 'post')) {
             }
         }
 
-        $rbcontents[] = 'Sitemap: ' . $global_config['site_url'] . '/index.php/SitemapIndex' . $global_config['rewrite_endurl'];
+        $rbcontents[] = 'Sitemap: ' . $global_config['site_url'] . '/index.php?' . NV_NAME_VARIABLE . '=SitemapIndex' . $global_config['rewrite_endurl'];
 
         $rbcontents = implode("\n", $rbcontents);
 
@@ -66,23 +72,36 @@ if ($nv_Request->isset_request('submit', 'post')) {
             $redirect = true;
         } else {
             $xtpl->assign('TITLE', $lang_module['robots_error_writable']);
-            $xtpl->assign('CONTENT', str_replace(array( "\n", "\t" ), array( '<br />', '&nbsp;&nbsp;&nbsp;&nbsp;' ), nv_htmlspecialchars($rbcontents)));
+            $xtpl->assign('CONTENT', str_replace([
+                "\n",
+                "\t"
+            ], [
+                '<br />',
+                '&nbsp;&nbsp;&nbsp;&nbsp;'
+            ], nv_htmlspecialchars($rbcontents)));
             $xtpl->parse('main.nowrite');
         }
     }
-
-    if ($redirect) {
-        Header('Location: ' . NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '&rand=' . nv_genpass());
-        exit();
-    }
+    nv_redirect_location(NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '&rand=' . nv_genpass());
 }
 
-$robots_data = array();
-$robots_other = array();
+$xtpl = new XTemplate('robots.tpl', NV_ROOTDIR . '/themes/' . $global_config['module_theme'] . '/modules/' . $module_file);
+$xtpl->assign('LANG', $lang_module);
+$xtpl->assign('GLANG', $lang_global);
+$xtpl->assign('NV_BASE_ADMINURL', NV_BASE_ADMINURL);
+$xtpl->assign('NV_NAME_VARIABLE', NV_NAME_VARIABLE);
+$xtpl->assign('MODULE_NAME', $module_name);
+$xtpl->assign('NV_OP_VARIABLE', NV_OP_VARIABLE);
+$xtpl->assign('OP', $op);
+$xtpl->assign('CHECKSS', $checkss);
+
+$robots_data = [];
+$robots_other = [];
+
 if (file_exists($cache_file)) {
     include $cache_file;
-    $robots_data = unserialize($cache);
-    $robots_other = unserialize($cache_other);
+    $robots_data = unserialize($cache, NV_UNSERIALIZE_SAFE);
+    $robots_other = unserialize($cache_other, NV_UNSERIALIZE_SAFE);
 } else {
     $robots_data['/' . NV_DATADIR . '/'] = 0;
     $robots_data['/includes/'] = 0;
@@ -91,31 +110,43 @@ if (file_exists($cache_file)) {
     $robots_data['/robots.php'] = 0;
     $robots_data['/web.config'] = 0;
 }
-$robots_other[''] = 0;
 
+if ($global_config['rewrite_enable']) {
+    foreach ($site_mods as $key => $value) {
+        if ($value['module_file'] == 'users' or $value['module_file'] == 'statistics') {
+            $_url = nv_url_rewrite(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $key, true);
+            if (!isset($robots_other[$_url])) {
+                $robots_other[$_url] = 0;
+            }
+        }
+    }
+}
 $files = scandir(NV_ROOTDIR, true);
 sort($files);
-$contents = array();
+$contents = [];
 $contents[] = 'User-agent: *';
 $number = 0;
 foreach ($files as $file) {
-    if (! preg_match('/^\.(.*)$/', $file)) {
+    if (!preg_match('/^\.(.*)$/', $file)) {
         if (is_dir(NV_ROOTDIR . '/' . $file)) {
             $file = '/' . $file . '/';
         } else {
             $file = '/' . $file;
         }
 
-        $data = array( 'number' => ++$number, 'filename' => $file );
+        $data = [
+            'number' => ++$number,
+            'filename' => $file
+        ];
 
         $type = isset($robots_data[$file]) ? $robots_data[$file] : 1;
 
-        for ($i = 0; $i <= 2; $i++) {
-            $option = array(
+        for ($i = 0; $i <= 2; ++$i) {
+            $option = [
                 'value' => $i,
                 'title' => $lang_module['robots_type_' . $i],
                 'selected' => ($type == $i) ? ' selected="selected"' : ''
-            );
+            ];
 
             $xtpl->assign('OPTION', $option);
             $xtpl->parse('main.loop.option');
@@ -126,15 +157,18 @@ foreach ($files as $file) {
     }
 }
 foreach ($robots_other as $file => $value) {
-    $data = array( 'number' => ++$number, 'filename' => $file );
+    $data = [
+        'number' => ++$number,
+        'filename' => $file
+    ];
     $xtpl->assign('DATA', $data);
 
-    for ($i = 0; $i <= 2; $i++) {
-        $option = array(
+    for ($i = 0; $i <= 2; ++$i) {
+        $option = [
             'value' => $i,
             'title' => $lang_module['robots_type_' . $i],
             'selected' => ($value == $i) ? ' selected="selected"' : ''
-        );
+        ];
 
         $xtpl->assign('OPTION', $option);
         $xtpl->parse('main.other.option');

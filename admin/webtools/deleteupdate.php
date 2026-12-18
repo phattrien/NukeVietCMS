@@ -1,15 +1,16 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 9/9/2010, 6:38
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_FILE_WEBTOOLS')) {
-    die('Stop!!!');
+if (!defined('NV_IS_FILE_WEBTOOLS')) {
+    exit('Stop!!!');
 }
 
 $contents = 'Error Access!!!';
@@ -17,11 +18,21 @@ $contents = 'Error Access!!!';
 $checksess = $nv_Request->get_title('checksess', 'get', '');
 if ($checksess == NV_CHECK_SESSION and file_exists(NV_ROOTDIR . '/install/update_data.php')) {
     $contents = '';
-    $list_file_docs = nv_scandir(NV_ROOTDIR . '/install', '/^update_docs_([a-z]{2})\.html$/');
 
     // Xoa cac file docs
-    foreach ($list_file_docs as $docsfile) {
-        $check_del = nv_deletefile(NV_ROOTDIR . '/install/' . $docsfile);
+    $_list_file = nv_scandir(NV_ROOTDIR . '/install', '/^update_docs_([a-z]{2})\.html$/');
+    foreach ($_list_file as $_file) {
+        $check_del = nv_deletefile(NV_ROOTDIR . '/install/' . $_file);
+
+        if ($check_del[0] == 0) {
+            $contents .= $check_del[1] . ' ' . $lang_module['update_manual_delete'];
+        }
+    }
+
+    // Xoa cac file update step
+    $_list_file = nv_scandir(NV_ROOTDIR . '/install', '/^update_step_([a-z0-9\-\_\.]+)\.php$/');
+    foreach ($_list_file as $_file) {
+        $check_del = nv_deletefile(NV_ROOTDIR . '/install/' . $_file);
 
         if ($check_del[0] == 0) {
             $contents .= $check_del[1] . ' ' . $lang_module['update_manual_delete'];

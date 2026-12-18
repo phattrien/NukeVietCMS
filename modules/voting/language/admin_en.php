@@ -1,21 +1,21 @@
 <?php
 
 /**
-* @Project NUKEVIET 4.x
-* @Author VINADES.,JSC (contact@vinades.vn)
-* @Copyright (C) 2016 VINADES.,JSC. All rights reserved
-* @Language English
-* @License CC BY-SA (http://creativecommons.org/licenses/by-sa/4.0/)
-* @Createdate Mar 04, 2010, 08:22:00 AM
-*/
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
+ */
 
-if (! defined('NV_ADMIN') or ! defined('NV_MAINFILE')) {
-    die( 'Stop!!!' );
+if (!defined('NV_ADMIN') or !defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
-$lang_translator['author'] = 'VINADES.,JSC (contact@vinades.vn)';
+$lang_translator['author'] = 'VINADES.,JSC <contact@vinades.vn>';
 $lang_translator['createdate'] = '04/03/2010, 15:22';
-$lang_translator['copyright'] = '@Copyright (C) 2010 VINADES.,JSC. All rights reserved';
+$lang_translator['copyright'] = '@Copyright (C) 2009-2021 VINADES.,JSC. All rights reserved';
 $lang_translator['info'] = '';
 $lang_translator['langtype'] = 'lang_module';
 
@@ -36,7 +36,7 @@ $lang_module['voting_allowcm'] = 'Allow comment';
 $lang_module['voting_timeout'] = 'End time';
 $lang_module['voting_time'] = 'Start Time';
 $lang_module['voting_option'] = 'Order';
-$lang_module['voting_maxoption'] = 'How many option can i select to vote?';
+$lang_module['voting_maxoption'] = 'Maximum number of options per vote';
 $lang_module['voting_confirm'] = 'Confirm';
 $lang_module['voting_error'] = 'Error:Data handling';
 $lang_module['voting_question'] = 'Voting content';
@@ -56,3 +56,11 @@ $lang_module['voting_delete_success'] = 'Delete successfully !';
 $lang_module['voting_delete_unsuccess'] = 'Error:Delete fail !';
 $lang_module['warning'] = 'Note: selectable must smaller than available';
 $lang_module['voting_error_content'] = 'Notice: you should input Vote content and all answer question';
+$lang_module['voting_active_captcha'] = 'Activation confirmation code';
+$lang_module['voting_result'] = 'Voting results';
+$lang_module['voting_type'] = 'Vote 1 time';
+$lang_module['note_voting_type'] = 'One-time voting is only available when "Groups viewed" is selected for the member';
+$lang_module['setting'] = 'Module configuration';
+$lang_module['config_save'] = 'Save configuration';
+$lang_module['difftimeout'] = 'Timeout for re-voting';
+$lang_module['hours'] = 'hours';

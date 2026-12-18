@@ -1,25 +1,28 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 05/07/2010 09:47
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_ADMIN') or ! defined('NV_MAINFILE')) {
-    die('Stop!!!');
+if (!defined('NV_ADMIN') or !defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
-$module_version = array(
+$module_version = [
     'name' => 'Free Content',
     'modfuncs' => '',
     'is_sysmod' => 0,
     'virtual' => 0,
-    'version' => '4.0.29',
-    'date' => 'Tue, 21 Jul 2015 00:00:00 GMT',
-    'author' => 'VINADES (contact@vinades.vn)',
+    'version' => '4.6.03',
+    'date' => 'Saturday, November 14, 2026 at 4:00:00 PM UTC+07:00',
+    'author' => 'VINADES.,JSC <contact@vinades.vn>',
     'note' => '',
-    'uploads_dir' => array( $module_upload )
-);
+    'uploads_dir' => [
+        $module_upload
+    ]
+];

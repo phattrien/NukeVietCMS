@@ -1,26 +1,27 @@
 <?php
 
 /**
-* @Project NUKEVIET 4.x
-* @Author VINADES.,JSC (contact@vinades.vn)
-* @Copyright (C) 2016 VINADES.,JSC. All rights reserved
-* @Language English
-* @License CC BY-SA (http://creativecommons.org/licenses/by-sa/4.0/)
-* @Createdate Mar 04, 2010, 08:22:00 AM
-*/
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
+ */
 
-if (! defined('NV_ADMIN') or ! defined('NV_MAINFILE')) {
-    die( 'Stop!!!' );
+if (!defined('NV_ADMIN') or !defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
-$lang_translator['author'] = 'VINADES.,JSC (contact@vinades.vn)';
+$lang_translator['author'] = 'VINADES.,JSC <contact@vinades.vn>';
 $lang_translator['createdate'] = '04/03/2010, 15:22';
-$lang_translator['copyright'] = '@Copyright (C) 2010 VINADES.,JSC. All rights reserved';
+$lang_translator['copyright'] = '@Copyright (C) 2009-2021 VINADES.,JSC. All rights reserved';
 $lang_translator['info'] = '';
 $lang_translator['langtype'] = 'lang_module';
 
 $lang_module['pagetitle'] = 'Configuration tag "title"';
 $lang_module['metaTagsConfig'] = 'Meta-Tags Configuration';
+$lang_module['linkTagsConfig'] = 'Link-Tags Configuration';
 $lang_module['sitemapPing'] = 'Sitemap Ping';
 $lang_module['searchEngine'] = 'search Engine';
 $lang_module['searchEngineConfig'] = 'Search Engines Management';
@@ -58,15 +59,6 @@ $lang_module['description_length'] = 'Number of characters of meta description t
 $lang_module['description_note'] = ' = 0 unlimited number of characters';
 $lang_module['module'] = 'Module';
 $lang_module['custom_title'] = 'Outside site name';
-$lang_module['googleplus'] = 'Authentication Google+';
-$lang_module['googleplus_page_title'] = 'Configuring authentication Google+ (copyright)';
-$lang_module['googleplus_list'] = 'List of account Google+';
-$lang_module['googleplus_module'] = 'Configuring authentication Google+ default for module';
-$lang_module['googleplus_title'] = 'Title profile Google+';
-$lang_module['googleplus_idprofile'] = 'ID profile Google+';
-$lang_module['googleplus_add'] = 'Add new';
-$lang_module['googleplusNote1'] = 'The establishment will verify copyright protects original article, copy all TOP avoid higher original post. The settings will be set for the entire module. <br /> If the function module configuration authentication Google+, the function that takes precedence over';
-$lang_module['googleplusNote2'] = 'If the link is Google+ https://plus.google.com/105065032561530186108 then ID profile enter 105065032561530186108';
 $lang_module['rpc'] = 'PING service';
 $lang_module['rpc_setting'] = 'Configuration PING service';
 $lang_module['rpc_error_timeout'] = 'Please wait %s again to continue Ping';
@@ -88,3 +80,13 @@ $lang_module['rpc_message'] = 'Message';
 $lang_module['rpc_ping'] = 'PING when updating data';
 $lang_module['rpc_ping_page'] = 'PING article';
 $lang_module['rpc_finish'] = 'Complete PING process, you may want to transfer the management page article?';
+$lang_module['private_site'] = 'Discourage search engines from indexing this site';
+$lang_module['ogp_image'] = 'Default image for Open Graph tags<br/>(best size: 1080px x 1080px)';
+
+$lang_module['linkTags_attribute'] = 'Attribute';
+$lang_module['linkTags_value'] = 'Value';
+$lang_module['linkTags_add_attribute'] = 'Add attribute';
+$lang_module['linkTags_rel_val_required'] = 'You need to declare the value of the rel attribute';
+$lang_module['linkTags_add'] = 'Add new link-tag';
+$lang_module['linkTags_acceptVars'] = 'Variables accepted in attribute value';
+$lang_module['linkTags_del_confirm'] = 'Do you really want to delete?';

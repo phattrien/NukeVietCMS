@@ -1,11 +1,12 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 2/3/2012, 9:10
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
 namespace NukeViet\Ftp;
@@ -21,105 +22,134 @@ define('NV_FTP_ERR_FGET', isset($lang_global['ftp_err_fget']) ? $lang_global['ft
 define('NV_FTP_ERR_BUFFER_CLASS', isset($lang_global['ftp_err_NVbuffet']) ? $lang_global['ftp_err_NVbuffet'] : 'Error not exist NVbuffer class');
 
 // FTP mode
-if (! defined('FTP_AUTOASCII')) {
+if (!defined('FTP_AUTOASCII')) {
     define('FTP_AUTOASCII', -1);
 }
-if (! defined('FTP_BINARY')) {
+if (!defined('FTP_BINARY')) {
     define('FTP_BINARY', 1);
 }
-if (! defined('FTP_ASCII')) {
+if (!defined('FTP_ASCII')) {
     define('FTP_ASCII', 0);
 }
 
 /**
+ * NukeViet\Ftp\Ftp
  *
- * @package NukeViet
- * @author VINADES.,JSC
- * @copyright VINADES.,JSC
- * @version 2012
+ * @package NukeViet\Ftp
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @version 4.5.00
  * @access public
  */
 class Ftp
 {
     // Thong tin dang nhap
     private $host = 'localhost';
+
     private $port = 21;
+
     private $user = 'root';
+
     private $pass = '';
 
     // Du lieu FTP connect
-    private $conn_id = null;
+    private $conn_id = false;
 
     // Cau hinh chung
-    private $config = array(
+    private $config = [
         'timeout' => 90, // Thoi gian het han ket noi
         'type' => FTP_BINARY, // Kieu
         'os' => 'UNIX' // He dieu hanh
-    );
+    ];
 
     // Du lieu xuat ra, du lieu kiem tra
     public $error = '';
+
     public $logined = false;
 
-    // Ki tu ket thuc moi dong trong cac he dieu hanh khac nhau
-    private $line_end = array(
-        'UNIX' => "\n",
-        'MAC' => "\r",
-        'WIN' => "\r\n"
-    );
-
     // Loai file xac nhan trong mode FTP_AUTOASCII
-    private $AutoAscii = array( 'asp', 'bat', 'c', 'cpp', 'csv', 'h', 'htm', 'html', 'shtml', 'ini', 'inc', 'log', 'php', 'php3', 'pl', 'perl', 'sh', 'sql', 'txt', 'xhtml', 'xml' );
-    private $current_path = null;
+    private $AutoAscii = [
+        'asp',
+        'bat',
+        'c',
+        'cpp',
+        'csv',
+        'h',
+        'htm',
+        'html',
+        'shtml',
+        'ini',
+        'inc',
+        'log',
+        'php',
+        'php3',
+        'pl',
+        'perl',
+        'sh',
+        'sql',
+        'txt',
+        'xhtml',
+        'xml'
+    ];
 
     /**
+     * __construct()
      *
      * @param string $host
      * @param string $user
      * @param string $pass
-     * @param integer $port
-     * @param mixed $config
-     * @return
+     * @param array  $config
+     * @param int    $port
+     * @return false|void
      */
-    public function __construct($host = '', $user = 'root', $pass = '', $config = array(), $port = 21)
+    public function __construct($host = '', $user = 'root', $pass = '', $config = [], $port = 21)
     {
         // Kiem tra thu vien FTP hoat dong
-        $disable_functions = (ini_get('disable_functions') != '' and ini_get('disable_functions') != false) ? array_map('trim', preg_split("/[\s,]+/", ini_get('disable_functions'))) : array();
+        $disable_functions = (ini_get('disable_functions') != '' and ini_get('disable_functions') != false) ? array_map('trim', preg_split("/[\s,]+/", ini_get('disable_functions'))) : [];
         if (extension_loaded('suhosin')) {
             $disable_functions = array_merge($disable_functions, array_map('trim', preg_split("/[\s,]+/", ini_get('suhosin.executor.func.blacklist'))));
         }
 
-        if (! (extension_loaded('ftp') and (empty($disable_functions) or (! empty($disable_functions) and ! preg_grep('/^ftp\_/', $disable_functions))))) {
+        if (!(extension_loaded('ftp') and (empty($disable_functions) or (!empty($disable_functions) and !preg_grep('/^ftp\_/', $disable_functions))))) {
             $this->error = NV_FTP_ERR_DISABLED_FTP;
+
             return false;
         }
         unset($disable_functions);
 
-        if (! empty($host)) {
+        if (!empty($host)) {
             $this->host = $host;
         }
-        if (! empty($user)) {
+        if (!empty($user)) {
             $this->user = $user;
         }
-        if (! empty($pass)) {
+        if (!empty($pass)) {
             $this->pass = $pass;
         }
-        if (! empty($port)) {
+        if (!empty($port)) {
             $this->port = $port;
         }
 
         // Xac dinh thoi gian het han
-        if (! empty($config['timeout']) and $config['timeout'] > 0) {
-            $this->config['timeout'] = intval($config['timeout']);
+        if (!empty($config['timeout']) and $config['timeout'] > 0) {
+            $this->config['timeout'] = (int) ($config['timeout']);
         }
 
         // Xac dinh phuong thuc
-        if (isset($config['type']) and in_array($config['type'], array( FTP_BINARY, FTP_AUTOASCII, FTP_ASCII ))) {
+        if (isset($config['type']) and in_array($config['type'], [
+            FTP_BINARY,
+            FTP_AUTOASCII,
+            FTP_ASCII
+        ], true)) {
             $this->config['type'] = $config['type'];
         }
 
         // Xac dinh he hieu hanh
-        if (! empty($config['os']) and in_array($config['os'], array( 'WIN', 'UNIX', 'MAC' ))) {
+        if (!empty($config['os']) and in_array($config['os'], [
+            'WIN',
+            'UNIX',
+            'MAC'
+        ], true)) {
             $this->config['os'] = $config['os'];
         } else {
             if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
@@ -131,12 +161,16 @@ class Ftp
             }
         }
 
-        // Ket noi den FTP server
-        if (! is_resource($this->conn_id)) {
-            $this->conn_id = ftp_connect($this->host, $this->port);
+        // Ket noi den FTP server (uu tien SSL/TLS neu duoc yeu cau va he thong ho tro)
+        if ($this->conn_id === false) {
+            $useSSL = !empty($config['ssl']) && function_exists('ftp_ssl_connect');
+            $this->conn_id = $useSSL
+                ? ftp_ssl_connect($this->host, $this->port)
+                : ftp_connect($this->host, $this->port);
 
             if ($this->conn_id === false) {
                 $this->error = NV_FTP_ERR_CONNECT;
+
                 return false;
             }
 
@@ -146,36 +180,34 @@ class Ftp
         // Dang nhap
         if (ftp_login($this->conn_id, $this->user, $this->pass) === false) {
             $this->error = NV_FTP_ERR_LOGIN;
+
             return false;
-        } else {
-            $this->logined = true;
         }
+        $this->logined = true;
     }
 
     /**
+     * check_login()
      *
-     * @return
+     * @return bool
      */
     private function check_login()
     {
-        if (is_resource($this->conn_id) and $this->logined) {
-            return true;
-        } else {
-            return false;
-        }
+        return (bool) ($this->conn_id !== false and $this->logined);
     }
 
     /**
+     * detectFtpRoot()
      *
-     * @param mixed $list_valid
+     * @param array  $list_valid
      * @param string $path_root
-     * @param bool $read_buffer
+     * @param bool   $read_buffer
      * @param string $read_file
-     * @return
+     * @return mixed
      */
-    public function detectFtpRoot($list_valid = array(), $path_root = '', $read_buffer = true, $read_file = 'index.php')
+    public function detectFtpRoot($list_valid = [], $path_root = '', $read_buffer = true, $read_file = 'index.php')
     {
-        if (! $this->check_login()) {
+        if (!$this->check_login()) {
             return false;
         }
 
@@ -189,18 +221,20 @@ class Ftp
         }
 
         // Chi lay ten thu muc
-        for ($i = 0, $n = sizeof($list_folder); $i < $n; ++$i) {
+        for ($i = 0, $n = count($list_folder); $i < $n; ++$i) {
             $list_folder[$i] = $list_folder[$i]['name'];
         }
 
-        if (! is_array($list_valid)) {
-            $list_valid = array( $list_valid );
+        if (!is_array($list_valid)) {
+            $list_valid = [
+                $list_valid
+            ];
         }
 
-        $paths = array();
+        $paths = [];
 
         // Neu cac file kiem tra dat ngay thu muc dang tro den
-        if (sizeof(array_diff($list_valid, $list_folder)) == 0) {
+        if (count(array_diff($list_valid, $list_folder)) == 0) {
             $paths[] = $cwd . '/';
         }
 
@@ -208,64 +242,77 @@ class Ftp
         $parts = explode('/', $path_root);
         $tmp = '';
 
-        for ($i = sizeof($parts) - 1; $i >= 0; --$i) {
+        for ($i = count($parts) - 1; $i >= 0; --$i) {
             $tmp = '/' . $parts[$i] . $tmp;
 
-            if (in_array($parts[$i], $list_folder)) {
+            if (in_array($parts[$i], $list_folder, true)) {
                 $paths[] = $cwd . $tmp;
             }
         }
 
         if ($read_buffer === true) {
             $return_path = false;
-            $check_value = file_get_contents($path_root . '/' . $read_file);
+            // Chuan hoa separator va ngan path traversal (../) de tranh LFI
+            // Dung cach kiem tra '..' thay vi basename() de khong lam hong truong hop
+            // $read_file chua thu muc con, vi du: 'subdir/index.php'
+            $safeReadFile = str_replace('\\', '/', $read_file);
+            if (str_contains($safeReadFile, '..')) {
+                return false;
+            }
+
+            $check_value = md5_file($path_root . '/' . $safeReadFile);
 
             foreach ($paths as $tmp) {
-                $filePath = rtrim($tmp, '/') . '/' . $read_file;
+                $filePath = rtrim($tmp, '/') . '/' . $safeReadFile;
                 $buffer = null;
 
                 $this->read($filePath, $buffer);
 
-                if ($buffer == $check_value) {
+                if (md5($buffer) == $check_value) {
                     $return_path = $tmp;
                     break;
                 }
             }
 
             return $return_path;
-        } else {
-            return $paths[0];
         }
+
+        return $paths[0];
     }
 
     /**
+     * listDetail()
      *
-     * @param mixed $path
-     * @param string $type
-     * @return
+     * @param mixed|null $path
+     * @param string     $type
+     * @param bool       $show_hidden
+     * @return array|false
      */
     public function listDetail($path = null, $type = 'raw', $show_hidden = false)
     {
-        if (! $this->check_login()) {
+        if (!$this->check_login()) {
             return false;
         }
 
         // Bat passive mode
         if (ftp_pasv($this->conn_id, true) === false) {
             $this->error = NV_FTP_ERR_PASSIVE_ON;
+
             return false;
         }
 
         // Danh sach chi tiet thu muc
+        $path === null && $path = '';
         $cmd_path = $show_hidden ? '-al ' . $path : $path;
         $list_detail = ftp_rawlist($this->conn_id, $cmd_path);
 
         if ($list_detail === false) {
             $this->error = NV_FTP_ERR_RAWLIST;
+
             return false;
         }
 
-        $dir_list = array();
+        $dir_list = [];
 
         if ($type == 'raw') {
             return $list_detail;
@@ -276,20 +323,21 @@ class Ftp
 
         if (strtolower(substr($list_detail[0], 0, 6)) == 'total ') {
             array_shift($list_detail);
-            if (! isset($list_detail[0]) or empty($list_detail[0])) {
+            if (!isset($list_detail[0]) or empty($list_detail[0])) {
                 return $dir_list;
             }
         }
 
         // Xac dinh chuan dinh dang cua 3 he dieu hanh
-        $regexps = array(
+        $regexps = [
             'UNIX' => '#([-dl][rwxstST-]+).* ([0-9]*) ([a-zA-Z0-9]+).* ([a-zA-Z0-9]+).* ([0-9]*) ([a-zA-Z]+[0-9: ]*[0-9])[ ]+(([0-9]{1,2}:[0-9]{2})|[0-9]{4}) (.+)#',
             'MAC' => '#([-dl][rwxstST-]+).* ?([0-9 ]*)?([a-zA-Z0-9]+).* ([a-zA-Z0-9]+).* ([0-9]*) ([a-zA-Z]+[0-9: ]*[0-9])[ ]+(([0-9]{2}:[0-9]{2})|[0-9]{4}) (.+)#',
             'WIN' => '#([0-9]{2})-([0-9]{2})-([0-9]{2}) +([0-9]{2}):([0-9]{2})(AM|PM) +([0-9]+|<DIR>) +(.+)#'
-        );
+        ];
 
         // Xac dinh he dieu hanh thich hop
         $osType = null;
+        $regexp = '';
 
         foreach ($regexps as $k => $v) {
             if (preg_match($v, $list_detail[0])) {
@@ -299,8 +347,9 @@ class Ftp
             }
         }
 
-        if (! $osType) {
+        if (!$osType) {
             $this->error = NV_FTP_ERR_LISTDETAIL_NOTRECONIZE;
+
             return false;
         }
 
@@ -309,7 +358,7 @@ class Ftp
                 $tmp_array = null;
 
                 if (preg_match($regexp, $file, $regs)) {
-                    $fType = ( int )strpos('-dl', $regs[1]{0});
+                    $fType = (int) strpos('-dl', $regs[1][0]);
 
                     $tmp_array['type'] = $fType;
                     $tmp_array['rights'] = $regs[1];
@@ -340,7 +389,7 @@ class Ftp
                 $tmp_array = null;
 
                 if (preg_match($regexp, $file, $regs)) {
-                    $fType = ( int )strpos('-dl', $regs[1]{0});
+                    $fType = (int) strpos('-dl', $regs[1][0]);
 
                     $tmp_array['type'] = $fType;
                     $tmp_array['rights'] = $regs[1];
@@ -371,7 +420,7 @@ class Ftp
                 $tmp_array = null;
 
                 if (preg_match($regexp, $file, $regs)) {
-                    $fType = ( int )($regs[7] == '<DIR>');
+                    $fType = (int) ($regs[7] == '<DIR>');
                     $timestamp = strtotime("$regs[3]-$regs[1]-$regs[2] $regs[4]:$regs[5]$regs[6]");
 
                     $tmp_array['type'] = $fType;
@@ -379,7 +428,7 @@ class Ftp
 
                     $tmp_array['user'] = '';
                     $tmp_array['group'] = '';
-                    $tmp_array['size'] = ( int )$regs[7];
+                    $tmp_array['size'] = (int) $regs[7];
                     $tmp_array['date'] = $timestamp;
                     $tmp_array['time'] = $timestamp;
                     $tmp_array['name'] = $regs[8];
@@ -404,10 +453,11 @@ class Ftp
     }
 
     /**
+     * read()
      *
      * @param mixed $remote
      * @param mixed $buffer
-     * @return
+     * @return bool
      */
     public function read($remote, &$buffer)
     {
@@ -416,39 +466,47 @@ class Ftp
         // Bat passive mode on
         if (ftp_pasv($this->conn_id, true) === false) {
             $this->error = NV_FTP_ERR_PASSIVE_ON;
+
             return false;
         }
 
-        if (! in_array('nvbuffer', stream_get_wrappers())) {
+        if (!in_array('nvbuffer', stream_get_wrappers(), true)) {
             stream_wrapper_register('nvbuffer', 'NukeViet\Ftp\Buffer');
         }
 
-        $tmp = fopen('nvbuffer://tmp', 'br+');
+        // Tao ten buffer duy nhat de tranh xung dot du lieu khi goi dong thoi trong cung request
+        $bufferKey = uniqid('nvbuf_', true);
+        $tmp = fopen('nvbuffer://' . $bufferKey, 'br+');
         if (ftp_fget($this->conn_id, $tmp, $remote, $mode) === false) {
             fclose($tmp);
+            Buffer::releaseBuffer($bufferKey);
             $this->error = NV_FTP_ERR_FGET;
+
             return false;
         }
 
         rewind($tmp);
 
         $buffer = '';
-        while (! feof($tmp)) {
+        while (!feof($tmp)) {
             $buffer .= fread($tmp, 8192);
         }
 
         fclose($tmp);
+        // Giai phong bo nho buffer sau khi doc xong
+        Buffer::releaseBuffer($bufferKey);
 
         return true;
     }
 
     /**
+     * pwd()
      *
-     * @return
+     * @return false|string
      */
     public function pwd()
     {
-        if (! $this->check_login()) {
+        if (!$this->check_login()) {
             return false;
         }
 
@@ -456,12 +514,14 @@ class Ftp
     }
 
     /**
+     * mkdir()
      *
-     * @return
+     * @param mixed $dir
+     * @return false|string
      */
     public function mkdir($dir)
     {
-        if (! $this->check_login()) {
+        if (!$this->check_login()) {
             return false;
         }
 
@@ -469,12 +529,14 @@ class Ftp
     }
 
     /**
+     * unlink()
      *
-     * @return
+     * @param mixed $file
+     * @return bool
      */
     public function unlink($file)
     {
-        if (! $this->check_login()) {
+        if (!$this->check_login()) {
             return false;
         }
 
@@ -482,12 +544,14 @@ class Ftp
     }
 
     /**
+     * rmdir()
      *
-     * @return
+     * @param mixed $dir
+     * @return bool
      */
     public function rmdir($dir)
     {
-        if (! $this->check_login()) {
+        if (!$this->check_login()) {
             return false;
         }
 
@@ -495,12 +559,15 @@ class Ftp
     }
 
     /**
+     * rename()
      *
-     * @return
+     * @param mixed $old
+     * @param mixed $new
+     * @return bool
      */
     public function rename($old, $new)
     {
-        if (! $this->check_login()) {
+        if (!$this->check_login()) {
             return false;
         }
 
@@ -508,47 +575,52 @@ class Ftp
     }
 
     /**
+     * chdir()
      *
      * @param mixed $path
-     * @return
+     * @return bool
      */
     public function chdir($path)
     {
-        if (! $this->check_login()) {
+        if (!$this->check_login()) {
             return false;
         }
 
-        if (ftp_chdir($this->conn_id, $path) === false) {
-            return false;
-        }
-        return true;
+        return !(ftp_chdir($this->conn_id, $path) === false);
     }
 
     /**
+     * close()
      *
-     * @return
+     * @return false|void
      */
     public function close()
     {
-        if (! is_resource($this->conn_id)) {
+        if ($this->conn_id === false) {
             return false;
         }
 
-        ftp_close($this->conn_id);
+        if (version_compare(PHP_VERSION, '8.1.0', '<')) {
+            ftp_close($this->conn_id);
+        } else {
+            unset($this->conn_id);
+        }
     }
 
     /**
+     * DetectedMode()
      *
      * @param mixed $fileName
-     * @return
+     * @return int
      */
     protected function DetectedMode($fileName)
     {
         if ($this->config['type'] == FTP_AUTOASCII) {
-            $dot = strrpos($fileName, '.') + 1;
-            $ext = substr($fileName, $dot);
+            // Kiem tra strrpos tra ve false (file khong co extension) de tranh tinh toan sai
+            $dotPos = strrpos($fileName, '.');
+            $ext = ($dotPos !== false) ? substr($fileName, $dotPos + 1) : '';
 
-            if (in_array($ext, $this->AutoAscii)) {
+            if ($ext !== '' && in_array($ext, $this->AutoAscii, true)) {
                 $mode = FTP_ASCII;
             } else {
                 $mode = FTP_BINARY;

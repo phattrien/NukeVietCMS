@@ -1,21 +1,21 @@
 <?php
 
 /**
-* @Project NUKEVIET 4.x
-* @Author VINADES.,JSC (contact@vinades.vn)
-* @Copyright (C) 2016 VINADES.,JSC. All rights reserved
-* @Language Français
-* @License CC BY-SA (http://creativecommons.org/licenses/by-sa/4.0/)
-* @Createdate Jul 31, 2015, 09:30:00 AM
-*/
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
+ */
 
-if (! defined('NV_ADMIN') or ! defined('NV_MAINFILE')) {
-    die( 'Stop!!!' );
+if (!defined('NV_ADMIN') or !defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
-$lang_translator['author'] = 'Nguyễn Phú Thành';
+$lang_translator['author'] = 'Nguyễn Phú Thành <phuthanh.nguyen215@gmail.com>';
 $lang_translator['createdate'] = '31/07/2015, 16:30';
-$lang_translator['copyright'] = 'phuthanh.nguyen215@gmail.com';
+$lang_translator['copyright'] = '@Copyright (C) 2009-2021 VINADES.,JSC. Tous droits réservés';
 $lang_translator['info'] = '';
 $lang_translator['langtype'] = 'lang_module';
 
@@ -91,7 +91,7 @@ $lang_module['download_error_save'] = 'Erreur: Echec de sauvegarder les fichiers
 $lang_module['download_ok'] = 'Réussir de télécharger les fichiers, le système va passer à la page d\'installation dans quelques secondes';
 $lang_module['login_pagetitle'] = 'Connexion au Merchant Site';
 $lang_module['login_require'] = 'Ce fonctionnement vous demande de vous connecter. Cliquer <a href="%s">Ici</a> pour vous connecter';
-$lang_module['login_creat_merchant'] = 'Si vous n\'avez pas encore un compte, cliquer <a href="http://nukeviet.vn/store/merchant/manager/">Ici</a> pour le créer.';
+$lang_module['login_creat_merchant'] = 'Si vous n\'avez pas encore un compte, cliquer <a href="https://nukeviet.vn/store/merchant/manager/">Ici</a> pour le créer.';
 $lang_module['login_success'] = 'Connection réussie, le système va passer la page dans quelques secondes';
 $lang_module['extUpd'] = 'Mise à jour de l\'application';
 $lang_module['extUpdCheck'] = 'Verifier le paquage  de la mise à jour';
@@ -122,9 +122,11 @@ $lang_module['extType_other'] = 'Autre';
 $lang_module['extType_sys'] = 'Système';
 $lang_module['extType_admin'] = 'Partie gestionnaire';
 $lang_module['install_package'] = 'Installation du paquage de l\'application';
+$lang_module['install_package_alert'] = 'Attention : L\'installation d\'un package d\'application à partir d\'un fichier compressé n\'est pas sûre, ne doit être effectuée qu\'en cas de développement ou si le fichier a une origine claire. Pour être sûr, installez l\'application depuis NukeViet Store.';
 $lang_module['install_submit'] = 'Mettre en ligne';
 $lang_module['install_error_filetype'] = 'Erreur: Fichier d\'installation doit avoir le type zip ou gz';
 $lang_module['install_error_nofile'] = 'Erreur: Fichier à mettre en ligne n\'est pas encore choisi';
+$lang_module['install_ips'] = 'Pour des raisons de sécurité, vous devez ajouter votre adresse IP à la liste des IP autorisées pour le téléchargement des packages d\'extension dans le fichier de configuration système en ouvrant le fichier config.php (ou équivalent si vous avez configuré pour le renommer) et en ajoutant votre adresse IP (%1$s) au tableau <code>extension_setup_ips</code>. Par exemple <code>$global_config[\'extension_setup_ips\'] = [\'%1$s\'];</code>. Ensuite, enregistrez le fichier et rechargez cette page pour continuer';
 $lang_module['autoinstall_install'] = 'Installer l\'application';
 $lang_module['autoinstall_nomethod'] = 'Pas encore détermine la méthode de réaliser';
 $lang_module['autoinstall_uploadedfile'] = 'Info de l\'application de mettre  ligne';
@@ -135,6 +137,7 @@ $lang_module['autoinstall_uploaded_filelist'] = 'Liste de fichier';
 $lang_module['autoinstall_uploaded_num_exists'] = 'Nombre de fichiers doublés';
 $lang_module['autoinstall_uploaded_num_invalid'] = 'Nombre de fichiers avec structure incompatible';
 $lang_module['autoinstall_error_uploadfile'] = 'Erreur: ne pas pouvoir mettre en ligne les fichier au système. Verifiez-les ou chmod le dossier tmp';
+$lang_module['autoinstall_error_uploadfile1'] = 'Erreur: Impossible de télécharger le fichier sur le système. Veuillez vérifier que la taille du fichier dépasse %s';
 $lang_module['autoinstall_error_downloaded'] = 'Erreur: Ne trouve pas le fichier mis en ligne';
 $lang_module['autoinstall_error_createfile'] = 'Erreur: N\'arrive pas à sauvegarder le nombre de fichier. Verifier-les ou chmod le dossier tmp';
 $lang_module['autoinstall_error_invalidfile'] = 'Erreur: Fichier .zip est incompatible';

@@ -1,11 +1,12 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate Thu, 17 Apr 2014 04:03:46 GMT
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
 $lang_module['general'] = 'General';
@@ -19,7 +20,7 @@ $lang_module['font_family'] = 'Font family';
 $lang_module['font_style'] = 'Font style';
 $lang_module['font_style_bold'] = 'Bold';
 $lang_module['font_style_italic'] = 'Italic';
-$lang_module['background'] ='Background';
+$lang_module['background'] = 'Background';
 $lang_module['background_imgage'] = 'Background imgage';
 $lang_module['background_imgage_repeat'] = 'Repeat';
 $lang_module['background_imgage_postion'] = 'Postion';
@@ -54,4 +55,4 @@ $lang_module['module_in_menu'] = 'Module in menu';
 
 $lang_module['save'] = 'Save configuration';
 $lang_module['exp'] = 'eg';
-$lang_module['gfont_note'] = 'Select font in the site: https://www.google.com/fonts';
+$lang_module['gfont_note'] = 'Select font in the site: <a href="https://www.google.com/fonts" target="_blank" rel="nofollow">https://www.google.com/fonts</a>';

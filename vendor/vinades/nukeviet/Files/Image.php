@@ -1,28 +1,55 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 12/28/2009 14:30
+ * NukeViet Content Management System
+ * @version 4.5
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2026 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
 namespace NukeViet\Files;
 
+use GdImage;
+
+/**
+ * NukeViet\Files\Image
+ *
+ * @package NukeViet\Files
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2026 VINADES.,JSC. All rights reserved
+ * @version 4.5.00
+ * @access public
+ */
 class Image
 {
     public $filename;
     public $is_url = false;
-    public $fileinfo = array();
+    public $fileinfo = [];
     public $gmaxX = 0;
     public $gmaxY = 0;
     public $error = '';
-    public $createImage = false;
-    public $create_Image_info = array();
+
+    /**
+     * @var GdImage|false|null
+     */
+    public $createImage;
+
+    public $create_Image_info = [];
+
+    /**
+     * @var GdImage|false|null
+     */
     public $logoimg;
+
     public $is_destroy = false;
     public $is_createWorkingImage = false;
+
+    // Thông tin ghim IP đã kiểm (chống SSRF/DNS rebinding) cho fetch URL
+    private $pin_host = '';
+    private $pin_ip = '';
+    private $pin_port = 0;
 
     const ERROR_IMAGE1 = 'The file is not a known image format';
     const ERROR_IMAGE2 = 'The file is not readable';
@@ -32,123 +59,185 @@ class Image
     const ERROR_IMAGE6 = 'Error loading Image';
 
     /**
+     * __construct()
      *
-     * @param mixed $filename
-     * @param integer $gmaxX
-     * @param integer $gmaxY
-     * @return
+     * @param string $filename
+     * @param int    $gmaxX
+     * @param int    $gmaxY
      */
     public function __construct($filename, $gmaxX = 0, $gmaxY = 0)
     {
-        if (preg_match('/(http|https|ftp):\/\//i', $filename)) {
+        if (preg_match('/^(http|https|ftp):\/\//i', $filename)) {
             $this->is_url = true;
+            if (!$this->is_safe_url_target($filename)) {
+                $this->error = 'URL target is not allowed';
+                return;
+            }
             $this->filename = $this->set_tempnam($filename);
         } else {
             $this->filename = $filename;
         }
-        $this->gmaxX = intval($gmaxX);
-        $this->gmaxY = intval($gmaxY);
+        $this->gmaxX = (int) $gmaxX;
+        $this->gmaxY = (int) $gmaxY;
         $this->error = '';
-        $this->createImage = false;
-        $this->create_Image_info = array();
-        $this->fileinfo = $this->is_image($this->filename);
-        $this->error = $this->check_file();
+        $this->create_Image_info = [];
+        $this->fileinfo = self::is_image($this->filename);
+        $this->error = self::check_file($this->fileinfo, $this->filename);
         if (empty($this->error)) {
             $this->get_createImage();
         }
     }
 
     /**
+     * is_image()
      *
-     * @param mixed $img
-     * @return
+     * @param string $img
+     * @return array
      */
-    public function is_image($img)
+    private static function is_image($img)
     {
-        $typeflag = array();
-        $typeflag[1] = array( 'type' => IMAGETYPE_GIF, 'ext' => 'gif' );
-        $typeflag[2] = array( 'type' => IMAGETYPE_JPEG, 'ext' => 'jpg' );
-        $typeflag[3] = array( 'type' => IMAGETYPE_PNG, 'ext' => 'png' );
-        $typeflag[4] = array( 'type' => IMAGETYPE_SWF, 'ext' => 'swf' );
-        $typeflag[5] = array( 'type' => IMAGETYPE_PSD, 'ext' => 'psd' );
-        $typeflag[6] = array( 'type' => IMAGETYPE_BMP, 'ext' => 'bmp' );
-        $typeflag[7] = array( 'type' => IMAGETYPE_TIFF_II, 'ext' => 'tiff' );
-        $typeflag[8] = array( 'type' => IMAGETYPE_TIFF_MM, 'ext' => 'tiff' );
-        $typeflag[9] = array( 'type' => IMAGETYPE_JPC, 'ext' => 'jpc' );
-        $typeflag[10] = array( 'type' => IMAGETYPE_JP2, 'ext' => 'jp2' );
-        $typeflag[11] = array( 'type' => IMAGETYPE_JPX, 'ext' => 'jpf' );
-        $typeflag[12] = array( 'type' => IMAGETYPE_JB2, 'ext' => 'jb2' );
-        $typeflag[13] = array( 'type' => IMAGETYPE_SWC, 'ext' => 'swc' );
-        $typeflag[14] = array( 'type' => IMAGETYPE_IFF, 'ext' => 'aiff' );
-        $typeflag[15] = array( 'type' => IMAGETYPE_WBMP, 'ext' => 'wbmp' );
-        $typeflag[16] = array( 'type' => IMAGETYPE_XBM, 'ext' => 'xbm' );
+        if (empty($img)) {
+            return [];
+        }
 
-        $imageinfo = array();
+        $typeflag = [];
+        $typeflag[1] = [
+            'type' => IMAGETYPE_GIF,
+            'ext' => 'gif'
+        ];
+        $typeflag[2] = [
+            'type' => IMAGETYPE_JPEG,
+            'ext' => 'jpg'
+        ];
+        $typeflag[3] = [
+            'type' => IMAGETYPE_PNG,
+            'ext' => 'png'
+        ];
+        $typeflag[4] = [
+            'type' => IMAGETYPE_SWF,
+            'ext' => 'swf'
+        ];
+        $typeflag[5] = [
+            'type' => IMAGETYPE_PSD,
+            'ext' => 'psd'
+        ];
+        $typeflag[6] = [
+            'type' => IMAGETYPE_BMP,
+            'ext' => 'bmp'
+        ];
+        $typeflag[7] = [
+            'type' => IMAGETYPE_TIFF_II,
+            'ext' => 'tiff'
+        ];
+        $typeflag[8] = [
+            'type' => IMAGETYPE_TIFF_MM,
+            'ext' => 'tiff'
+        ];
+        $typeflag[9] = [
+            'type' => IMAGETYPE_JPC,
+            'ext' => 'jpc'
+        ];
+        $typeflag[10] = [
+            'type' => IMAGETYPE_JP2,
+            'ext' => 'jp2'
+        ];
+        $typeflag[11] = [
+            'type' => IMAGETYPE_JPX,
+            'ext' => 'jpf'
+        ];
+        $typeflag[12] = [
+            'type' => IMAGETYPE_JB2,
+            'ext' => 'jb2'
+        ];
+        $typeflag[13] = [
+            'type' => IMAGETYPE_SWC,
+            'ext' => 'swc'
+        ];
+        $typeflag[14] = [
+            'type' => IMAGETYPE_IFF,
+            'ext' => 'aiff'
+        ];
+        $typeflag[15] = [
+            'type' => IMAGETYPE_WBMP,
+            'ext' => 'wbmp'
+        ];
+        $typeflag[16] = [
+            'type' => IMAGETYPE_XBM,
+            'ext' => 'xbm'
+        ];
+
+        defined('IMAGETYPE_WEBP') && $typeflag[18] = [
+            'type' => IMAGETYPE_WEBP,
+            'ext' => 'webp'
+        ];
+
+        $imageinfo = [];
         $file = @getimagesize($img);
         if ($file) {
+            if (!isset($typeflag[$file[2]])) {
+                return []; // type không được hỗ trợ, trả về rỗng
+            }
             $imageinfo['src'] = $img;
             $imageinfo['width'] = $file[0];
             $imageinfo['height'] = $file[1];
             $imageinfo['mime'] = $file['mime'];
             $imageinfo['type'] = $typeflag[$file[2]]['type'];
             $imageinfo['ext'] = $typeflag[$file[2]]['ext'];
-            $imageinfo['bits'] = $file['bits'];
-            $imageinfo['channels'] = isset($file['channels']) ? intval($file['channels']) : 0;
+            $imageinfo['bits'] = isset($file['bits']) ? (int) ($file['bits']) : 0;
+            $imageinfo['channels'] = isset($file['channels']) ? (int) ($file['channels']) : 0;
         }
 
         return $imageinfo;
     }
 
     /**
-     *
-     * @return
+     * set_memory_limit()
+     * @param mixed $fileinfo
      */
-    public function set_memory_limit()
+    private static function set_memory_limit($fileinfo)
     {
-        $mb = Pow(1024, 2);
-        $k64 = Pow(2, 16);
+        $mb = pow(1024, 2);
+        $k64 = pow(2, 16);
         $tweakfactor = 1.8;
-        $memoryNeeded = round(($this->fileinfo['width'] * $this->fileinfo['height'] * $this->fileinfo['bits'] * $this->fileinfo['channels'] / 8 + $k64) * $tweakfactor);
+        $memoryNeeded = round(($fileinfo['width'] * $fileinfo['height'] * $fileinfo['bits'] * $fileinfo['channels'] / 8 + $k64) * $tweakfactor);
 
-        $disable_functions = (ini_get('disable_functions') != '' and ini_get('disable_functions') != false) ? array_map('trim', preg_split("/[\s,]+/", ini_get('disable_functions'))) : array();
-        if (extension_loaded('suhosin')) {
-            $disable_functions = array_merge($disable_functions, array_map('trim', preg_split("/[\s,]+/", ini_get('suhosin.executor.func.blacklist'))));
+        $memoryHave = self::function_exists('memory_get_usage') ? @memory_get_usage() : 0;
+
+        $memoryLimitMB = (int) ini_get('memory_limit');
+        if ($memoryLimitMB < 0) {
+            return;
         }
 
-        $memoryHave = ((function_exists('memory_get_usage') and ! in_array('memory_get_usage', $disable_functions))) ? @memory_get_usage() : 0;
-
-        $memoryLimitMB = ( integer )ini_get('memory_limit');
         $memoryLimit = $memoryLimitMB * $mb;
+
         if ($memoryHave + $memoryNeeded > $memoryLimit) {
             $newLimit = $memoryLimitMB + ceil(($memoryHave + $memoryNeeded - $memoryLimit) / $mb);
-            if ((function_exists('memory_limit') and ! in_array('memory_limit', $disable_functions))) {
+            if (self::function_exists('ini_set')) {
                 ini_set('memory_limit', $newLimit . 'M');
             }
         }
     }
 
     /**
-     *
-     * @return
+     * get_createImage()
      */
-    public function get_createImage()
+    private function get_createImage()
     {
-        switch ($this->fileinfo['type']) {
-            case IMAGETYPE_GIF:
-                $this->createImage = ImageCreateFromGif($this->filename);
-                break;
-            case IMAGETYPE_JPEG:
-                $this->createImage = ImageCreateFromJpeg($this->filename);
-                break;
-            case IMAGETYPE_PNG:
-                $this->createImage = ImageCreateFromPng($this->filename);
-                break;
-            case IMAGETYPE_BMP:
-                $this->createImage = $this->ImageCreateFromBmp($this->filename);
-                break;
+        if ($this->fileinfo['type'] == IMAGETYPE_GIF) {
+            $this->createImage = imagecreatefromgif($this->filename);
+        } elseif ($this->fileinfo['type'] == IMAGETYPE_JPEG) {
+            $this->createImage = imagecreatefromjpeg($this->filename);
+        } elseif ($this->fileinfo['type'] == IMAGETYPE_PNG) {
+            $this->createImage = imagecreatefrompng($this->filename);
+        } elseif ($this->fileinfo['type'] == IMAGETYPE_BMP) {
+            $this->createImage = $this->ImageCreateFromBmp($this->filename);
+        } elseif (defined('IMAGETYPE_WEBP') and $this->fileinfo['type'] == IMAGETYPE_WEBP) {
+            $this->createImage = imagecreatefromwebp($this->filename);
+        } else {
+            $this->createImage = false;
         }
 
-        if (! $this->createImage) {
+        if (!$this->createImage) {
             $this->error = self::ERROR_IMAGE6;
         } else {
             $this->create_Image_info = $this->fileinfo;
@@ -157,47 +246,165 @@ class Image
     }
 
     /**
+     * set_tempnam()
      *
-     * @param mixed $filename
-     * @return
+     * @param string $filename
+     * @return false|string
      */
-    public function set_tempnam($filename)
+    private function set_tempnam($filename)
     {
-        $tmpfname = tempnam(NV_ROOTDIR . '/tmp', 'tmp');
-        $input = fopen($filename, 'rb');
-        $output = fopen($tmpfname, 'wb');
-        while ($data = fread($input, 1024)) {
-            fwrite($output, $data);
+        // Bắt buộc phải có curl
+        if (!function_exists('curl_init') || !function_exists('curl_exec')) {
+            return false;
+        }
+        // Bắt buộc phải xác minh host và trích xuất IP đã ghim để chống DNS rebinding
+        if (empty($this->pin_ip)) {
+            return false;
+        }
+
+        $tmpfname = tempnam(NV_ROOTDIR . '/' . NV_TEMP_DIR, 'tmp');
+        if ($tmpfname === false) {
+            return false;
+        }
+
+        $maxSize = 10 * 1024 * 1024;
+
+        $output = @fopen($tmpfname, 'wb');
+        if ($output === false) {
+            @unlink($tmpfname);
+            return false;
+        }
+
+        $written = 0;
+        $overflow = false;
+
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $filename);
+
+        // Không follow redirect để tránh SSRF qua chuyển hướng tới host nội bộ
+        curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
+
+        curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+
+        if (defined('CURLPROTO_HTTP') and defined('CURLPROTO_HTTPS')) {
+            curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+        }
+
+        // Ghim host vào IP đã xác minh để chống DNS rebinding
+        curl_setopt($ch, CURLOPT_RESOLVE, [
+            $this->pin_host . ':' . $this->pin_port . ':' . $this->pin_ip
+        ]);
+
+        $cainfo = ini_get('curl.cainfo');
+        if (empty($cainfo) and defined('NV_CERTS_DIR') and file_exists(NV_ROOTDIR . '/' . NV_CERTS_DIR . '/cacert.pem')) {
+            $cainfo = NV_ROOTDIR . '/' . NV_CERTS_DIR . '/cacert.pem';
+        }
+        if (!empty($cainfo)) {
+            curl_setopt($ch, CURLOPT_CAINFO, $cainfo);
+        }
+        curl_setopt($ch, CURLOPT_WRITEFUNCTION, function ($ch, $data) use ($output, &$written, &$overflow, $maxSize) {
+            $len = strlen($data);
+            $written += $len;
+            if ($written > $maxSize) {
+                $overflow = true;
+                return -1; // hủy tải khi vượt quá giới hạn
+            }
+            return fwrite($output, $data);
+        });
+
+        $ok = curl_exec($ch);
+        if (version_compare(PHP_VERSION, '8.0.0', '<')) {
+            curl_close($ch);
+        } else {
+            unset($ch);
         }
         fclose($output);
-        fclose($input);
+
+        if ($ok === false or $overflow or $written === 0) {
+            @unlink($tmpfname);
+            return false;
+        }
+
         return $tmpfname;
     }
 
     /**
+     * Chặn SSRF bằng cách cho phép các scheme và từ chối các dải IP riêng/dành riêng.
      *
-     * @return
+     * @param string $url
+     * @return bool
      */
-    public function check_file()
+    private function is_safe_url_target($url)
     {
-        if ($this->fileinfo == array()) {
+        $parts = parse_url($url);
+
+        if (!isset($parts['scheme']) || !in_array(strtolower($parts['scheme']), ['http', 'https'], true)) {
+            return false;
+        }
+
+        if (!isset($parts['host'])) {
+            return false;
+        }
+
+        $host = strtolower($parts['host']);
+
+        // Prevent CRLF in host
+        if (strpbrk($host, "\r\n") !== false) {
+            return false;
+        }
+
+        $pin = null;
+        if (!\NukeViet\Core\Ips::is_safe_host($host, $pin, defined('NV_DEVELOPER_MODE'))) {
+            return false;
+        }
+
+        $this->pin_host = $host;
+        $this->pin_ip = (string) $pin;
+        $this->pin_port = isset($parts['port']) ? (int) $parts['port'] : (strtolower($parts['scheme']) === 'https' ? 443 : 80);
+
+        return true;
+    }
+
+    /**
+     * check_file()
+     *
+     * @return string
+     * @param mixed $fileinfo
+     * @param mixed $filename
+     */
+    private static function check_file($fileinfo, $filename)
+    {
+        if (empty($fileinfo)) {
             return self::ERROR_IMAGE1;
         }
-        if (! is_readable($this->filename)) {
+        if (!is_readable($filename)) {
             return self::ERROR_IMAGE2;
         }
-        if ($this->fileinfo['src'] == '' || $this->fileinfo['width'] == 0 || $this->fileinfo['height'] == 0 || $this->fileinfo['mime'] == '') {
+        if (empty($fileinfo['src']) or empty($fileinfo['width']) or empty($fileinfo['height']) or empty($fileinfo['mime'])) {
             return self::ERROR_IMAGE3;
         }
-        if (! in_array($this->fileinfo['type'], array( IMAGETYPE_GIF, IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_BMP ))) {
+
+        $image_types = [IMAGETYPE_GIF, IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_BMP];
+        defined('IMAGETYPE_WEBP') && $image_types[] = IMAGETYPE_WEBP;
+        if (!in_array($fileinfo['type'], $image_types, true)) {
             return self::ERROR_IMAGE4;
         }
-        if (! preg_match('#image\/[x\-]*(jpg|jpeg|pjpeg|gif|png|bmp|ms-bmp)#is', $this->fileinfo['mime'])) {
+        if (!preg_match('#image\/[x\-]*(jpg|jpeg|pjpeg|gif|png|bmp|ms-bmp|webp)#is', $fileinfo['mime'])) {
             return self::ERROR_IMAGE5;
         }
+
         return '';
     }
 
+    /**
+     * ImageCreateFromBmp()
+     *
+     * @param string $filename
+     * @return false|GdImage
+     */
     public function ImageCreateFromBmp($filename)
     {
         // Author: DHKold
@@ -212,22 +419,72 @@ class Image
         // Fix: Correct 16bit BMP support: https://github.com/Oberto/php-image-magician
 
         // Ouverture du fichier en mode binaire
-        if (! $f1 = fopen($filename, 'rb')) {
+        if (!$f1 = fopen($filename, 'rb')) {
             return false;
         }
 
-        // 1 : Chargement des ent�tes FICHIER
+        // 1: Load FILE header
         $FILE = unpack('vfile_type/Vfile_size/Vreserved/Vbitmap_offset', fread($f1, 14));
         if ($FILE['file_type'] != 19778) {
             return false;
         }
 
-        // 2 : Chargement des ent�tes BMP
+        // 2: Load BMP header
         $BMP = unpack('Vheader_size/Vwidth/Vheight/vplanes/vbits_per_pixel' . '/Vcompression/Vsize_bitmap/Vhoriz_resolution' . '/Vvert_resolution/Vcolors_used/Vcolors_important', fread($f1, 40));
+
+        // Validate trước khi cấp phát bộ nhớ
+        $MAX_DIMENSION = 10000;
+        $MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
+
+        if ($BMP['width'] <= 0 || $BMP['height'] <= 0) {
+            fclose($f1);
+            return false;
+        }
+
+        if ($BMP['width'] > $MAX_DIMENSION || $BMP['height'] > $MAX_DIMENSION) {
+            fclose($f1);
+            return false;
+        }
+
+        // Kiểm tra bits_per_pixel hợp lệ
+        $allowed_bpp = [1, 4, 8, 16, 24];
+        if (!in_array($BMP['bits_per_pixel'], $allowed_bpp, true)) {
+            fclose($f1);
+            return false;
+        }
+
+        // Kiểm tra compression — chỉ chấp nhận BI_RGB (0) và BI_BITFIELDS (3)
+        // BI_RLE8 (1) và BI_RLE4 (2) không được hỗ trợ trong code hiện tại
+        if (!in_array($BMP['compression'], [0, 3], true)) {
+            fclose($f1);
+            return false;
+        }
+
         $BMP['colors'] = pow(2, $BMP['bits_per_pixel']);
 
         if ($BMP['size_bitmap'] == 0) {
             $BMP['size_bitmap'] = $FILE['file_size'] - $FILE['bitmap_offset'];
+        }
+
+        // Kiểm tra size_bitmap hợp lệ và không vượt giới hạn
+        if ($BMP['size_bitmap'] <= 0 || $BMP['size_bitmap'] > $MAX_FILE_SIZE) {
+            fclose($f1);
+            return false;
+        }
+
+        // Kiểm tra bitmap_offset hợp lệ (không vượt quá file_size)
+        if ($FILE['bitmap_offset'] >= $FILE['file_size']) {
+            fclose($f1);
+            return false;
+        }
+
+        // Ước tính bộ nhớ cần dùng: width * height * 4 bytes (RGBA)
+        // Nhân thêm hệ số 2 để dự phòng GD internal overhead
+        $estimated_memory = $BMP['width'] * $BMP['height'] * 4 * 2;
+        $available_memory = (int) ini_get('memory_limit') * 1024 * 1024 - memory_get_usage();
+        if ($estimated_memory > $available_memory) {
+            fclose($f1);
+            return false;
         }
 
         $BMP['bytes_per_pixel'] = $BMP['bits_per_pixel'] / 8;
@@ -240,17 +497,25 @@ class Image
             $BMP['decal'] = 0;
         }
 
-        // 3 : Chargement des couleurs de la palette
-        $PALETTE = array();
-        if ($BMP['colors'] < 16777216) {
+        // 3: Load palette
+
+        // Giới hạn màu dựa theo bits_per_pixel thực tế:  2, 16, 256
+        $maxColors = ($BMP['bits_per_pixel'] <= 8)    ? pow(2, $BMP['bits_per_pixel'])  : 0;
+
+        $PALETTE = [];
+        if ($maxColors > 0 && $BMP['colors'] <= $maxColors) {
             $PALETTE = unpack('V' . $BMP['colors'], fread($f1, $BMP['colors'] * 4));
         }
 
-        // 4 : Cr�ation de l'image
+        // 4: Tạo ảnh
         $IMG = fread($f1, $BMP['size_bitmap']);
         $VIDE = chr(0);
 
         $res = imagecreatetruecolor($BMP['width'], $BMP['height']);
+        if ($res === false) {
+            fclose($f1);
+            return false;
+        }
         $P = 0;
         $Y = $BMP['height'] - 1;
         while ($Y >= 0) {
@@ -283,15 +548,15 @@ class Image
                 } elseif ($BMP['bits_per_pixel'] == 4) {
                     $COLOR = unpack('n', $VIDE . substr($IMG, floor($P), 1));
                     if (($P * 2) % 2 == 0) {
-                        $COLOR[1] = ($COLOR[1] >> 4);
+                        $COLOR[1] >>= 4;
                     } else {
-                        $COLOR[1] = ($COLOR[1] & 0x0F);
+                        $COLOR[1] &= 0x0F;
                     }
                     $COLOR[1] = $PALETTE[$COLOR[1] + 1];
                 } elseif ($BMP['bits_per_pixel'] == 1) {
                     $COLOR = unpack('n', $VIDE . substr($IMG, floor($P), 1));
                     if (($P * 8) % 8 == 0) {
-                        $COLOR[1] = $COLOR[1] >> 7;
+                        $COLOR[1] >>= 7;
                     } elseif (($P * 8) % 8 == 1) {
                         $COLOR[1] = ($COLOR[1] & 0x40) >> 6;
                     } elseif (($P * 8) % 8 == 2) {
@@ -305,7 +570,7 @@ class Image
                     } elseif (($P * 8) % 8 == 6) {
                         $COLOR[1] = ($COLOR[1] & 0x2) >> 1;
                     } elseif (($P * 8) % 8 == 7) {
-                        $COLOR[1] = ($COLOR[1] & 0x1);
+                        $COLOR[1] &= 0x1;
                     }
                     $COLOR[1] = $PALETTE[$COLOR[1] + 1];
                 } else {
@@ -313,11 +578,11 @@ class Image
                 }
 
                 imagesetpixel($res, $X, $Y, $COLOR[1]);
-                $X++;
+                ++$X;
                 $P += $BMP['bytes_per_pixel'];
             }
 
-            $Y--;
+            --$Y;
             $P += $BMP['decal'];
         }
 
@@ -327,20 +592,26 @@ class Image
         return $res;
     }
 
+    /**
+     * GD2BMPstring()
+     *
+     * @param mixed $gd_image
+     * @return string
+     */
     public function GD2BMPstring(&$gd_image)
     {
         // Author: James Heinrich
         // Purpose: Save file as type bmp
         // Param in: The image canvas (passed as ref)
 
-        $imageX = ImageSX($gd_image);
-        $imageY = ImageSY($gd_image);
+        $imageX = imagesx($gd_image);
+        $imageY = imagesy($gd_image);
 
         $BMP = '';
-        for ($y = ($imageY - 1); $y >= 0; $y--) {
+        for ($y = ($imageY - 1); $y >= 0; --$y) {
             $thisline = '';
-            for ($x = 0; $x < $imageX; $x++) {
-                $argb = ImageColorsForIndex($gd_image, @ImageColorAt($gd_image, $x, $y));
+            for ($x = 0; $x < $imageX; ++$x) {
+                $argb = imagecolorsforindex($gd_image, @imagecolorat($gd_image, $x, $y));
                 $thisline .= chr($argb['blue']) . chr($argb['green']) . chr($argb['red']);
             }
             while (strlen($thisline) % 4) {
@@ -373,23 +644,31 @@ class Image
         return $BITMAPFILEHEADER . $BITMAPINFOHEADER . $BMP;
     }
 
+    /**
+     * LittleEndian2String()
+     *
+     * @param int $number
+     * @param int $minbytes
+     * @return string
+     */
     public function LittleEndian2String($number, $minbytes = 1)
     {
         // Author: James Heinrich
         // Purpose: BMP SUPPORT (SAVING)
         $intstring = '';
         while ($number > 0) {
-            $intstring = $intstring . chr($number & 255);
+            $intstring .= chr($number & 255);
             $number >>= 8;
         }
+
         return str_pad($intstring, $minbytes, "\x00", STR_PAD_RIGHT);
     }
 
     /**
+     * resizeXY()
      *
-     * @param integer $maxX
-     * @param integer $maxY
-     * @return
+     * @param int $maxX
+     * @param int $maxY
      */
     public function resizeXY($maxX = 0, $maxY = 0)
     {
@@ -397,8 +676,8 @@ class Image
             if ($this->is_destroy) {
                 $this->get_createImage();
             }
-            $maxX = intval($maxX);
-            $maxY = intval($maxY);
+            $maxX = (int) $maxX;
+            $maxY = (int) $maxY;
             if ($maxX > $this->gmaxX and $this->gmaxX != 0) {
                 $maxX = $this->gmaxX;
             }
@@ -411,7 +690,7 @@ class Image
             if ($maxY < 0) {
                 $maxY = 0;
             }
-            if (($maxX != 0 || $maxY != 0) and ($maxX != $this->create_Image_info['width'] || $maxY != $this->create_Image_info['height'])) {
+            if (($maxX != 0 or $maxY != 0) and ($maxX != $this->create_Image_info['width'] or $maxY != $this->create_Image_info['height'])) {
                 if ($maxX >= $maxY) {
                     $newwidth = $maxX;
                     $newheight = ceil($maxX * $this->create_Image_info['height'] / $this->create_Image_info['width']);
@@ -429,21 +708,22 @@ class Image
                         $newwidth = $maxX;
                     }
                 }
-                $workingImage = function_exists('ImageCreateTrueColor') ? ImageCreateTrueColor($newwidth, $newheight) : ImageCreate($newwidth, $newheight);
+                $workingImage = self::function_exists('ImageCreateTrueColor') ? imagecreatetruecolor($newwidth, $newheight) : imagecreate($newwidth, $newheight);
                 if ($workingImage != false) {
                     $this->is_createWorkingImage = true;
-                    $this->set_memory_limit();
+                    self::set_memory_limit($this->fileinfo);
 
                     $transparent_index = imagecolortransparent($this->createImage);
-                    if ($transparent_index >= 0) {
-                        $t_c = imagecolorsforindex($this->createImage, $transparent_index);
+                    $color_count = imagecolorstotal($this->createImage);
+                    if ($transparent_index >= 0 and $color_count > 0) {
+                        $t_c = imagecolorsforindex($this->createImage, min($transparent_index, $color_count - 1));
                         $transparent_index = imagecolorallocate($workingImage, $t_c['red'], $t_c['green'], $t_c['blue']);
                         if (false !== $transparent_index and imagefill($workingImage, 0, 0, $transparent_index)) {
                             imagecolortransparent($workingImage, $transparent_index);
                         }
                     }
 
-                    if ($this->fileinfo['type'] == IMAGETYPE_PNG) {
+                    if ($this->fileinfo['type'] == IMAGETYPE_PNG or (defined('IMAGETYPE_WEBP') and $this->fileinfo['type'] == IMAGETYPE_WEBP)) {
                         if (imagealphablending($workingImage, false)) {
                             $transparency = imagecolorallocatealpha($workingImage, 0, 0, 0, 127);
                             if (false !== $transparency and imagefill($workingImage, 0, 0, $transparency)) {
@@ -452,7 +732,7 @@ class Image
                         }
                     }
 
-                    if (ImageCopyResampled($workingImage, $this->createImage, 0, 0, 0, 0, $newwidth, $newheight, $this->create_Image_info['width'], $this->create_Image_info['height'])) {
+                    if (imagecopyresampled($workingImage, $this->createImage, 0, 0, 0, 0, $newwidth, $newheight, $this->create_Image_info['width'], $this->create_Image_info['height'])) {
                         $this->createImage = $workingImage;
                         $this->create_Image_info['width'] = $newwidth;
                         $this->create_Image_info['height'] = $newheight;
@@ -463,9 +743,9 @@ class Image
     }
 
     /**
+     * resizePercent()
      *
-     * @param integer $percent
-     * @return
+     * @param int $percent
      */
     public function resizePercent($percent = 0)
     {
@@ -473,7 +753,7 @@ class Image
             if ($this->is_destroy) {
                 $this->get_createImage();
             }
-            $percent = intval($percent);
+            $percent = (int) $percent;
             if ($percent <= 0) {
                 $percent = 100;
             }
@@ -485,7 +765,7 @@ class Image
             if ($Y > $this->gmaxY and $this->gmaxY != 0) {
                 $Y = $this->gmaxY;
             }
-            if ($X != $this->create_Image_info['width'] || $Y != $this->create_Image_info['height']) {
+            if ($X != $this->create_Image_info['width'] or $Y != $this->create_Image_info['height']) {
                 if ($X >= $Y) {
                     $newwidth = $X;
                     $newheight = ceil($X * $this->create_Image_info['height'] / $this->create_Image_info['width']);
@@ -503,10 +783,10 @@ class Image
                         $newwidth = $X;
                     }
                 }
-                $workingImage = function_exists('ImageCreateTrueColor') ? ImageCreateTrueColor($newwidth, $newheight) : ImageCreate($newwidth, $newheight);
+                $workingImage = self::function_exists('ImageCreateTrueColor') ? imagecreatetruecolor($newwidth, $newheight) : imagecreate($newwidth, $newheight);
                 if ($workingImage != false) {
                     $this->is_createWorkingImage = true;
-                    $this->set_memory_limit();
+                    self::set_memory_limit($this->fileinfo);
 
                     $transparent_index = imagecolortransparent($this->createImage);
                     if ($transparent_index >= 0) {
@@ -517,7 +797,7 @@ class Image
                         }
                     }
 
-                    if ($this->fileinfo['type'] == IMAGETYPE_PNG) {
+                    if ($this->fileinfo['type'] == IMAGETYPE_PNG or (defined('IMAGETYPE_WEBP') and $this->fileinfo['type'] == IMAGETYPE_WEBP)) {
                         if (imagealphablending($workingImage, false)) {
                             $transparency = imagecolorallocatealpha($workingImage, 0, 0, 0, 127);
                             if (false !== $transparency and imagefill($workingImage, 0, 0, $transparency)) {
@@ -526,7 +806,7 @@ class Image
                         }
                     }
 
-                    if (ImageCopyResampled($workingImage, $this->createImage, 0, 0, 0, 0, $newwidth, $newheight, $this->create_Image_info['width'], $this->create_Image_info['height'])) {
+                    if (imagecopyresampled($workingImage, $this->createImage, 0, 0, 0, 0, $newwidth, $newheight, $this->create_Image_info['width'], $this->create_Image_info['height'])) {
                         $this->createImage = $workingImage;
                         $this->create_Image_info['width'] = $newwidth;
                         $this->create_Image_info['height'] = $newheight;
@@ -537,12 +817,12 @@ class Image
     }
 
     /**
+     * cropFromLeft()
      *
-     * @param mixed $leftX
-     * @param mixed $leftY
-     * @param mixed $newwidth
-     * @param mixed $newheight
-     * @return
+     * @param int $leftX
+     * @param int $leftY
+     * @param int $newwidth
+     * @param int $newheight
      */
     public function cropFromLeft($leftX, $leftY, $newwidth, $newheight)
     {
@@ -551,27 +831,27 @@ class Image
                 $this->get_createImage();
             }
 
-            $leftX = intval($leftX);
-            $leftY = intval($leftY);
-            $newwidth = intval($newwidth);
-            $newheight = intval($newheight);
-            if ($leftX < 0 || $leftX >= $this->create_Image_info['width']) {
+            $leftX = (int) $leftX;
+            $leftY = (int) $leftY;
+            $newwidth = (int) $newwidth;
+            $newheight = (int) $newheight;
+            if ($leftX < 0 or $leftX >= $this->create_Image_info['width']) {
                 $leftX = 0;
             }
-            if ($leftY < 0 || $leftY >= $this->create_Image_info['height']) {
+            if ($leftY < 0 or $leftY >= $this->create_Image_info['height']) {
                 $leftY = 0;
             }
-            if ($newwidth <= 0 || ($newwidth + $leftX > $this->create_Image_info['width'])) {
+            if ($newwidth <= 0 or ($newwidth + $leftX > $this->create_Image_info['width'])) {
                 $newwidth = $this->create_Image_info['width'] - $leftX;
             }
-            if ($newheight <= 0 || ($newheight + $leftY > $this->create_Image_info['height'])) {
+            if ($newheight <= 0 or ($newheight + $leftY > $this->create_Image_info['height'])) {
                 $newheight = $this->create_Image_info['height'] - $leftY;
             }
-            if ($newwidth != $this->create_Image_info['width'] || $newheight != $this->create_Image_info['height']) {
-                $workingImage = function_exists('ImageCreateTrueColor') ? ImageCreateTrueColor($newwidth, $newheight) : ImageCreate($newwidth, $newheight);
+            if ($newwidth != $this->create_Image_info['width'] or $newheight != $this->create_Image_info['height']) {
+                $workingImage = self::function_exists('ImageCreateTrueColor') ? imagecreatetruecolor($newwidth, $newheight) : imagecreate($newwidth, $newheight);
                 if ($workingImage != false) {
                     $this->is_createWorkingImage = true;
-                    $this->set_memory_limit();
+                    self::set_memory_limit($this->fileinfo);
 
                     $transparent_index = imagecolortransparent($this->createImage);
                     if ($transparent_index >= 0) {
@@ -582,7 +862,7 @@ class Image
                         }
                     }
 
-                    if ($this->fileinfo['type'] == IMAGETYPE_PNG) {
+                    if ($this->fileinfo['type'] == IMAGETYPE_PNG or (defined('IMAGETYPE_WEBP') and $this->fileinfo['type'] == IMAGETYPE_WEBP)) {
                         if (imagealphablending($workingImage, false)) {
                             $transparency = imagecolorallocatealpha($workingImage, 0, 0, 0, 127);
                             if (false !== $transparency and imagefill($workingImage, 0, 0, $transparency)) {
@@ -591,7 +871,7 @@ class Image
                         }
                     }
 
-                    if (ImageCopyResampled($workingImage, $this->createImage, 0, 0, $leftX, $leftY, $newwidth, $newheight, $newwidth, $newheight)) {
+                    if (imagecopyresampled($workingImage, $this->createImage, 0, 0, $leftX, $leftY, $newwidth, $newheight, $newwidth, $newheight)) {
                         $this->createImage = $workingImage;
                         $this->create_Image_info['width'] = $newwidth;
                         $this->create_Image_info['height'] = $newheight;
@@ -602,10 +882,68 @@ class Image
     }
 
     /**
+     * cropFromTop()
      *
-     * @param mixed $newwidth
-     * @param mixed $newheight
-     * @return
+     * @param int $newwidth
+     * @param int $newheight
+     */
+    public function cropFromTop($newwidth, $newheight)
+    {
+        if (empty($this->error)) {
+            if ($this->is_destroy) {
+                $this->get_createImage();
+            }
+
+            $newwidth = (int) $newwidth;
+            $newheight = (int) $newheight;
+            if ($newwidth <= 0 or $newwidth >= $this->create_Image_info['width']) {
+                $newwidth = $this->create_Image_info['width'];
+            }
+            if ($newheight <= 0 or $newheight >= $this->create_Image_info['height']) {
+                $newheight = $this->create_Image_info['height'];
+            }
+
+            if ($newwidth < $this->create_Image_info['width'] or $newheight < $this->create_Image_info['height']) {
+                $leftX = 0;
+                $leftY = 0;
+                $workingImage = self::function_exists('ImageCreateTrueColor') ? imagecreatetruecolor($newwidth, $newheight) : imagecreate($newwidth, $newheight);
+                if ($workingImage != false) {
+                    $this->is_createWorkingImage = true;
+                    self::set_memory_limit($this->fileinfo);
+
+                    $transparent_index = imagecolortransparent($this->createImage);
+                    if ($transparent_index >= 0) {
+                        $t_c = imagecolorsforindex($this->createImage, $transparent_index);
+                        $transparent_index = imagecolorallocate($workingImage, $t_c['red'], $t_c['green'], $t_c['blue']);
+                        if (false !== $transparent_index and imagefill($workingImage, 0, 0, $transparent_index)) {
+                            imagecolortransparent($workingImage, $transparent_index);
+                        }
+                    }
+
+                    if ($this->fileinfo['type'] == IMAGETYPE_PNG or (defined('IMAGETYPE_WEBP') and $this->fileinfo['type'] == IMAGETYPE_WEBP)) {
+                        if (imagealphablending($workingImage, false)) {
+                            $transparency = imagecolorallocatealpha($workingImage, 0, 0, 0, 127);
+                            if (false !== $transparency and imagefill($workingImage, 0, 0, $transparency)) {
+                                imagesavealpha($workingImage, true);
+                            }
+                        }
+                    }
+
+                    if (imagecopyresampled($workingImage, $this->createImage, 0, 0, $leftX, $leftY, $newwidth, $newheight, $newwidth, $newheight)) {
+                        $this->createImage = $workingImage;
+                        $this->create_Image_info['width'] = $newwidth;
+                        $this->create_Image_info['height'] = $newheight;
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * cropFromCenter()
+     *
+     * @param int $newwidth
+     * @param int $newheight
      */
     public function cropFromCenter($newwidth, $newheight)
     {
@@ -614,21 +952,21 @@ class Image
                 $this->get_createImage();
             }
 
-            $newwidth = intval($newwidth);
-            $newheight = intval($newheight);
-            if ($newwidth <= 0 || $newwidth > $this->create_Image_info['width']) {
+            $newwidth = (int) $newwidth;
+            $newheight = (int) $newheight;
+            if ($newwidth <= 0 or $newwidth > $this->create_Image_info['width']) {
                 $newwidth = $this->create_Image_info['width'];
             }
-            if ($newheight <= 0 || $newheight > $this->create_Image_info['height']) {
+            if ($newheight <= 0 or $newheight > $this->create_Image_info['height']) {
                 $newheight = $this->create_Image_info['height'];
             }
-            if ($newwidth < $this->create_Image_info['width'] || $newheight < $this->create_Image_info['height']) {
+            if ($newwidth < $this->create_Image_info['width'] or $newheight < $this->create_Image_info['height']) {
                 $leftX = ($this->create_Image_info['width'] - $newwidth) / 2;
                 $leftY = ($this->create_Image_info['height'] - $newheight) / 2;
-                $workingImage = function_exists('ImageCreateTrueColor') ? ImageCreateTrueColor($newwidth, $newheight) : ImageCreate($newwidth, $newheight);
+                $workingImage = self::function_exists('ImageCreateTrueColor') ? imagecreatetruecolor($newwidth, $newheight) : imagecreate($newwidth, $newheight);
                 if ($workingImage != false) {
                     $this->is_createWorkingImage = true;
-                    $this->set_memory_limit();
+                    self::set_memory_limit($this->fileinfo);
 
                     $transparent_index = imagecolortransparent($this->createImage);
                     if ($transparent_index >= 0) {
@@ -639,7 +977,7 @@ class Image
                         }
                     }
 
-                    if ($this->fileinfo['type'] == IMAGETYPE_PNG) {
+                    if ($this->fileinfo['type'] == IMAGETYPE_PNG or (defined('IMAGETYPE_WEBP') and $this->fileinfo['type'] == IMAGETYPE_WEBP)) {
                         if (imagealphablending($workingImage, false)) {
                             $transparency = imagecolorallocatealpha($workingImage, 0, 0, 0, 127);
                             if (false !== $transparency and imagefill($workingImage, 0, 0, $transparency)) {
@@ -648,7 +986,7 @@ class Image
                         }
                     }
 
-                    if (ImageCopyResampled($workingImage, $this->createImage, 0, 0, $leftX, $leftY, $newwidth, $newheight, $newwidth, $newheight)) {
+                    if (imagecopyresampled($workingImage, $this->createImage, 0, 0, $leftX, $leftY, $newwidth, $newheight, $newwidth, $newheight)) {
                         $this->createImage = $workingImage;
                         $this->create_Image_info['width'] = $newwidth;
                         $this->create_Image_info['height'] = $newheight;
@@ -659,13 +997,13 @@ class Image
     }
 
     /**
+     * addstring()
      *
-     * @param mixed $string
+     * @param string $string
      * @param string $align
      * @param string $valign
      * @param string $font
-     * @param integer $fsize
-     * @return
+     * @param int    $fsize
      */
     public function addstring($string, $align = 'right', $valign = 'bottom', $font = '', $fsize = 2)
     {
@@ -675,11 +1013,34 @@ class Image
             }
 
             if ($string != '') {
-                $this->set_memory_limit();
+                self::set_memory_limit($this->fileinfo);
 
-                if ($font == '') {
-                    $font = NV_ROOTDIR . '/includes/fonts/Pixelation.ttf';
+                $defaultFont = NV_ROOTDIR . '/includes/fonts/Pixelation.ttf';
+                if (empty($font)) {
+                    $font = $defaultFont;
+                } else {
+                    // Resolve đường dẫn thực tế, loại bỏ ../ và symlink
+                    $realFont = realpath($font);
+
+                    // Phải nằm trong thư mục fonts của project
+                    $allowedFontDir = realpath(NV_ROOTDIR . '/includes/fonts');
+
+                    if (
+                        $realFont === false                              // file không tồn tại
+                        || $allowedFontDir === false                     // thư mục fonts không tồn tại
+                        || !str_starts_with($realFont, $allowedFontDir . DIRECTORY_SEPARATOR) // nằm ngoài thư mục fonts
+                        || !in_array(strtolower(pathinfo($realFont, PATHINFO_EXTENSION)), ['ttf', 'otf'], true) // không phải font file
+                        || !is_readable($realFont)                       // không đọc được
+                    ) {
+                        // Fallback về font mặc định thay vì báo lỗi
+                        // để không làm gián đoạn luồng xử lý ảnh
+                        $font = $defaultFont;
+                    } else {
+                        $font = $realFont;
+                    }
                 }
+
+
                 $bbox = imagettfbbox($fsize, 0, $font, $string);
                 $string_width = $bbox[2] - $bbox[0];
                 $string_height = $bbox[1] - $bbox[7];
@@ -714,34 +1075,57 @@ class Image
     }
 
     /**
+     * addlogo()
      *
-     * @param mixed $logo
+     * @param string $logo
      * @param string $align
      * @param string $valign
-     * @return
+     * @param array  $config_logo
      */
-    public function addlogo($logo, $align = 'right', $valign = 'bottom', $config_logo = array())
+    public function addlogo($logo, $align = 'right', $valign = 'bottom', $config_logo = [])
     {
         if (empty($this->error)) {
             if ($this->is_destroy) {
                 $this->get_createImage();
             }
 
-            $logo_info = $this->is_image($logo);
-            if ($logo_info != array() and $logo_info['width'] != 0 and $logo_info['height'] != 0 and in_array($logo_info['type'], array( IMAGETYPE_GIF, IMAGETYPE_JPEG, IMAGETYPE_PNG )) and preg_match("#image\/[x\-]*(jpg|jpeg|pjpeg|gif|png)#is", $logo_info['mime'])) {
-                $this->set_memory_limit();
+            // Chặn SSRF nếu $logo là URL
+            if (preg_match('/^(http|https|ftp):\\/\\//i', $logo)) {
+                if (!$this->is_safe_url_target($logo)) {
+                    return;
+                }
+                // Tải về file tạm, dùng file tạm thay vì URL trực tiếp
+                $logo = $this->set_tempnam($logo);
+                if ($logo === false) {
+                    return;
+                }
+                $is_temp_logo = true;
+            } else {
+                $is_temp_logo = false;
+            }
+
+            $logo_info = self::is_image($logo);
+            $image_types = [IMAGETYPE_GIF, IMAGETYPE_JPEG, IMAGETYPE_PNG];
+            defined('IMAGETYPE_WEBP') && $image_types[] = IMAGETYPE_WEBP;
+
+            if (
+                $logo_info != [] and $logo_info['width'] != 0 and $logo_info['height'] != 0
+                and in_array($logo_info['type'], $image_types, true)
+                and preg_match("#image\/[x\-]*(jpg|jpeg|pjpeg|gif|png|webp)#is", $logo_info['mime'])
+            ) {
+                self::set_memory_limit($this->fileinfo);
 
                 if (isset($config_logo['w']) and isset($config_logo['h'])) {
-                    $dst_w = $config_logo['w'];
-                    $dst_h = $config_logo['h'];
+                    $dst_w = max(1, (int) $config_logo['w']);
+                    $dst_h = max(1, (int) $config_logo['h']);
                 } else {
                     $dst_w = $logo_info['width'];
                     $dst_h = $logo_info['height'];
                 }
 
                 if (isset($config_logo['x']) and isset($config_logo['y'])) {
-                    $X = $config_logo['x'];
-                    $Y = $config_logo['y'];
+                    $X = max(0, (int) $config_logo['x']);
+                    $Y = max(0, (int) $config_logo['y']);
                 } else {
                     switch ($align) {
                         case 'left':
@@ -765,8 +1149,8 @@ class Image
                     }
                 }
 
-                if ($X + $dst_w <= $this->create_Image_info['width']  and $Y + $dst_h <= $this->create_Image_info['height']) {
-                    if ($this->fileinfo['type'] == IMAGETYPE_PNG and ! $this->is_createWorkingImage) {
+                if ($X + $dst_w <= $this->create_Image_info['width'] and $Y + $dst_h <= $this->create_Image_info['height']) {
+                    if (($this->fileinfo['type'] == IMAGETYPE_PNG or (defined('IMAGETYPE_WEBP') and $this->fileinfo['type'] == IMAGETYPE_WEBP)) and !$this->is_createWorkingImage) {
                         if (imagealphablending($this->createImage, false)) {
                             $transparency = imagecolorallocatealpha($this->createImage, 0, 0, 0, 127);
                             if (false !== $transparency and imagefill($this->createImage, 0, 0, $transparency)) {
@@ -777,31 +1161,31 @@ class Image
 
                     imagealphablending($this->createImage, true);
 
-                    switch ($logo_info['type']) {
-                        case IMAGETYPE_GIF:
-                            $this->logoimg = ImageCreateFromGif($logo);
-                            break;
-                        case IMAGETYPE_JPEG:
-                            $this->logoimg = ImageCreateFromJpeg($logo);
-                            break;
-                        case IMAGETYPE_PNG:
-                            $this->logoimg = ImageCreateFromPng($logo);
-                            break;
-                        case IMAGETYPE_BMP:
-                            $this->logoimg = $this->ImageCreateFromBmp($logo);
-                            break;
+                    if ($logo_info['type'] == IMAGETYPE_GIF) {
+                        $this->logoimg = imagecreatefromgif($logo);
+                    } elseif ($logo_info['type'] == IMAGETYPE_JPEG) {
+                        $this->logoimg = imagecreatefromjpeg($logo);
+                    } elseif ($logo_info['type'] == IMAGETYPE_PNG) {
+                        $this->logoimg = imagecreatefrompng($logo);
+                    } elseif (defined('IMAGETYPE_WEBP') and $logo_info['type'] == IMAGETYPE_WEBP) {
+                        $this->logoimg = imagecreatefromwebp($logo);
                     }
 
-                    ImageCopyResampled($this->createImage, $this->logoimg, $X, $Y, 0, 0, $dst_w, $dst_h, $logo_info['width'], $logo_info['height']);
+                    imagecopyresampled($this->createImage, $this->logoimg, $X, $Y, 0, 0, $dst_w, $dst_h, $logo_info['width'], $logo_info['height']);
                 }
+            }
+
+            // Xóa file tạm sau khi dùng xong
+            if ($is_temp_logo and file_exists($logo)) {
+                unlink($logo);
             }
         }
     }
 
     /**
+     * rotate()
      *
-     * @param mixed $direction
-     * @return
+     * @param int $direction
      */
     public function rotate($direction)
     {
@@ -810,24 +1194,25 @@ class Image
                 $this->get_createImage();
             }
 
-            $direction = intval($direction);
+            $direction = (int) $direction;
             $direction = 360 - $direction % 360;
             if ($direction != 0 and $direction != 360) {
-                $this->set_memory_limit();
+                self::set_memory_limit($this->fileinfo);
                 $transColor = imagecolorallocatealpha($this->createImage, 255, 255, 255, 127);
                 $workingImage = imagerotate($this->createImage, $direction, $transColor);
-                imagealphablending($workingImage, true);
-                imagesavealpha($workingImage, true);
-                $this->createImage = $workingImage;
-                $this->create_Image_info['width'] = imagesX($this->createImage);
-                $this->create_Image_info['height'] = imagesY($this->createImage);
+                if ($workingImage !== false) {
+                    imagealphablending($workingImage, true);
+                    imagesavealpha($workingImage, true);
+                    $this->createImage = $workingImage;
+                    $this->create_Image_info['width'] = imagesx($this->createImage);
+                    $this->create_Image_info['height'] = imagesy($this->createImage);
+                }
             }
         }
     }
 
     /**
-     *
-     * @return
+     * reflection()
      */
     public function reflection()
     {
@@ -835,35 +1220,37 @@ class Image
             if ($this->is_destroy) {
                 $this->get_createImage();
             }
-            $this->set_memory_limit();
+            self::set_memory_limit($this->fileinfo);
 
             $newheight = $this->create_Image_info['height'] + ($this->create_Image_info['height'] / 2);
             $newwidth = $this->create_Image_info['width'];
-            $workingImage = function_exists('ImageCreateTrueColor') ? ImageCreateTrueColor($newwidth, $newheight) : ImageCreate($newwidth, $newheight);
-            imagealphablending($workingImage, false);
-            imagesavealpha($workingImage, true);
-            imagecopy($workingImage, $this->createImage, 0, 0, 0, 0, $this->create_Image_info['width'], $this->create_Image_info['height']);
-            $reflection_height = $this->create_Image_info['height'] / 2;
-            $alpha_step = 80 / $reflection_height;
-            for ($y = 1; $y <= $reflection_height; ++$y) {
-                for ($x = 0; $x < $newwidth; ++$x) {
-                    $rgba = imagecolorat($this->createImage, $x, $this->create_Image_info['height'] - $y);
-                    $alpha = ($rgba & 0x7F000000) >> 24;
-                    $alpha = max($alpha, 47 + ($y * $alpha_step));
-                    $rgba = imagecolorsforindex($this->createImage, $rgba);
-                    $rgba = imagecolorallocatealpha($workingImage, $rgba['red'], $rgba['green'], $rgba['blue'], $alpha);
-                    imagesetpixel($workingImage, $x, $this->create_Image_info['height'] + $y - 1, $rgba);
+            $workingImage = self::function_exists('ImageCreateTrueColor') ? imagecreatetruecolor($newwidth, $newheight) : imagecreate($newwidth, $newheight);
+            if ($workingImage !== false) {
+                imagealphablending($workingImage, false);
+                imagesavealpha($workingImage, true);
+                imagecopy($workingImage, $this->createImage, 0, 0, 0, 0, $this->create_Image_info['width'], $this->create_Image_info['height']);
+                $reflection_height = $this->create_Image_info['height'] / 2;
+                $alpha_step = 80 / $reflection_height;
+                for ($y = 1; $y <= $reflection_height; ++$y) {
+                    for ($x = 0; $x < $newwidth; ++$x) {
+                        $rgba = imagecolorat($this->createImage, $x, $this->create_Image_info['height'] - $y);
+                        $alpha = ($rgba & 0x7F000000) >> 24;
+                        $alpha = max($alpha, 47 + ($y * $alpha_step));
+                        $rgba = imagecolorsforindex($this->createImage, $rgba);
+                        $rgba = imagecolorallocatealpha($workingImage, $rgba['red'], $rgba['green'], $rgba['blue'], $alpha);
+                        imagesetpixel($workingImage, $x, $this->create_Image_info['height'] + $y - 1, $rgba);
+                    }
                 }
+                $this->createImage = $workingImage;
+                $this->create_Image_info['height'] = $newheight;
             }
-            $this->createImage = $workingImage;
-            $this->create_Image_info['height'] = $newheight;
         }
     }
 
     /**
+     * show()
      *
-     * @param integer $quality
-     * @return
+     * @param int $quality
      */
     public function show($quality = 100)
     {
@@ -873,46 +1260,146 @@ class Image
             }
 
             header('Content-type: ' . $this->create_Image_info['mime']);
-            switch ($this->create_Image_info['type']) {
-                case IMAGETYPE_GIF:
-                    ImageGif($this->createImage);
-                    break;
-
-                case IMAGETYPE_JPEG:
-                    ImageJpeg($this->createImage, null, $quality);
-                    break;
-
-                case IMAGETYPE_PNG:
-                    $quality = round(($quality / 100) * 10);
-                    if ($quality < 1) {
-                        $quality = 1;
-                    } elseif ($quality > 10) {
-                        $quality = 10;
-                    }
-                    $quality = 10 - $quality;
-
-                    ImagePng($this->createImage, $quality);
-                    break;
+            if ($this->create_Image_info['type'] == IMAGETYPE_GIF) {
+                imagegif($this->createImage, null);
+            } elseif ($this->create_Image_info['type'] == IMAGETYPE_JPEG) {
+                imagejpeg($this->createImage, null, $quality);
+            } elseif ($this->create_Image_info['type'] == IMAGETYPE_PNG) {
+                $quality = round(($quality / 100) * 10);
+                $quality < 1 && $quality = 1;
+                $quality > 10 && $quality = 10;
+                $quality = 10 - $quality;
+                imagepng($this->createImage, null, $quality);
+            } elseif (defined('IMAGETYPE_WEBP') and $this->create_Image_info['type'] == IMAGETYPE_WEBP) {
+                imagewebp($this->createImage, null, $quality);
             }
+
             $this->close();
         }
     }
 
     /**
+     * base64data()
      *
-     * @param mixed $path
-     * @param string $newname
-     * @param integer $quality
-     * @return
+     * @param int $quality
+     * @return (false|int|string)[]|void
      */
-    public function save($path, $newname = '', $quality = 100)
+    public function base64data($quality = 100)
     {
         if (empty($this->error)) {
             if ($this->is_destroy) {
                 $this->get_createImage();
             }
 
-            if (is_dir($path) and is_writeable($path)) {
+            ob_start();
+            if ($this->create_Image_info['type'] == IMAGETYPE_GIF) {
+                imagegif($this->createImage, null);
+            } elseif ($this->create_Image_info['type'] == IMAGETYPE_JPEG) {
+                imagejpeg($this->createImage, null, $quality);
+            } elseif ($this->create_Image_info['type'] == IMAGETYPE_PNG) {
+                $quality = round(($quality / 100) * 10);
+                $quality < 1 && $quality = 1;
+                $quality > 10 && $quality = 10;
+                $quality = 10 - $quality;
+                imagepng($this->createImage, null, $quality);
+            } elseif (defined('IMAGETYPE_WEBP') and $this->create_Image_info['type'] == IMAGETYPE_WEBP) {
+                imagewebp($this->createImage, null, $quality);
+            }
+            $ImageData = ob_get_contents();
+            $ImageDataLength = ob_get_length();
+
+            // Map IMAGETYPE_* → mime string chính xác
+            $mimeMap = [
+                IMAGETYPE_GIF  => 'image/gif',
+                IMAGETYPE_JPEG => 'image/jpeg',
+                IMAGETYPE_PNG  => 'image/png',
+                IMAGETYPE_BMP  => 'image/bmp',
+            ];
+            defined('IMAGETYPE_WEBP') && $mimeMap[IMAGETYPE_WEBP] = 'image/webp';
+
+            // Lấy mime theo type hiện tại, fallback về fileinfo nếu không có trong map
+            $mime = isset($mimeMap[$this->create_Image_info['type']]) ? $mimeMap[$this->create_Image_info['type']] : $this->create_Image_info['mime'];
+
+            $this->close();
+            ob_end_clean();
+
+            return [
+                'data:' . $mime . ';base64, ' . base64_encode($ImageData),
+                $ImageDataLength
+            ];
+        }
+    }
+
+    /**
+     * Destroy()
+     */
+    private function Destroy()
+    {
+        $this->logoimg = null;
+        $this->createImage = null;
+
+        $this->is_destroy = true;
+    }
+
+    /**
+     * createFilename()
+     *
+     * @param mixed  $name
+     * @param string $ext
+     * @return string
+     */
+    public static function createFilename($name, $ext = '')
+    {
+        $name = basename($name); // Fix Path Traversal
+        $newname = preg_replace('/^\W+|\W+$/', '', $name);
+        $newname = preg_replace('/[ ]+/', '_', $newname);
+        $newname = strtolower(preg_replace('/[^\w\-\.]/', '', $newname)); // Fix logic Regex
+
+        $extension = pathinfo($newname, PATHINFO_EXTENSION);
+        $newname = pathinfo($newname, PATHINFO_FILENAME);
+
+        !empty($ext) && $extension = $ext;
+
+        return $newname . ($extension !== '' ? '.' . $extension : '');
+    }
+
+    /**
+     * save()
+     *
+     * @param string $path
+     * @param string $newname
+     * @param int    $quality
+     * @param int    $newtype
+     */
+    public function save($path, $newname = '', $quality = 100, $newtype = 0)
+    {
+        if (empty($this->error)) {
+            if ($this->is_destroy) {
+                $this->get_createImage();
+            }
+
+            // Resolve đường dẫn thực tế, chuẩn hóa phân cách bởi / để đồng nhất trên Windows
+            $realPath = realpath($path);
+            if ($realPath === false) {
+                $this->error = 'Invalid path';
+                return;
+            }
+            $realPath = str_replace('\\', '/', $realPath);
+
+            // Chỉ cần đảm bảo path nằm trong NV_ROOTDIR
+            $rootDir = realpath(NV_ROOTDIR);
+            if ($rootDir === false) {
+                $this->error = 'Invalid root path';
+                return;
+            }
+            $rootDir = str_replace('\\', '/', $rootDir);
+
+            if (!str_starts_with($realPath . '/', $rootDir . '/')) {
+                $this->error = 'Path is outside of allowed directory';
+                return;
+            }
+
+            if (is_dir($realPath) and is_writable($realPath)) {
                 if (empty($newname)) {
                     $newname = $this->create_Image_info['width'] . '_' . $this->create_Image_info['height'];
                     if (defined('PATHINFO_FILENAME')) {
@@ -921,39 +1408,38 @@ class Image
                         $basename = strstr($this->create_Image_info['src'], '.') ? substr($this->create_Image_info['src'], 0, strrpos($this->create_Image_info['src'], '.')) : '';
                     }
 
-                    if (! empty($basename)) {
+                    if (!empty($basename)) {
                         $newname .= '_' . $basename;
                     }
                 }
-                $newname = preg_replace('/^\W+|\W+$/', '', $newname);
-                $newname = preg_replace('/[ ]+/', '_', $newname);
-                $newname = strtolower(preg_replace('/\W-/', '', $newname));
 
-                $_array_name = explode('.', $newname);
-                $_ext = end($_array_name);
-                $newname = preg_replace("/." . array_pop($_array_name) . "$/", '', $newname);
+                $newname = self::createFilename($newname);
+                $newname = $realPath . '/' . $newname;
 
-                if (! preg_match("/\/$/", $path)) {
-                    $path = $path . '/';
-                }
-                $newname = $path . $newname . '.' . $_ext;
+                empty($newtype) && $newtype = $this->create_Image_info['type'];
 
-                switch ($this->create_Image_info['type']) {
-                    case IMAGETYPE_GIF:
-                        ImageGif($this->createImage, $newname);
-                        break;
-
-                    case IMAGETYPE_JPEG:
-                        ImageJpeg($this->createImage, $newname, $quality);
-                        break;
-
-                    case IMAGETYPE_PNG:
-                        ImagePng($this->createImage, $newname);
-                        break;
-
-                    case IMAGETYPE_BMP:
-                        file_put_contents($newname, $this->GD2BMPstring($this->createImage));
-                        break;
+                if ($newtype == IMAGETYPE_GIF) {
+                    imagegif($this->createImage, $newname);
+                } elseif ($newtype == IMAGETYPE_JPEG) {
+                    if ($this->create_Image_info['type'] == IMAGETYPE_PNG) {
+                        $output = imagecreatetruecolor($this->create_Image_info['width'], $this->create_Image_info['height']);
+                        $white = imagecolorallocate($output,  255, 255, 255);
+                        imagefilledrectangle($output, 0, 0, $this->create_Image_info['width'], $this->create_Image_info['height'], $white);
+                        imagecopy($output, $this->createImage, 0, 0, 0, 0, $this->create_Image_info['width'], $this->create_Image_info['height']);
+                        imagejpeg($output, $newname, $quality);
+                    } else {
+                        imagejpeg($this->createImage, $newname, $quality);
+                    }
+                } elseif ($newtype == IMAGETYPE_PNG) {
+                    $quality = round(($quality / 100) * 10);
+                    $quality < 1 && $quality = 1;
+                    $quality > 10 && $quality = 10;
+                    $quality = 10 - $quality;
+                    imagepng($this->createImage, $newname, $quality);
+                } elseif ($newtype == IMAGETYPE_BMP) {
+                    file_put_contents($newname, $this->GD2BMPstring($this->createImage));
+                } elseif (defined('IMAGETYPE_WEBP') and $newtype == IMAGETYPE_WEBP) {
+                    imagewebp($this->createImage, $newname, $quality);
                 }
 
                 $this->create_Image_info['src'] = $newname;
@@ -964,37 +1450,76 @@ class Image
     }
 
     /**
+     * webpConvert()
      *
-     * @return
+     * @param mixed $newFullName
+     * @param int   $quality
      */
-    public function Destroy()
+    public function webpConvert($newFullName, $quality = 80)
     {
-        if (is_resource($this->logoimg)) {
-            @ImageDestroy($this->logoimg);
+        if (empty($this->error)) {
+            if ($this->is_destroy) {
+                $this->get_createImage();
+            }
+
+            // ← THÊM: validate path nằm trong NV_ROOTDIR
+            $realDir = realpath(dirname($newFullName));
+            $rootDir = realpath(NV_ROOTDIR);
+
+            if (
+                $realDir === false || $rootDir === false ||
+                !str_starts_with($realDir . DIRECTORY_SEPARATOR, $rootDir . DIRECTORY_SEPARATOR)
+            ) {
+                $this->error = 'Path is outside of allowed directory';
+                return;
+            }
+
+            $quality = max(0, min(100, (int) $quality));
+
+            if ($this->create_Image_info['type'] == IMAGETYPE_PNG) {
+                imagepalettetotruecolor($this->createImage);
+                imagealphablending($this->createImage, true);
+                imagesavealpha($this->createImage, true);
+            }
+
+            imagewebp($this->createImage, $newFullName, $quality);
+            $this->Destroy();
         }
-        if (is_resource($this->createImage)) {
-            @ImageDestroy($this->createImage);
-        }
-        $this->is_destroy = true;
     }
 
     /**
-     * image::close()
-     *
-     * @return
+     * close()
      */
     public function close()
     {
-        if (is_resource($this->logoimg)) {
-            @ImageDestroy($this->logoimg);
-        }
-        if (is_resource($this->createImage)) {
-            @ImageDestroy($this->createImage);
-        }
         if ($this->is_url) {
             @unlink($this->filename);
             $this->is_url = false;
         }
-        $this->is_destroy = true;
+
+        $this->Destroy();
+    }
+
+    /**
+     * function_exists()
+     *
+     * @param mixed $funcName
+     * @param bool  $extension_loaded
+     * @return bool
+     */
+    public static function function_exists($funcName, $extension_loaded = false)
+    {
+        $disable_functions = ini_get('disable_functions');
+        $disable_functions = !empty($disable_functions) ? array_map('trim', preg_split("/[\s,]+/", $disable_functions)) : [];
+
+        if (extension_loaded('suhosin')) {
+            $disable_functions = array_merge($disable_functions, array_map('trim', preg_split("/[\s,]+/", ini_get('suhosin.executor.func.blacklist'))));
+        }
+
+        if ($extension_loaded) {
+            return extension_loaded($funcName) and (empty($disable_functions) or (!empty($disable_functions) and !preg_grep('/^' . $funcName . '\_/', $disable_functions)));
+        }
+
+        return function_exists($funcName) and (empty($disable_functions) or !in_array($funcName, $disable_functions, true));
     }
 }

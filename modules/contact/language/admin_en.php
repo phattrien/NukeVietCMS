@@ -1,21 +1,21 @@
 <?php
 
 /**
-* @Project NUKEVIET 4.x
-* @Author VINADES.,JSC (contact@vinades.vn)
-* @Copyright (C) 2016 VINADES.,JSC. All rights reserved
-* @Language English
-* @License CC BY-SA (http://creativecommons.org/licenses/by-sa/4.0/)
-* @Createdate Mar 04, 2010, 08:22:00 AM
-*/
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
+ */
 
-if (! defined('NV_ADMIN') or ! defined('NV_MAINFILE')) {
-    die( 'Stop!!!' );
+if (!defined('NV_ADMIN') or !defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
-$lang_translator['author'] = 'VINADES.,JSC (contact@vinades.vn)';
+$lang_translator['author'] = 'VINADES.,JSC <contact@vinades.vn>';
 $lang_translator['createdate'] = '04/03/2010, 15:22';
-$lang_translator['copyright'] = '@Copyright (C) 2010 VINADES.,JSC. All rights reserved';
+$lang_translator['copyright'] = '@Copyright (C) 2009-2021 VINADES.,JSC. All rights reserved';
 $lang_translator['info'] = '';
 $lang_translator['langtype'] = 'lang_module';
 
@@ -23,6 +23,7 @@ $lang_module['edit_title'] = 'Preview';
 $lang_module['add_row_title'] = 'Add department';
 $lang_module['department_title'] = 'List of departments';
 $lang_module['department_no_home'] = 'Not shown in the main page module';
+$lang_module['department_parent'] = 'Parent department';
 $lang_module['alias'] = 'Alias';
 $lang_module['image'] = 'Image';
 $lang_module['error_alias'] = 'Error: no static links';
@@ -74,6 +75,13 @@ $lang_module['delall'] = 'Delete all';
 $lang_module['siteinfo_new'] = 'Unread contact';
 $lang_module['no_row_contact'] = 'Any Contact';
 $lang_module['url_for_iframe'] = 'Url for iframe';
+$lang_module['supporter'] = 'Supporter';
+$lang_module['supporter_add'] = 'Add Supporter';
+$lang_module['supporter_edit'] = 'Edit Supporter';
+$lang_module['supporter_contact_add'] = 'Add information';
+$lang_module['add'] = 'Add';
+$lang_module['active'] = 'Active';
+$lang_module['full_name'] = 'Full name';
 $lang_module['notification_contact_new'] = '<strong />%s mailing contact title<strong />%s';
 $lang_module['is_default'] = 'Default';
 $lang_module['otherContacts'] = 'Other contact';
@@ -84,4 +92,25 @@ $lang_module['cats'] = 'Related categories';
 $lang_module['cat'] = 'Category';
 $lang_module['mark_as_unread'] = 'Mark as unread';
 $lang_module['mark_as_read'] = 'Mark as read';
+$lang_module['mark_as_forward'] = 'Forward';
 $lang_module['please_choose'] = 'Please choose at least one  letter in the list.';
+$lang_module['error_required_departmentid'] = 'Error: Departmentid field is required';
+$lang_module['error_required_full_name'] = 'Error: Full name field is required';
+$lang_module['error_required_phone'] = 'Error: Phone field is required';
+$lang_module['forwarded'] = 'Forwarded';
+$lang_module['forward'] = 'Forward to: %s';
+$lang_module['error_mail_empty'] = 'Error: Empty email';
+
+$lang_module['config'] = 'Module config';
+$lang_module['config_sendcopymode'] = 'Who can send a copy to email';
+$lang_module['config_sendcopymode0'] = 'Users have authenticated email';
+$lang_module['config_sendcopymode1'] = 'All users';
+
+$lang_module['processed_by'] = 'Handler: ';
+$lang_module['processed_time'] = 'Processing Time: ';
+$lang_module['mark_as_processed'] = 'Mark processed';
+$lang_module['mark_as_unprocess'] = 'Mark unprocess';
+$lang_module['tt3_row_title'] = 'Processed!';
+$lang_module['process'] = 'Processed!';
+$lang_module['row_new'] = 'New mail';
+$lang_module['content_security_warning'] = 'The content below was entered by the sender and may contain fake links or images. Check the address carefully before clicking a link (hover over it to see the real address). Never enter passwords or login details on a page opened from this content.';

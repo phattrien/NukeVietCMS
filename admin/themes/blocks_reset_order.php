@@ -1,41 +1,37 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 2-9-2010 14:43
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_FILE_THEMES')) {
-    die('Stop!!!');
+if (!defined('NV_IS_FILE_THEMES')) {
+    exit('Stop!!!');
 }
 
 $checkss = $nv_Request->get_string('checkss', 'post');
 $theme = $nv_Request->get_string('selectthemes', 'cookie', $global_config['site_theme']);
 
-if (! empty($theme) and $checkss == md5($theme . NV_CHECK_SESSION)) {
-
-    // load position file
-    $xml = simplexml_load_file(NV_ROOTDIR . '/themes/' . $theme . '/config.ini');
-    $position = $xml->xpath('positions');
-    $positions = $position[0]->position;
-    $array_pos = array();
-    for ($j = 0, $count = sizeof($positions); $j < $count; ++$j) {
-        $array_pos[] = trim($positions[$j]->tag);
-    }
+if (!empty($theme) and $checkss == md5($theme . NV_CHECK_SESSION)) {
+    // Lấy vị trí các block trong giao diện
+    $array_pos = array_column(nv_get_blocks($theme, false), 'tag');
 
     // Cap nhat block hien thi toan site cho cac function moi phat sinh - Danh cho lap trinh vien
-    $array_bid = array();
+    $array_bid = [];
     // Danh sac tat ca cac block se kiem tra
 
     $sth = $db->prepare('SELECT bid, position FROM ' . NV_BLOCKS_TABLE . '_groups WHERE theme = :theme AND all_func=1');
     $sth->bindParam(':theme', $theme, PDO::PARAM_STR);
     $sth->execute();
 
-    while (list($bid, $position) = $sth->fetch(3)) {
-        if (in_array($position, $array_pos)) {
+    while ($_scratch = $sth->fetch(3)) {
+        list($bid, $position) = $_scratch;
+        unset($_scratch);
+        if (in_array($position, $array_pos, true)) {
             $array_bid[$bid] = $position;
         } else {
             // Xóa các block không còn phần cấu hình.
@@ -44,23 +40,27 @@ if (! empty($theme) and $checkss == md5($theme . NV_CHECK_SESSION)) {
         }
     }
 
-    $array_funcid = array();
+    $array_funcid = [];
     // Danh sach ID tat ca cac function co block trong he thong
     $result = $db->query('SELECT func_id FROM ' . NV_MODFUNCS_TABLE . ' WHERE show_func = 1 ORDER BY in_module ASC, subweight ASC');
-    while (list($func_id_i) = $result->fetch(3)) {
+    while ($_scratch = $result->fetch(3)) {
+        list($func_id_i) = $_scratch;
+        unset($_scratch);
         $array_funcid[] = $func_id_i;
     }
 
     foreach ($array_bid as $bid => $position) {
-        $func_list = array();
+        $func_list = [];
         // Cac fuction da them block
         $result = $db->query('SELECT func_id FROM ' . NV_BLOCKS_TABLE . '_weight WHERE bid=' . $bid);
-        while (list($func_inlist) = $result->fetch(3)) {
-            $func_list[] = $func_inlist;
+        while ($_scratch = $result->fetch(3)) {
+            list($func_inlist) = $_scratch;
+            unset($_scratch);
+            $func_list[] = (int) $func_inlist;
         }
 
         foreach ($array_funcid as $func_id) {
-            if (! in_array($func_id, $func_list)) {
+            if (!in_array((int) $func_id, $func_list, true)) {
                 // Cac function chua duoc them
 
                 $sth = $db->prepare('SELECT MAX(t1.weight)
@@ -73,7 +73,7 @@ if (! empty($theme) and $checkss == md5($theme . NV_CHECK_SESSION)) {
                 $sth->execute();
                 $weight = $sth->fetchColumn();
 
-                $weight = intval($weight) + 1;
+                $weight = (int) $weight + 1;
 
                 $db->query('INSERT INTO ' . NV_BLOCKS_TABLE . '_weight (bid, func_id, weight) VALUES (' . $bid . ', ' . $func_id . ', ' . $weight . ')');
             }
@@ -81,13 +81,15 @@ if (! empty($theme) and $checkss == md5($theme . NV_CHECK_SESSION)) {
     }
 
     // Cap nhat lai weight theo danh sach cac block
-    $array_position = array();
+    $array_position = [];
 
     $sth = $db->prepare('SELECT bid, position, weight FROM ' . NV_BLOCKS_TABLE . '_groups WHERE theme = :theme ORDER BY position ASC, weight ASC');
     $sth->bindParam(':theme', $theme, PDO::PARAM_STR);
     $sth->execute();
 
-    while (list($bid_i, $position, $weight) = $sth->fetch(3)) {
+    while ($_scratch = $sth->fetch(3)) {
+        list($bid_i, $position, $weight) = $_scratch;
+        unset($_scratch);
         $array_position[] = $position;
         $db->query('UPDATE ' . NV_BLOCKS_TABLE . '_weight SET weight=' . $weight . ' WHERE bid=' . $bid_i);
     }
@@ -106,7 +108,9 @@ if (! empty($theme) and $checkss == md5($theme . NV_CHECK_SESSION)) {
         $sth->bindParam(':theme', $theme, PDO::PARAM_STR);
         $sth->bindParam(':position', $position, PDO::PARAM_STR);
         $sth->execute();
-        while (list($bid_i, $func_id_i) = $sth->fetch(3)) {
+        while ($_scratch = $sth->fetch(3)) {
+            list($bid_i, $func_id_i) = $_scratch;
+            unset($_scratch);
             if ($func_id_i == $func_id_old) {
                 ++$weight;
             } else {

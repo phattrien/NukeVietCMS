@@ -1,26 +1,31 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 2-9-2010 14:43
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_FILE_ADMIN')) {
-    die('Stop!!!');
+if (!defined('NV_IS_FILE_ADMIN')) {
+    exit('Stop!!!');
 }
+
+use NukeViet\Module\news\Shared\Logs;
 
 if ($nv_Request->isset_request('checkss', 'get') and $nv_Request->get_string('checkss', 'get') == NV_CHECK_SESSION) {
     $listid = $nv_Request->get_string('listid', 'get');
     $id_array = array_map('intval', explode(',', $listid));
 
-    $exp_array = array();
-    $sql = 'SELECT id, listcatid, publtime, exptime, status FROM ' . NV_PREFIXLANG . '_' . $module_data . '_rows WHERE id in (' . implode(',', $id_array) . ')';
+    $exp_array = [];
+    $sql = 'SELECT id, listcatid, admin_id, publtime, exptime, status FROM ' . NV_PREFIXLANG . '_' . $module_data . '_rows WHERE id in (' . implode(',', $id_array) . ')';
     $result = $db->query($sql);
-    while (list($id, $listcatid, $publtime, $exptime, $status) = $result->fetch(3)) {
-        if (($exptime == 0 or $exptime > NV_CURRENTTIME) and $status !=4) {
+    while ($_scratch = $result->fetch(3)) {
+        list($id, $listcatid, $post_id, $publtime, $exptime, $status) = $_scratch;
+        unset($_scratch);
+        if (($exptime == 0 or $exptime > NV_CURRENTTIME) and $status != 4 and $status <= $global_code_defined['row_locked_status']) {
             $arr_catid = explode(',', $listcatid);
 
             $check_permission = false;
@@ -35,9 +40,9 @@ if ($nv_Request->isset_request('checkss', 'get') and $nv_Request->get_string('ch
                         } else {
                             if ($array_cat_admin[$admin_id][$catid_i]['edit_content'] == 1) {
                                 ++$check_edit;
-                            } elseif ($array_cat_admin[$admin_id][$catid_i]['pub_content'] == 1 and ($status == 0 or $status = 2)) {
+                            } elseif ($array_cat_admin[$admin_id][$catid_i]['pub_content'] == 1 and ($status == 0 or $status == 2)) {
                                 ++$check_edit;
-                            } elseif ($status == 0 and $post_id == $admin_id) {
+                            } elseif (($status == 0 or $status == 6) and $post_id == $admin_id) {
                                 ++$check_edit;
                             } elseif ($status == 2) {
                                 ++$check_edit;
@@ -55,15 +60,17 @@ if ($nv_Request->isset_request('checkss', 'get') and $nv_Request->get_string('ch
                     $db->query('UPDATE ' . NV_PREFIXLANG . '_' . $module_data . '_' . $catid_i . ' SET status = 5 WHERE id =' . $id);
                 }
                 $exp_array[] = $id;
+
+                // Lưu log thay đổi trạng thái của bài viết
+                Logs::saveLogStatusPost($id, 5);
             }
         }
     }
 
-    if (! empty($exp_array)) {
+    if (!empty($exp_array)) {
         nv_insert_logs(NV_LANG_DATA, $module_name, 'log_wait_content', 'listid: ' . implode(', ', $exp_array), $admin_info['userid']);
     }
     nv_set_status_module();
 }
 
-Header('Location: ' . NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name);
-die();
+nv_redirect_location(NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name);

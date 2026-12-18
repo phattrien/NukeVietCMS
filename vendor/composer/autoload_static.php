@@ -4,102 +4,140 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit8c9f50366561a5497ebe188ba93ba4da
+class ComposerStaticInit261687c3e3cd870899aff0ad8589f210
 {
+    public static $files = array (
+        '6e3fae29631ef280660b3cdad06f25a8' => __DIR__ . '/..' . '/symfony/deprecation-contracts/function.php',
+        'a4a119a56e50fbb293281d9a48007e0e' => __DIR__ . '/..' . '/symfony/polyfill-php80/bootstrap.php',
+        '7b11c4dc42b3b3023073cb14e519683c' => __DIR__ . '/..' . '/ralouphie/getallheaders/src/getallheaders.php',
+        '37a3dc5111fe8f707ab4c132ef1dbc62' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/functions_include.php',
+        'e69f7f6ee287b969198c3c9d6777bd38' => __DIR__ . '/..' . '/symfony/polyfill-intl-normalizer/bootstrap.php',
+        'f598d06aa772fa33d905e87be6398fb1' => __DIR__ . '/..' . '/symfony/polyfill-intl-idn/bootstrap.php',
+        '0e6d7bf4a5811bfa5cf40c5ccd6fae6a' => __DIR__ . '/..' . '/symfony/polyfill-mbstring/bootstrap.php',
+    );
+
     public static $prefixLengthsPsr4 = array (
-        'T' => 
+        'S' =>
         array (
-            'TrueBV\\' => 7,
+            'Symfony\\Polyfill\\Php80\\' => 23,
+            'Symfony\\Polyfill\\Mbstring\\' => 26,
+            'Symfony\\Polyfill\\Intl\\Normalizer\\' => 33,
+            'Symfony\\Polyfill\\Intl\\Idn\\' => 26,
         ),
-        'P' => 
+        'P' =>
         array (
+            'Psr\\Http\\Message\\' => 17,
+            'Psr\\Http\\Client\\' => 16,
             'PHPMailer\\PHPMailer\\' => 20,
         ),
-        'O' => 
+        'N' =>
         array (
-            'OAuth\\' => 6,
-        ),
-        'N' => 
-        array (
+            'NukeViet\\Module\\' => 16,
+            'NukeViet\\Api\\' => 13,
             'NukeViet\\' => 9,
         ),
-        'L' => 
+        'L' =>
         array (
-            'League\\Url\\' => 11,
+            'League\\OAuth2\\Client\\' => 21,
         ),
-        'G' => 
+        'G' =>
         array (
-            'Gregwar\\Captcha\\' => 16,
+            'GuzzleHttp\\Psr7\\' => 16,
+            'GuzzleHttp\\Promise\\' => 19,
+            'GuzzleHttp\\' => 11,
         ),
-        'E' => 
+        'C' =>
         array (
-            'Endroid\\QrCode\\' => 15,
+            'Com\\Tecnick\\Color\\' => 18,
+            'Com\\Tecnick\\Barcode\\' => 20,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'TrueBV\\' => 
+        'Symfony\\Polyfill\\Php80\\' =>
         array (
-            0 => __DIR__ . '/..' . '/true/punycode/src',
+            0 => __DIR__ . '/..' . '/symfony/polyfill-php80',
         ),
-        'PHPMailer\\PHPMailer\\' => 
+        'Symfony\\Polyfill\\Mbstring\\' =>
+        array (
+            0 => __DIR__ . '/..' . '/symfony/polyfill-mbstring',
+        ),
+        'Symfony\\Polyfill\\Intl\\Normalizer\\' =>
+        array (
+            0 => __DIR__ . '/..' . '/symfony/polyfill-intl-normalizer',
+        ),
+        'Symfony\\Polyfill\\Intl\\Idn\\' =>
+        array (
+            0 => __DIR__ . '/..' . '/symfony/polyfill-intl-idn',
+        ),
+        'Psr\\Http\\Message\\' =>
+        array (
+            0 => __DIR__ . '/..' . '/psr/http-factory/src',
+            1 => __DIR__ . '/..' . '/psr/http-message/src',
+        ),
+        'Psr\\Http\\Client\\' =>
+        array (
+            0 => __DIR__ . '/..' . '/psr/http-client/src',
+        ),
+        'PHPMailer\\PHPMailer\\' =>
         array (
             0 => __DIR__ . '/..' . '/phpmailer/phpmailer/src',
         ),
-        'OAuth\\' => 
+        'NukeViet\\Module\\' =>
         array (
-            0 => __DIR__ . '/..' . '/and/oauth/src',
+            0 => __DIR__ . '/../..' . '/modules',
         ),
-        'NukeViet\\' => 
+        'NukeViet\\Api\\' =>
+        array (
+            0 => __DIR__ . '/../..' . '/includes/api',
+        ),
+        'NukeViet\\' =>
         array (
             0 => __DIR__ . '/..' . '/vinades/nukeviet',
         ),
-        'League\\Url\\' => 
+        'League\\OAuth2\\Client\\' =>
         array (
-            0 => __DIR__ . '/..' . '/league/url/src',
+            0 => __DIR__ . '/..' . '/league/oauth2-client/src',
         ),
-        'Gregwar\\Captcha\\' => 
+        'GuzzleHttp\\Psr7\\' =>
         array (
-            0 => __DIR__ . '/..' . '/gregwar/captcha',
+            0 => __DIR__ . '/..' . '/guzzlehttp/psr7/src',
         ),
-        'Endroid\\QrCode\\' => 
+        'GuzzleHttp\\Promise\\' =>
         array (
-            0 => __DIR__ . '/..' . '/endroid/qrcode/src',
+            0 => __DIR__ . '/..' . '/guzzlehttp/promises/src',
         ),
-    );
-
-    public static $prefixesPsr0 = array (
-        'G' => 
+        'GuzzleHttp\\' =>
         array (
-            'Gregwar\\Image' => 
-            array (
-                0 => __DIR__ . '/..' . '/gregwar/image',
-            ),
-            'Gregwar\\Cache' => 
-            array (
-                0 => __DIR__ . '/..' . '/gregwar/cache',
-            ),
+            0 => __DIR__ . '/..' . '/guzzlehttp/guzzle/src',
         ),
-        'B' => 
+        'Com\\Tecnick\\Color\\' =>
         array (
-            'Buzz' => 
-            array (
-                0 => __DIR__ . '/..' . '/kriswallsmith/buzz/lib',
-            ),
+            0 => __DIR__ . '/..' . '/tecnickcom/tc-lib-color/src',
+        ),
+        'Com\\Tecnick\\Barcode\\' =>
+        array (
+            0 => __DIR__ . '/..' . '/tecnickcom/tc-lib-barcode/src',
         ),
     );
 
     public static $classMap = array (
-        'PclZip' => __DIR__ . '/..' . '/pclzip/pclzip/pclzip.lib.php',
+        'Attribute' => __DIR__ . '/..' . '/symfony/polyfill-php80/Resources/stubs/Attribute.php',
+        'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
+        'Normalizer' => __DIR__ . '/..' . '/symfony/polyfill-intl-normalizer/Resources/stubs/Normalizer.php',
+        'PclZip' => __DIR__ . '/..' . '/vinades/pclzip/pclzip.lib.php',
+        'PhpToken' => __DIR__ . '/..' . '/symfony/polyfill-php80/Resources/stubs/PhpToken.php',
+        'Stringable' => __DIR__ . '/..' . '/symfony/polyfill-php80/Resources/stubs/Stringable.php',
+        'UnhandledMatchError' => __DIR__ . '/..' . '/symfony/polyfill-php80/Resources/stubs/UnhandledMatchError.php',
+        'ValueError' => __DIR__ . '/..' . '/symfony/polyfill-php80/Resources/stubs/ValueError.php',
     );
 
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit8c9f50366561a5497ebe188ba93ba4da::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit8c9f50366561a5497ebe188ba93ba4da::$prefixDirsPsr4;
-            $loader->prefixesPsr0 = ComposerStaticInit8c9f50366561a5497ebe188ba93ba4da::$prefixesPsr0;
-            $loader->classMap = ComposerStaticInit8c9f50366561a5497ebe188ba93ba4da::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit261687c3e3cd870899aff0ad8589f210::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit261687c3e3cd870899aff0ad8589f210::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit261687c3e3cd870899aff0ad8589f210::$classMap;
 
         }, null, ClassLoader::class);
     }

@@ -1,67 +1,89 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate Sun, 26 Oct 2014 08:34:25 GMT
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_MOD_USER')) {
-    die('Stop!!!');
+if (!defined('NV_IS_MOD_USER')) {
+    exit('Stop!!!');
 }
 
-use OAuth\OAuth2\Service\Facebook;
-use OAuth\Common\Storage\Session;
-use OAuth\Common\Consumer\Credentials;
+use NukeViet\OAuth\OAuth2\Facebook;
 
-// Session storage
-$storage = new Session();
+$provider = new Facebook([
+    'clientId' => $global_config['facebook_client_id'],
+    'clientSecret' => $global_config['facebook_client_secret'],
+    'redirectUri' => NV_MY_DOMAIN . NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=oauth&server=facebook',
+    'graphApiVersion' => Facebook::API_VERSION
+]);
 
-$serviceFactory = new \OAuth\ServiceFactory();
+// Chuyển hướng đến trang đăng nhập Facebook
+if (!$nv_Request->isset_request('code', 'get') and !$nv_Request->isset_request('error', 'get')) {
+    $authorizationUrl = $provider->getAuthorizationUrl();
+    $nv_Request->set_Session('oauth2state', $provider->getState());
+    nv_redirect_location($authorizationUrl);
+}
 
-// Setup the credentials for the requests
-$credentials = new Credentials($global_config['facebook_client_id'], $global_config['facebook_client_secret'], NV_MAIN_DOMAIN . NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=oauth&server=facebook');
+$attribs = ['server' => $server];
+$state = $nv_Request->get_title('state', 'get', '');
+$oauth2state = $nv_Request->get_title('oauth2state', 'session', '');
 
-// Instantiate the Facebook service using the credentials, http client and storage mechanism for the token
-$facebookService = $serviceFactory->createService('facebook', $credentials, $storage, array( 'email', 'user_photos' ));
-
-if (!empty($_GET['code'])) {
-    // This was a callback request from facebook, get the token
-    $token = $facebookService->requestAccessToken($_GET['code']);
-
-    // Send a request with it: /me?fields=id,name,email
-    $result = json_decode($facebookService->request('/me'), true); 
-    if (isset($result['id'])) {
-        $attribs = array(
-            'identity' => $result['link'],
+// Kiểm tra CSRF
+if (empty($oauth2state) || $state !== $oauth2state) {
+    $nv_Request->unset_request('oauth2state', 'session');
+    $nv_Request->unset_request('openid_attribs', 'session');
+    $attribs['result'] = 'notlogin';
+} elseif ($nv_Request->isset_request('error', 'get')) {
+    // Khi người dùng từ chối cấp quyền
+    $attribs['result'] = 'cancel';
+} else {
+    // Thực hiện lấy thông tin người dùng
+    try {
+        $token = $provider->getAccessToken('authorization_code', [
+            'code' => $nv_Request->get_title('code', 'get', '')
+        ]);
+        /**
+         *
+         * @var \NukeViet\OAuth\OAuth2\FacebookUser $ownerDetails
+         */
+        $ownerDetails = $provider->getResourceOwner($token);
+        $attribs = [
+            'identity' => $ownerDetails->getLink() ?: $ownerDetails->getId(),
             'result' => 'is_res',
-            'id' => $result['id'],
-            'contact/email' => isset($result['email']) ? $result['email'] : '',
-            'namePerson/first' => $result['first_name'],
-            'namePerson/last' => $result['last_name'],
-            'namePerson' => $result['name'],
-            'person/gender' => $result['gender'],
+            'id' => $ownerDetails->getId(),
+            'contact/email' => $ownerDetails->getEmail(),
+            'namePerson/first' => $ownerDetails->getFirstName(),
+            'namePerson/last' => $ownerDetails->getLastName(),
+            'namePerson' => $ownerDetails->getName(),
+            'person/gender' => $ownerDetails->getGender(),
             'server' => $server,
-            'picture_url' => 'https://graph.facebook.com/' . $result['id'] . '/picture?width=' . $global_config['avatar_width'] . '&height=' . $global_config['avatar_height'] . '&access_token=' . $token,
+            'picture_url' => 'https://graph.facebook.com/' . $ownerDetails->getId() . '/picture?width=' . $global_config['avatar_width'] . '&height=' . $global_config['avatar_height'] . '&access_token=' . $token->getToken(),
             'picture_mode' => 0, // 0: Remote picture
             'current_mode' => 3
-        );
-    } else {
-        $attribs = array( 'result' => 'notlogin' );
+        ];
+    } catch (Exception $e) {
+        $attribs['result'] = 'notlogin';
+        trigger_error($e->getMessage());
     }
-    $nv_Request->set_Session('openid_attribs', serialize($attribs));
-
-    $op_redirect = (defined('NV_IS_USER')) ? 'editinfo/openid' : 'login';
-    $nv_redirect = nv_get_redirect();
-    if (!empty($nv_redirect)) {
-        $nv_redirect = '&nv_redirect=' . $nv_redirect;
-    }
-    Header('Location: ' . NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op_redirect . '&server=' . $server . '&result=1' . $nv_redirect);
-    exit();
-} else {
-    $url = $facebookService->getAuthorizationUri();
-    Header('Location: ' . $url);
-    exit();
 }
+
+$nv_Request->set_Session('openid_attribs', json_encode($attribs));
+
+$op_redirect = (defined('NV_IS_USER')) ? 'editinfo/openid' : 'login';
+$nv_redirect_session = $nv_Request->get_title('nv_redirect_' . $module_data, 'session', '');
+$nv_redirect = '';
+if (!empty($nv_redirect_session) and nv_redirect_decrypt($nv_redirect_session) != '') {
+    $nv_redirect = $nv_redirect_session;
+}
+if (!empty($nv_redirect)) {
+    $nv_redirect = '&nv_redirect=' . $nv_redirect;
+}
+$nv_redirect .= '&t=' . NV_CURRENTTIME;
+
+$nv_Request->unset_request('nv_redirect_' . $module_data, 'session');
+nv_redirect_location(NV_BASE_SITEURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op_redirect . '&server=' . $server . '&result=1' . $nv_redirect);

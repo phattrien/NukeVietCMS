@@ -8,7 +8,7 @@
 			</colgroup>
 			<tfoot>
 				<tr>
-					<td colspan="2" class="text-center"><input name="save" id="save" type="hidden" value="1" /><input name="go_add" type="submit" value="{SUBMIT}" class="btn btn-primary" /></td>
+					<td colspan="2" class="text-center"><input type="hidden" name="checkss" value="{CHECKSS}" /><input name="save" id="save" type="hidden" value="1" /><input name="go_add" type="submit" value="{SUBMIT}" class="btn btn-primary" /></td>
 				</tr>
 			</tfoot>
 			<tbody>
@@ -30,6 +30,16 @@
 						</div>
 					</td>
 				</tr>
+                <tr>
+                    <td>{LANG.themeadmin}</td>
+                    <td>
+                    <select name="admin_theme" class="form-control w300" >
+                        <option value="">{LANG.theme_default}</option>
+                        <!-- BEGIN: admin_theme -->
+                        <option value="{THEME_NAME}"{THEME_SELECTED}>{THEME_NAME}</option>
+                        <!-- END: admin_theme -->
+                    </select></td>
+                </tr>                
 				<!-- BEGIN: editor -->
 				<tr>
 					<td>{EDITOR0}:</td>

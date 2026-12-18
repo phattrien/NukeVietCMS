@@ -1,160 +1,220 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 18/1/2011, 1:11
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
 namespace NukeViet\Files;
 
+use COM;
+use Exception;
 use finfo;
 
-if (! defined('NV_MIME_INI_FILE')) {
+if (!defined('NV_MIME_INI_FILE')) {
     define('NV_MIME_INI_FILE', NV_ROOTDIR . '/includes/ini/mime.ini');
 }
-define('NV_TEMP_REAL_DIR', NV_ROOTDIR . '/' . NV_TEMP_DIR);
-define('_ERROR_UPLOAD_NAMEEMPTY', isset($lang_global['error_uploadNameEmpty']) ? $lang_global['error_uploadNameEmpty'] : 'Upload failed: UserFile Name is empty');
-define('_ERROR_UPLOAD_SIZEEMPTY', isset($lang_global['error_uploadSizeEmpty']) ? $lang_global['error_uploadSizeEmpty'] : 'Upload failed: UserFile Size is empty');
-define('_ERROR_UPLOAD_INI_SIZE', isset($lang_global['error_upload_ini_size']) ? $lang_global['error_upload_ini_size'] : 'The uploaded file exceeds the upload_max_filesize directive in php.ini');
-define('_ERROR_UPLOAD_FORM_SIZE', isset($lang_global['error_upload_form_size']) ? $lang_global['error_upload_form_size'] : 'The uploaded file exceeds the MAX_FILE_SIZE directive that was specified in the HTML form');
-define('_ERROR_UPLOAD_PARTIAL', isset($lang_global['error_upload_partial']) ? $lang_global['error_upload_partial'] : 'The uploaded file was only partially uploaded');
-define('_ERROR_UPLOAD_NO_FILE', isset($lang_global['error_upload_no_file']) ? $lang_global['error_upload_no_file'] : 'No file was uploaded');
-define('_ERROR_UPLOAD_NO_TMP_DIR', isset($lang_global['error_upload_no_tmp_dir']) ? $lang_global['error_upload_no_tmp_dir'] : 'Missing a temporary folder');
-define('_ERROR_UPLOAD_CANT_WRITE', isset($lang_global['error_upload_cant_write']) ? $lang_global['error_upload_cant_write'] : 'Failed to write file to disk');
-define('_ERROR_UPLOAD_EXTENSION', isset($lang_global['error_upload_extension']) ? $lang_global['error_upload_extension'] : 'File upload stopped by extension');
-define('_ERROR_UPLOAD_UNKNOWN', isset($lang_global['error_upload_unknown']) ? $lang_global['error_upload_unknown'] : 'Unknown upload error');
-define('_ERROR_UPLOAD_TYPE_NOT_ALLOWED', isset($lang_global['error_upload_type_not_allowed']) ? $lang_global['error_upload_type_not_allowed'] : 'Files of this type are not allowed');
-define('_ERROR_UPLOAD_MIME_NOT_RECOGNIZE', isset($lang_global['error_upload_mime_not_recognize']) ? $lang_global['error_upload_mime_not_recognize'] : 'System does not recognize the mime type of uploaded file');
-define('_ERROR_UPLOAD_MAX_USER_SIZE', isset($lang_global['error_upload_max_user_size']) ? $lang_global['error_upload_max_user_size'] : 'The file exceeds the maximum size allowed. Maximum size is %s');
-define('_ERROR_UPLOAD_NOT_IMAGE', isset($lang_global['error_upload_not_image']) ? $lang_global['error_upload_not_image'] : 'The file is not a known image format');
-define('_ERROR_UPLOAD_IMAGE_FAILED', isset($lang_global['error_upload_image_failed']) ? $lang_global['error_upload_image_failed'] : 'Image Content is failed');
-define('_ERROR_UPLOAD_IMAGE_WIDTH', isset($lang_global['error_upload_image_width']) ? $lang_global['error_upload_image_width'] : 'The image is not allowed because the width is greater than the maximum of %d pixels');
-define('_ERROR_UPLOAD_IMAGE_HEIGHT', isset($lang_global['error_upload_image_height']) ? $lang_global['error_upload_image_height'] : 'The image is not allowed because the height is greater than the maximum of %d pixels');
-define('_ERROR_UPLOAD_FORBIDDEN', isset($lang_global['error_upload_forbidden']) ? $lang_global['error_upload_forbidden'] : 'Upload forbidden');
-define('_ERROR_UPLOAD_WRITABLE', isset($lang_global['error_upload_writable']) ? $lang_global['error_upload_writable'] : 'Directory %s is not writable');
-define('_ERROR_UPLOAD_URLFILE', isset($lang_global['error_upload_urlfile']) ? $lang_global['error_upload_urlfile'] : 'The URL is not valid and cannot be loaded');
-define('_ERROR_UPLOAD_URL_NOTFOUND', isset($lang_global['error_upload_url_notfound']) ? $lang_global['error_upload_url_notfound'] : 'The url was not found');
 
+/**
+ * NukeViet\Files\Upload
+ *
+ * @package NukeViet\Files
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @version 4.5.00
+ * @access public
+ */
 class Upload
 {
-    private $config = array(
-        'allowed_files' => array(),
+    private $config = [
+        'allowed_files' => [],
         'upload_checking_mode' => 'strong',
         'maxsize' => 0,
+        'overflowsize' => 0,
         'maxwidth' => 0,
         'maxheight' => 0,
-        'magic_path' => ''
-    );
+        'magic_path' => '',
+        'over_capacity' => 0
+    ];
+    private $lang = [
+        'error_uploadNameEmpty' => 'Upload failed: UserFile Name is empty',
+        'error_uploadSizeEmpty' => 'Upload failed: UserFile Size is empty',
+        'error_upload_ini_size' => 'The uploaded file exceeds the upload_max_filesize directive in php.ini',
+        'error_upload_form_size' => 'The uploaded file exceeds the MAX_FILE_SIZE directive that was specified in the HTML form',
+        'error_upload_partial' => 'The uploaded file was only partially uploaded',
+        'error_upload_no_file' => 'No file was uploaded',
+        'error_upload_no_tmp_dir' => 'Missing a temporary folder',
+        'error_upload_cant_write' => 'Failed to write file to disk',
+        'error_upload_extension' => 'File upload stopped by extension',
+        'error_upload_unknown' => 'Unknown upload error',
+        'error_upload_type_not_allowed' => 'Files of this type are not allowed',
+        'error_upload_mime_not_recognize' => 'System does not recognize the mime type of uploaded file',
+        'error_upload_max_user_size' => 'The file exceeds the maximum size allowed. Maximum size is %s',
+        'error_upload_not_image' => 'The file is not a known image format',
+        'error_upload_image_failed' => 'Image Content is failed',
+        'error_upload_image_width' => 'The image is not allowed because the width is greater than the maximum of %d pixels',
+        'error_upload_image_height' => 'The image is not allowed because the height is greater than the maximum of %d pixels',
+        'error_upload_forbidden' => 'Upload forbidden',
+        'error_upload_writable' => 'Directory %s is not writable',
+        'error_upload_urlfile' => 'The URL is not valid and cannot be loaded',
+        'error_upload_url_notfound' => 'The url was not found',
+        'error_upload_over_capacity' => 'The file cannot be uploaded because this website has exceeded the allowed capacity',
+    ];
+
     private $file_extension = '';
     private $urlfile_extension = '';
     private $file_mime = '';
+    private $file_size = 0;
     private $urlfile_mime = '';
     private $temp_file = '';
-    private $url_info = array();
+    private $url_info = [];
     private $is_img = false;
-    private $img_info = array();
-    private $disable_functions = array();
-    private $disable_classes = array();
+    private $is_svg = false;
+    private $img_info = [];
+    private $disable_functions = [];
+    private $disable_classes = [];
     private $user_agent;
 
-    /**
-     * upload::__construct()
-     *
-     * @param mixed $allowed_filetypes
-     * @param mixed $forbid_extensions
-     * @param mixed $forbid_mimes
-     * @param integer $maxsize
-     * @param integer $maxwidth
-     * @param integer $maxheight
-     * @param string $magic_path
-     * @return
+    private $chunk_filename = '';
+
+    /*
+     * Chunk hiện tại, bắt đầu từ 0 đến tổng số chunk - 1
      */
-    public function __construct($allowed_filetypes = array( 'any' ), $forbid_extensions = array( 'php' ), $forbid_mimes = array(), $maxsize = 0, $maxwidth = 0, $maxheight = 0, $magic_path = '')
+    private $chunk_current = 0;
+
+    /*
+     * Tổng số chunk của file tải lên
+     */
+    private $chunk_total = 0;
+    private $chunk_tmpdir = '';
+    private $chunk_prefix = '';
+    private $chunk_resource;
+
+    /**
+     * __construct()
+     *
+     * @param mixed                 $allowed_filetypes
+     * @param mixed                 $forbid_extensions
+     * @param mixed                 $forbid_mimes
+     * @param integer|array~integer $maxsize
+     * @param int                   $maxwidth
+     * @param int                   $maxheight
+     * @param string                $magic_path
+     */
+    public function __construct($allowed_filetypes = ['any'], $forbid_extensions = ['php'], $forbid_mimes = [], $maxsize = 0, $maxwidth = 0, $maxheight = 0, $magic_path = '')
     {
-        if (! is_array($allowed_filetypes)) {
-            $allowed_filetypes = array( $allowed_filetypes );
+        global $global_config;
+
+        if (!is_array($allowed_filetypes)) {
+            $allowed_filetypes = [
+                $allowed_filetypes
+            ];
         }
-        if (! empty($allowed_filetypes) and in_array('any', $allowed_filetypes)) {
-            $allowed_filetypes = array( 'any' );
+        if (!empty($allowed_filetypes) and in_array('any', $allowed_filetypes, true)) {
+            $allowed_filetypes = [
+                'any'
+            ];
         }
-        if (! is_array($forbid_extensions)) {
-            $forbid_extensions = array( $forbid_extensions );
+        if (!is_array($forbid_extensions)) {
+            $forbid_extensions = [
+                $forbid_extensions
+            ];
         }
-        if (! is_array($forbid_mimes)) {
-            $forbid_mimes = array( $forbid_mimes );
+        if (!is_array($forbid_mimes)) {
+            $forbid_mimes = [
+                $forbid_mimes
+            ];
         }
 
         $this->config['allowed_files'] = $this->get_ini($allowed_filetypes, $forbid_extensions, $forbid_mimes);
-        $this->config['maxsize'] = floatval($maxsize);
-        $this->config['maxwidth'] = intval($maxwidth);
-        $this->config['maxheight'] = intval($maxheight);
-        $this->config['upload_checking_mode'] = UPLOAD_CHECKING_MODE;
+        if (is_array($maxsize)) {
+            $this->config['maxsize'] = (float) ($maxsize[0]);
+            $this->config['overflowsize'] = (float) ($maxsize[1]);
+        } else {
+            $this->config['maxsize'] = $this->config['overflowsize'] = (float) $maxsize;
+        }
+        $this->config['maxwidth'] = (int) $maxwidth;
+        $this->config['maxheight'] = (int) $maxheight;
+        $this->config['upload_checking_mode'] = defined('UPLOAD_CHECKING_MODE') ? UPLOAD_CHECKING_MODE : 'strong';
         $this->config['magic_path'] = $magic_path;
+        if (!defined('NV_IS_GODADMIN')) {
+            $this->config['over_capacity'] = isset($global_config['over_capacity']) ? intval($global_config['over_capacity']) : 0;
+        }
 
-        $disable_functions = (ini_get('disable_functions') != '' and ini_get('disable_functions') != false) ? array_map('trim', preg_split('/[\s,]+/', ini_get('disable_functions'))) : array();
+        $disable_functions = (ini_get('disable_functions') != '' and ini_get('disable_functions') != false) ? array_map('trim', preg_split('/[\s,]+/', ini_get('disable_functions'))) : [];
         if (extension_loaded('suhosin')) {
             $disable_functions = array_merge($disable_functions, array_map('trim', preg_split("/[\s,]+/", ini_get('suhosin.executor.func.blacklist'))));
         }
         $this->disable_functions = $disable_functions;
 
-        $this->disable_classes = (ini_get('disable_classes') != '' and ini_get('disable_classes') != false) ? array_map('trim', preg_split("/[\s,]+/", ini_get('disable_classes'))) : array();
+        $this->disable_classes = (ini_get('disable_classes') != '' and ini_get('disable_classes') != false) ? array_map('trim', preg_split("/[\s,]+/", ini_get('disable_classes'))) : [];
 
-        $userAgents = array(
+        $userAgents = [
             'Mozilla/5.0 (Windows; U; Windows NT 5.1; pl; rv:1.9) Gecko/2008052906 Firefox/3.0',
             'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
             'Mozilla/4.0 (compatible; MSIE 7.0; Windows NT 6.0)',
             'Mozilla/4.8 [en] (Windows NT 6.0; U)',
             'Opera/9.25 (Windows NT 6.0; U; en)'
-        );
-        srand(( float )microtime() * 10000000);
+        ];
+        mt_srand((int) (microtime(true) * 1000000));
         $rand = array_rand($userAgents);
         $this->user_agent = $userAgents[$rand];
 
-        if (function_exists('set_time_limit') and ! in_array('set_time_limit', $this->disable_functions)) {
+        if (function_exists('set_time_limit') and !in_array('set_time_limit', $this->disable_functions, true)) {
             set_time_limit(120);
         }
 
-        if (function_exists('ini_set') and ! in_array('ini_set', $this->disable_functions)) {
-            ini_set('allow_url_fopen', 1);
+        if (function_exists('ini_set') and !in_array('ini_set', $this->disable_functions, true)) {
             ini_set('default_socket_timeout', 120);
-            $memoryLimitMB = ( integer )ini_get('memory_limit');
-            if ($memoryLimitMB < 64) {
-                ini_set('memory_limit', '64M');
-            }
             ini_set('user_agent', $this->user_agent);
         }
     }
 
     /**
-     * upload::func_exists()
+     * setLanguage()
      *
-     * @param mixed $funcName
-     * @return
+     * @param string[] $lang_upload
+     */
+    public function setLanguage($lang_upload)
+    {
+        foreach ($this->lang as $key => $value) {
+            if (isset($lang_upload[$key])) {
+                $this->lang[$key] = $lang_upload[$key];
+            }
+        }
+    }
+
+    /**
+     * func_exists()
+     *
+     * @param string $funcName
+     * @return bool
      */
     private function func_exists($funcName)
     {
-        return (function_exists($funcName) and ! in_array($funcName, $this->disable_functions));
+        return function_exists($funcName) and !in_array($funcName, $this->disable_functions, true);
     }
 
     /**
-     * upload::cl_exists()
+     * cl_exists()
      *
-     * @param mixed $clName
-     * @return
+     * @param string $clName
+     * @return bool
      */
     private function cl_exists($clName)
     {
-        return (class_exists($clName, false) and ! in_array($clName, $this->disable_classes));
+        return class_exists($clName, false) and !in_array($clName, $this->disable_classes, true);
     }
 
     /**
-     * upload::getextension()
+     * getextension()
      *
-     * @param mixed $filename
-     * @return
+     * @param string $filename
+     * @return string
      */
     private function getextension($filename)
     {
@@ -163,87 +223,97 @@ class Upload
         }
         $filename = basename(strtolower($filename));
         $filename = explode('.', $filename);
+
         return array_pop($filename);
     }
 
     /**
-     * upload::get_ini()
+     * get_ini()
      *
-     * @param mixed $allowed_filetypes
-     * @param mixed $forbid_extensions
-     * @param mixed $forbid_mimes
-     * @return
+     * @param array $allowed_filetypes
+     * @param array $forbid_extensions
+     * @param array $forbid_mimes
+     * @return array
      */
     private function get_ini($allowed_filetypes, $forbid_extensions, $forbid_mimes)
     {
-        $all_ini = array();
+        $ini = $all_ini = [];
 
-        $data = file(NV_MIME_INI_FILE);
-        $section = '';
-        foreach ($data as $line) {
-            $line = trim($line);
-            if (empty($line) || preg_match('/^;/', $line)) {
-                continue;
+        if (file_exists(NV_MIME_INI_FILE)) {
+            $data = file(NV_MIME_INI_FILE);
+            $section = '';
+            foreach ($data as $line) {
+                $line = trim($line);
+                if (empty($line) or preg_match('/^;/', $line)) {
+                    continue;
+                }
+
+                if (preg_match('/^\[(.*?)\]$/', $line, $match)) {
+                    $section = $match[1];
+                    continue;
+                }
+
+                if (!strpos($line, '=')) {
+                    continue;
+                }
+
+                list($key, $value) = explode('=', $line);
+                $key = trim($key);
+                $value = trim($value);
+                $value = str_replace([
+                    '"',
+                    "'"
+                ], [
+                    '',
+                    ''
+                ], $value);
+
+                if (preg_match('/^(.*?)\[\]$/', $key, $match)) {
+                    $all_ini[$section][$match[1]][] = $value;
+                } else {
+                    $all_ini[$section][$key][] = $value;
+                }
             }
 
-            if (preg_match('/^\[(.*?)\]$/', $line, $match)) {
-                $section = $match[1];
-                continue;
+            foreach ($all_ini as $section => $line) {
+                if ($allowed_filetypes == [
+                    'any'
+                ] or in_array($section, $allowed_filetypes, true)) {
+                    $ini = array_merge($ini, $line);
+                }
             }
 
-            if (! strpos($line, '=')) {
-                continue;
+            if (!empty($forbid_extensions)) {
+                foreach ($forbid_extensions as $extension) {
+                    unset($ini[$extension]);
+                }
             }
 
-            list($key, $value) = explode('=', $line);
-            $key = trim($key);
-            $value = trim($value);
-            $value = str_replace(array( '"', "'" ), array( '', '' ), $value);
-
-            if (preg_match('/^(.*?)\[\]$/', $key, $match)) {
-                $all_ini[$section][$match[1]][] = $value;
-            } else {
-                $all_ini[$section][$key][] = $value;
-            }
-        }
-
-        $ini = array();
-        foreach ($all_ini as $section => $line) {
-            if ($allowed_filetypes == array( 'any' ) or in_array($section, $allowed_filetypes)) {
-                $ini = array_merge($ini, $line);
-            }
-        }
-
-        if (! empty($forbid_extensions)) {
-            foreach ($forbid_extensions as $extension) {
-                unset($ini[$extension]);
-            }
-        }
-
-        if (! empty($forbid_mimes)) {
-            $new_ini = array();
-            foreach ($ini as $key => $i) {
-                $new = array();
-                $new[$key] = array();
-                foreach ($i as $i2) {
-                    if (! in_array($i2, $forbid_mimes)) {
-                        $new[$key][] = $i2;
+            if (!empty($forbid_mimes)) {
+                $new_ini = [];
+                foreach ($ini as $key => $i) {
+                    $new = [];
+                    $new[$key] = [];
+                    foreach ($i as $i2) {
+                        if (!in_array($i2, $forbid_mimes, true)) {
+                            $new[$key][] = $i2;
+                        }
+                    }
+                    if (!empty($new[$key])) {
+                        $new_ini = array_merge($new_ini, $new);
                     }
                 }
-                if (! empty($new[$key])) {
-                    $new_ini = array_merge($new_ini, $new);
-                }
+                $ini = $new_ini;
             }
-            $ini = $new_ini;
         }
 
         return $ini;
     }
 
     /**
-     * upload::get_mime_from_iniFile()
+     * get_mime_from_iniFile()
      *
-     * @return
+     * @return string
      */
     private function get_mime_from_iniFile()
     {
@@ -251,10 +321,10 @@ class Upload
     }
 
     /**
-     * upload::get_mime_from_userFile()
+     * get_mime_from_userFile()
      *
-     * @param mixed $userfile
-     * @return
+     * @param array $userfile
+     * @return string
      */
     private function get_mime_from_userFile($userfile)
     {
@@ -262,10 +332,10 @@ class Upload
     }
 
     /**
-     * upload::get_mime_finfo()
+     * get_mime_finfo()
      *
-     * @param mixed $userfile
-     * @return
+     * @param array $userfile
+     * @return string
      */
     private function get_mime_finfo($userfile)
     {
@@ -288,9 +358,13 @@ class Upload
                 }
             }
 
-            if (is_resource($finfo)) {
+            if (!empty($finfo)) {
                 $mime = finfo_file($finfo, realpath($userfile['tmp_name']));
-                finfo_close($finfo);
+                if (version_compare(PHP_VERSION, '8.1.0', '<')) {
+                    finfo_close($finfo);
+                } else {
+                    unset($finfo);
+                }
                 $mime = preg_replace('/^([\.\-\w]+)\/([\.\-\w]+)(.*)$/i', '$1/$2', trim($mime));
             }
         }
@@ -309,10 +383,10 @@ class Upload
     }
 
     /**
-     * upload::get_mime_exec()
+     * get_mime_exec()
      *
-     * @param mixed $userfile
-     * @return
+     * @param array $userfile
+     * @return string
      */
     private function get_mime_exec($userfile)
     {
@@ -324,13 +398,13 @@ class Upload
                 system('file -i -b ' . escapeshellarg($userfile['tmp_name']));
                 $m = ob_get_clean();
                 $m = trim($m);
-                if (! empty($m)) {
+                if (!empty($m)) {
                     $mime = preg_replace('/^([\.\-\w]+)\/([\.\-\w]+)(.*)$/i', '$1/$2', $m);
                 }
             } elseif ($this->func_exists('exec')) {
                 $m = @exec('file -bi ' . escapeshellarg($userfile['tmp_name']));
                 $m = trim($m);
-                if (! empty($m)) {
+                if (!empty($m)) {
                     $mime = preg_replace('/^([\.\-\w]+)\/([\.\-\w]+)(.*)$/i', '$1/$2', $m);
                 }
             }
@@ -340,10 +414,10 @@ class Upload
     }
 
     /**
-     * upload::get_mime_content_type()
+     * get_mime_content_type()
      *
-     * @param mixed $userfile
-     * @return
+     * @param array $userfile
+     * @return string
      */
     private function get_mime_content_type($userfile)
     {
@@ -358,15 +432,15 @@ class Upload
     }
 
     /**
-     * upload::get_mime_image()
+     * get_mime_image()
      *
-     * @param mixed $userfile
-     * @return
+     * @param array $userfile
+     * @return string
      */
     private function get_mime_image($userfile)
     {
         $mime = '';
-        $img_exts = array(
+        $img_exts = [
             IMAGETYPE_GIF => 'gif',
             IMAGETYPE_JPEG => 'jpg',
             IMAGETYPE_PNG => 'png',
@@ -375,12 +449,14 @@ class Upload
             IMAGETYPE_BMP => 'bmp',
             IMAGETYPE_TIFF_II => 'tiff',
             IMAGETYPE_TIFF_MM => 'tiff'
-        );
-        if (in_array($this->file_extension, $img_exts)) {
+        ];
+        defined('IMAGETYPE_WEBP') && $img_exts[IMAGETYPE_WEBP] = 'webp';
+
+        if (in_array($this->file_extension, $img_exts, true)) {
             if (($img_info = @getimagesize($userfile['tmp_name'])) !== false) {
                 $this->img_info = $img_info;
 
-                if (array_key_exists('mime', $this->img_info) and ! empty($this->img_info['mime'])) {
+                if (array_key_exists('mime', $this->img_info) and !empty($this->img_info['mime'])) {
                     $mime = trim($this->img_info['mime']);
                     $mime = preg_replace('/^([\.\-\w]+)\/([\.\-\w]+)(.*)$/i', '$1/$2', $mime);
                 }
@@ -398,24 +474,25 @@ class Upload
     }
 
     /**
-     * upload::check_mime_from_ext()
+     * check_mime_from_ext()
      *
-     * @param mixed $mime
-     * @return
+     * @param string $mime
+     * @return string
      */
     private function check_mime_from_ext($mime)
     {
-        if (! empty($mime) and ! in_array($mime, $this->config['allowed_files'][$this->file_extension])) {
+        if (!empty($mime) and !in_array($mime, $this->config['allowed_files'][$this->file_extension], true)) {
             $mime = '';
         }
+
         return $mime;
     }
 
     /**
-     * upload::mime_ign()
+     * mime_ign()
      *
-     * @param mixed $mime
-     * @return
+     * @param string $mime
+     * @return string
      */
     private function mime_ign($mime)
     {
@@ -466,14 +543,15 @@ class Upload
                 $mime = 'application/vnd.ms-powerpoint';
             }
         }
+
         return $mime;
     }
 
     /**
-     * upload::get_mime_type()
+     * get_mime_type()
      *
-     * @param mixed $userfile
-     * @return
+     * @param array $userfile
+     * @return string
      */
     private function get_mime_type($userfile)
     {
@@ -496,6 +574,7 @@ class Upload
             if (($mime = $this->get_mime_from_iniFile()) != '') {
                 return $this->mime_ign($mime);
             }
+
             return '';
         }
 
@@ -515,6 +594,7 @@ class Upload
             if (($mime = $this->get_mime_from_userFile($userfile)) != '') {
                 return $this->mime_ign($mime);
             }
+
             return '';
         }
 
@@ -534,6 +614,7 @@ class Upload
             if ($this->check_mime_from_ext($mime = $this->get_mime_from_userFile($userfile)) != '') {
                 return $this->mime_ign($mime);
             }
+
             return '';
         }
 
@@ -549,16 +630,18 @@ class Upload
         if ($this->check_mime_from_ext($mime = $this->get_mime_image($userfile)) != '') {
             return $this->mime_ign($mime);
         }
+
         return '';
     }
 
     /**
-     * upload::verify_image()
+     * verify_image()
      *
-     * @param mixed $file
-     * @return
+     * @param string $file
+     * @param bool   $svg
+     * @return bool
      */
-    private function verify_image($file)
+    private function verify_image($file, $svg = false)
     {
         $file = preg_replace('/\0/uis', '', $file);
         $txt = file_get_contents($file);
@@ -571,110 +654,178 @@ class Upload
         //else
         if (preg_match("#([a-z]*)=([\`\'\"]*)script:#iU", $txt)) {
             return false;
-        } elseif (preg_match("#([a-z]*)=([\`\'\"]*)javascript:#iU", $txt)) {
-            return false;
-        } elseif (preg_match("#([a-z]*)=([\'\"]*)vbscript:#iU", $txt)) {
-            return false;
-        } elseif (preg_match("#(<[^>]+)style=([\`\'\"]*).*expression\([^>]*>#iU", $txt)) {
-            return false;
-        } elseif (preg_match("#(<[^>]+)style=([\`\'\"]*).*behaviour\([^>]*>#iU", $txt)) {
-            return false;
-        } elseif (preg_match("#</*(applet|link|style|script|iframe|frame|frameset)[^>]*>#i", $txt)) {
-            return false;
-        } elseif (preg_match("#<\?php(.*)\?>#ms", $txt)) {
+        }
+        if (preg_match("#([a-z]*)=([\`\'\"]*)javascript:#iU", $txt)) {
             return false;
         }
+        if (preg_match("#([a-z]*)=([\'\"]*)vbscript:#iU", $txt)) {
+            return false;
+        }
+        if (preg_match('#<\w+[^>]*\bon[a-z]+\s*=#i', $txt)) {
+            // Phát hiện các payload XSS sử dụng các thuộc tính sự kiện của HTML như onload=, onerror=, onclick=,... được chèn lén vào file ảnh
+            return false;
+        }
+        if (preg_match("#(<[^>]+)style=([\`\'\"]*).*expression\([^>]*>#iU", $txt)) {
+            return false;
+        }
+        if (preg_match("#(<[^>]+)style=([\`\'\"]*).*behaviour\([^>]*>#iU", $txt)) {
+            return false;
+        }
+        if (!$svg and preg_match('#</*(applet|link|style|script|iframe|frame|frameset)[^>]*>#i', $txt)) {
+            return false;
+        }
+        if ($svg and preg_match('#</*(applet|link|script|iframe|frame|frameset)[^>]*>#i', $txt)) {
+            return false;
+        }
+        if (preg_match_all('#<\?(php\b|=|\s)(.*?)(\?>|$)#is', $txt, $matches)) {
+            foreach ($matches[0] as $match) {
+                $snippet = substr($match, 0, 10000); // Giới hạn 10KB để tối ưu bộ nhớ
+
+                /**
+                 * Chuẩn hóa đoạn mở php từ short tag thành "<?php " để token_get_all luôn phân tích đúng
+                 * Có tỷ lệ chặn nhầm đối với các file ảnh chứa dữ liệu nhị phân giống mã PHP
+                 * tuy nhiên tỷ lệ này rất thấp và chấp nhận đặt biện pháp bảo mật lên cao hơn
+                 */
+                $snippet = preg_replace('/^<\?(?!php\b|=)/i', '<?php ', $snippet);
+                $tokens = @token_get_all($snippet);
+                $is_bad = true; // Giả định đoạn text này là mã độc PHP hợp lệ
+                foreach ($tokens as $token) {
+                    // Dữ liệu nhị phân ngẫu nhiên sẽ sinh ra T_BAD_CHARACTER. Mã PHP hợp lệ thì không.
+                    if (is_array($token) && $token[0] === T_BAD_CHARACTER) {
+                        $is_bad = false; // Phát hiện rác nhị phân -> Đây là file ảnh an toàn bị nhận nhầm
+                        break;
+                    }
+                }
+                if ($is_bad) {
+                    return false; // Trả về false để chặn upload mã độc
+                }
+            }
+        }
+
         return true;
     }
 
     /**
-     * upload::check_tmpfile()
+     * checkUploadBlob()
+     * Kiểm tra cơ bản phần $_FILES
      *
-     * @param mixed $userfile
-     * @return
+     * @param array $userfile
+     * @return mixed
      */
-    private function check_tmpfile($userfile, $no_check_size)
+    private function checkUploadBlob($userfile)
     {
         if (empty($userfile)) {
-            return _ERROR_UPLOAD_NO_FILE;
+            return $this->lang['error_upload_no_file'];
         }
-
-        if (! isset($userfile['name']) or empty($userfile['name'])) {
-            return _ERROR_UPLOAD_NAMEEMPTY;
+        if (!isset($userfile['name']) or empty($userfile['name'])) {
+            return $this->lang['error_uploadNameEmpty'];
         }
-        if (! isset($userfile['size']) or empty($userfile['size'])) {
-            return _ERROR_UPLOAD_SIZEEMPTY;
+        if (!isset($userfile['size']) or empty($userfile['size'])) {
+            return $this->lang['error_uploadSizeEmpty'];
         }
-        if (! isset($userfile['tmp_name']) or empty($userfile['tmp_name']) or ! file_exists($userfile['tmp_name'])) {
-            return _ERROR_UPLOAD_SIZEEMPTY;
+        if (!isset($userfile['tmp_name']) or empty($userfile['tmp_name']) or !file_exists($userfile['tmp_name'])) {
+            return $this->lang['error_uploadSizeEmpty'];
         }
-        if (! isset($userfile['error']) or $userfile['error'] != UPLOAD_ERR_OK) {
+        if (!isset($userfile['error']) or $userfile['error'] != UPLOAD_ERR_OK) {
             switch ($userfile['error']) {
                 case UPLOAD_ERR_INI_SIZE:
-                    $er = _ERROR_UPLOAD_INI_SIZE;
+                    $er = $this->lang['error_upload_ini_size'];
                     break;
                 case UPLOAD_ERR_FORM_SIZE:
-                    $er = _ERROR_UPLOAD_FORM_SIZE;
+                    $er = $this->lang['error_upload_form_size'];
                     break;
                 case UPLOAD_ERR_PARTIAL:
-                    $er = _ERROR_UPLOAD_PARTIAL;
+                    $er = $this->lang['error_upload_partial'];
                     break;
                 case UPLOAD_ERR_NO_FILE:
-                    $er = _ERROR_UPLOAD_NO_FILE;
+                    $er = $this->lang['error_upload_no_file'];
+
                     break;
                 case UPLOAD_ERR_NO_TMP_DIR:
-                    $er = _ERROR_UPLOAD_NO_TMP_DIR;
+                    $er = $this->lang['error_upload_no_tmp_dir'];
                     break;
                 case UPLOAD_ERR_CANT_WRITE:
-                    $er = _ERROR_UPLOAD_CANT_WRITE;
+                    $er = $this->lang['error_upload_cant_write'];
                     break;
                 case UPLOAD_ERR_EXTENSION:
-                    $er = _ERROR_UPLOAD_EXTENSION;
+                    $er = $this->lang['error_upload_extension'];
                     break;
                 default:
-                    $er = _ERROR_UPLOAD_UNKNOWN;
+                    $er = $this->lang['error_upload_unknown'];
             }
+
             return $er;
         }
 
         $extension = $this->getextension($userfile['name']);
-        if (empty($extension) or ! isset($this->config['allowed_files'][$extension])) {
-            return _ERROR_UPLOAD_TYPE_NOT_ALLOWED;
+        if (empty($extension) or !isset($this->config['allowed_files'][$extension])) {
+            return $this->lang['error_upload_type_not_allowed'];
         }
 
         $this->file_extension = $extension;
+
+        return '';
+    }
+
+    /**
+     * check_tmpfile()
+     *
+     * @param mixed $userfile
+     * @param mixed $no_check_size
+     * @return string
+     */
+    private function check_tmpfile($userfile, $no_check_size)
+    {
         $this->file_mime = $this->get_mime_type($userfile);
+        $this->file_size = $userfile['size'];
+
+        /*
+         * Không xác định được Mime
+         */
         if (empty($this->file_mime)) {
-            return _ERROR_UPLOAD_MIME_NOT_RECOGNIZE;
+            return $this->lang['error_upload_mime_not_recognize'];
         }
 
-        if (! empty($this->config['maxsize']) and $userfile['size'] > $this->config['maxsize']) {
-            if (! ($no_check_size and preg_match('#image\/[x\-]*([a-z]+)#', $this->file_mime))) {
-                return sprintf(_ERROR_UPLOAD_MAX_USER_SIZE, nv_convertfromBytes($this->config['maxsize']));
+        /*
+         * Dung lượng quá giới hạn
+         * Không áp dụng khi tự resize ảnh
+         */
+        if (!empty($this->config['overflowsize']) and $this->file_size > $this->config['overflowsize']) {
+            if (!($no_check_size and preg_match('#image\/[x\-]*([a-z]+)#', $this->file_mime) and $this->file_extension != 'svg')) {
+                return sprintf($this->lang['error_upload_max_user_size'], nv_convertfromBytes($this->config['overflowsize']));
             }
         }
 
         if (preg_match('#image\/[x\-]*([a-z]+)#', $this->file_mime) or preg_match('#application\/[x\-]*(shockwave\-flash)#', $this->file_mime)) {
             $this->is_img = true;
+
+            // Kiểm tra file ảnh SVG
+            if ($this->file_extension == 'svg') {
+                $this->is_svg = true;
+
+                return $this->check_svg_tmpfile($userfile['tmp_name']);
+            }
+
+            // Kiểm tra ảnh thường
             if (empty($this->img_info)) {
                 $this->img_info = @getimagesize($userfile['tmp_name']);
             }
 
-            if (empty($this->img_info) or ! isset($this->img_info[0]) or empty($this->img_info[0]) or ! isset($this->img_info[1]) or empty($this->img_info[1])) {
-                return _ERROR_UPLOAD_NOT_IMAGE;
+            if (empty($this->img_info) or !isset($this->img_info[0]) or empty($this->img_info[0]) or !isset($this->img_info[1]) or empty($this->img_info[1])) {
+                return $this->lang['error_upload_not_image'];
             }
 
-            if (! $this->verify_image($userfile['tmp_name'])) {
-                return _ERROR_UPLOAD_IMAGE_FAILED;
+            if (!$this->verify_image($userfile['tmp_name'])) {
+                return $this->lang['error_upload_image_failed'];
             }
 
-            if (! ($no_check_size and preg_match('#image\/[x\-]*([a-z]+)#', $this->file_mime))) {
-                if (! empty($this->config['maxwidth']) and $this->img_info[0] > $this->config['maxwidth']) {
-                    return sprintf(_ERROR_UPLOAD_IMAGE_WIDTH, $this->config['maxwidth']);
+            if (!($no_check_size and preg_match('#image\/[x\-]*([a-z]+)#', $this->file_mime))) {
+                if (!empty($this->config['maxwidth']) and $this->img_info[0] > $this->config['maxwidth']) {
+                    return sprintf($this->lang['error_upload_image_width'], $this->config['maxwidth']);
                 }
 
-                if (! empty($this->config['maxheight']) and $this->img_info[1] > $this->config['maxheight']) {
-                    return sprintf(_ERROR_UPLOAD_IMAGE_HEIGHT, $this->config['maxheight']);
+                if (!empty($this->config['maxheight']) and $this->img_info[1] > $this->config['maxheight']) {
+                    return sprintf($this->lang['error_upload_image_height'], $this->config['maxheight']);
                 }
             }
         }
@@ -683,84 +834,316 @@ class Upload
     }
 
     /**
-     * upload::check_save_path()
+     * Kiểm tra tệp upload dạng SVG
      *
-     * @param mixed $savepath
-     * @return
+     * @param string $tmp_name
+     * @return string
+     */
+    private function check_svg_tmpfile($tmp_name)
+    {
+        $this->img_info = [];
+
+        $content = file_get_contents($tmp_name);
+        if ($content === false) {
+            return $this->lang['error_upload_not_image'];
+        }
+
+        $dom = new \DOMDocument();
+        $prev_use_errors = libxml_use_internal_errors(true);
+        if (PHP_MAJOR_VERSION < 8) {
+            $prev_loader = libxml_disable_entity_loader(true);
+        }
+        $loaded = $dom->loadXML($content, LIBXML_NONET);
+        if (PHP_MAJOR_VERSION < 8) {
+            libxml_disable_entity_loader($prev_loader);
+        }
+        libxml_clear_errors();
+        libxml_use_internal_errors($prev_use_errors);
+
+        if (!$loaded) {
+            return $this->lang['error_upload_not_image'];
+        }
+
+        /**
+         * Từ chối mọi SVG có khai báo DOCTYPE,
+         * trong này chứa các thực thể có thể gây nguy hiểm không kiểm soát được
+         */
+        if ($dom->doctype !== null) {
+            return $this->lang['error_upload_image_failed'];
+        }
+
+        $root = $dom->documentElement;
+        if (!$root || strtolower($root->localName) !== 'svg') {
+            return $this->lang['error_upload_not_image'];
+        }
+
+        $width = $root->getAttribute('width');
+        $height = $root->getAttribute('height');
+        $viewBox = $root->getAttribute('viewBox');
+
+        if (empty($width) and empty($height) and empty($viewBox)) {
+            return $this->lang['error_upload_not_image'];
+        }
+
+        $this->img_info['maxWidth'] = $this->img_info['maxHeight'] = 0;
+        if (!empty($viewBox)) {
+            $parts = preg_split('/[\s,]+/', trim($viewBox));
+            if (count($parts) < 4) {
+                return $this->lang['error_upload_not_image'];
+            }
+            $this->img_info['maxWidth'] = (int) $parts[2];
+            $this->img_info['maxHeight'] = (int) $parts[3];
+        }
+        if (!empty($width) and !empty($height)) {
+            $this->img_info[0] = (int) $width;
+            $this->img_info[1] = (int) $height;
+        } else {
+            $this->img_info[0] = $this->img_info['maxWidth'];
+            $this->img_info[1] = $this->img_info['maxHeight'];
+        }
+
+        if (empty($this->img_info[0]) or empty($this->img_info[1])) {
+            return $this->lang['error_upload_not_image'];
+        }
+
+        if (!$this->sanitize_svg_dom($dom)) {
+            return $this->lang['error_upload_image_failed'];
+        }
+
+        // Ghi lại DOM đã được chuẩn hóa
+        $clean = $dom->saveXML();
+        if ($clean === false or file_put_contents($tmp_name, $clean) === false) {
+            return $this->lang['error_upload_image_failed'];
+        }
+
+        // Kiểm lại lần nữa
+        if (!$this->verify_image($tmp_name, true)) {
+            return $this->lang['error_upload_image_failed'];
+        }
+
+        return '';
+    }
+
+    /**
+     * Kiểm tra SVG bằng whitelist tag/attribute
+     *
+     * @param \DOMDocument $dom
+     * @return bool
+     */
+    private function sanitize_svg_dom($dom)
+    {
+        /*
+         * SVG upload chỉ để hiển thị: không cho phép SVG animation (animate, set, mpath...)
+         * vì có thể dùng attributeName để gán event handler/link thực thi script.
+         * File chứa tag ngoài danh sách này sẽ bị từ chối.
+         */
+        static $allowed_tags = [
+            'svg', 'g', 'defs', 'symbol', 'use', 'desc', 'title', 'metadata',
+            'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'path',
+            'text', 'tspan', 'textpath',
+            'image', 'pattern', 'marker', 'switch',
+            'lineargradient', 'radialgradient', 'stop',
+            'clippath', 'mask', 'filter',
+            'feblend', 'fecolormatrix', 'fecomponenttransfer', 'fecomposite',
+            'feconvolvematrix', 'fediffuselighting', 'fedisplacementmap', 'fedistantlight',
+            'feflood', 'fefunca', 'fefuncb', 'fefuncg', 'fefuncr', 'fegaussianblur', 'feimage',
+            'femerge', 'femergenode', 'femorphology', 'feoffset', 'fepointlight',
+            'fespecularlighting', 'fespotlight', 'fetile', 'feturbulence',
+            'style',
+        ];
+
+        static $url_attrs = ['href', 'src', 'action'];
+
+        $xpath = new \DOMXPath($dom);
+
+        // Chặn processing instructions (vd: <?xml-stylesheet) có thể load CSS/JS ngoài
+        if ($xpath->query('//processing-instruction()')->length > 0) {
+            return false;
+        }
+
+        foreach ($xpath->query('//*') as $node) {
+            $tag = strtolower($node->localName);
+
+            if (!in_array($tag, $allowed_tags, true)) {
+                return false;
+            }
+
+            if ($node->hasAttributes()) {
+                foreach ($node->attributes as $attr) {
+                    $name = strtolower($attr->localName);
+                    $value = $attr->value;
+
+                    // Chặn event handler attributes (on*)
+                    if (strncmp($name, 'on', 2) === 0) {
+                        return false;
+                    }
+
+                    // href/src/action: chặn scheme nguy hiểm và external URL
+                    if (in_array($name, $url_attrs, true)) {
+                        $normalized = preg_replace('/[\x00-\x20\x7f]+/', '', strtolower($value));
+                        if (preg_match('#^(javascript|vbscript|data|https?|ftp)\s*:#', $normalized)) {
+                            return false;
+                        }
+                        if (strncmp($normalized, '//', 2) === 0) {
+                            return false;
+                        }
+                    }
+
+                    // style attribute
+                    if ($name === 'style' && $this->svg_css_is_dangerous($value)) {
+                        return false;
+                    }
+                }
+            }
+
+            // Nội dung inline <style>
+            if ($tag === 'style' && $this->svg_css_is_dangerous($node->textContent)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Kiểm tra chuỗi CSS (từ style attribute hoặc thẻ <style>) có chứa pattern nguy hiểm không.
+     *
+     * @param string $css
+     * @return bool
+     */
+    private function svg_css_is_dangerous($css)
+    {
+        // expression(), javascript:, behaviour:, vbscript:
+        if (preg_match('#(expression|javascript|behaviour|vbscript)\s*[\(:]#i', $css)) {
+            return true;
+        }
+        // Firefox XBL binding
+        if (preg_match('#-moz-binding\s*:#i', $css)) {
+            return true;
+        }
+        // @import tải CSS ngoài
+        if (preg_match('#@import\b#i', $css)) {
+            return true;
+        }
+        // url() trỏ tới scheme nguy hiểm hoặc external URL
+        if (preg_match('#url\s*\(\s*[\'"]?\s*(https?:|//|data:|javascript:|vbscript:)#i', $css)) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * check_save_path()
+     *
+     * @param string $savepath
+     * @return string
      */
     private function check_save_path($savepath)
     {
-        if (empty($savepath) or ! is_dir($savepath)) {
-            return _ERROR_UPLOAD_FORBIDDEN;
+        if (empty($savepath) or !is_dir($savepath)) {
+            return $this->lang['error_upload_forbidden'];
         }
 
-        if (! is_writable($savepath)) {
+        if (!is_writable($savepath)) {
             @chmod($savepath, 0755);
-            if (! is_writable($savepath)) {
-                return sprintf(_ERROR_UPLOAD_WRITABLE, $savepath);
+            if (!is_writable($savepath)) {
+                return sprintf($this->lang['error_upload_writable'], $savepath);
             }
         }
+
         return '';
     }
 
     /**
-     * upload::string_to_filename()
+     * string_to_filename()
      *
-     * @param mixed $word
-     * @return
+     * @param string $word
+     * @return string
      */
     private function string_to_filename($word)
     {
         if (defined('NV_LANG_DATA') and file_exists(NV_ROOTDIR . '/includes/utf8/lookup_' . NV_LANG_DATA . '.php')) {
-            include NV_ROOTDIR . '/includes/utf8/lookup_' . NV_LANG_DATA . '.php' ;
+            include NV_ROOTDIR . '/includes/utf8/lookup_' . NV_LANG_DATA . '.php';
             $word = strtr($word, $utf8_lookup_lang);
         }
 
         if (file_exists(NV_ROOTDIR . '/includes/utf8/lookup.php')) {
-            $utf8_lookup = false;
-            include NV_ROOTDIR . '/includes/utf8/lookup.php' ;
+            $utf8_lookup = [];
+            include NV_ROOTDIR . '/includes/utf8/lookup.php';
             $word = strtr($word, $utf8_lookup['romanize']);
         }
 
         $word = rawurldecode($word);
-        $word = preg_replace('/[^a-z0-9\.\-\_ ]/i', '', $word);
+
+        /**
+         * Cấm dấu chấm trong tên file tránh việc sinh ra file dạng .php.ext bị Apache với config cũ
+         * kiểu AddHandler application/x-httpd-php .php nhận là tệp thực thi php
+         */
+        $word = preg_replace('/[^a-z0-9\-\_ ]/i', '', $word);
+
         $word = preg_replace('/^\W+|\W+$/', '', $word);
         $word = preg_replace('/[ ]+/', '-', $word);
+
         return strtolower(preg_replace('/\W-/', '', $word));
     }
 
     /**
-     * upload::save_file()
+     * save_file()
      *
-     * @param mixed $userfile
-     * @param mixed $savepath
-     * @param bool $replace_if_exists
-     * @return
+     * @param array  $userfile
+     * @param string $savepath
+     * @param bool   $replace_if_exists
+     * @param bool   $no_check_size
+     * @return array
      */
     public function save_file($userfile, $savepath, $replace_if_exists = true, $no_check_size = false)
     {
+        $this->headersNoCache();
         $this->file_extension = '';
         $this->file_mime = '';
+        $this->file_size = 0;
         $this->is_img = false;
-        $this->img_info = array();
+        $this->is_svg = false;
+        $this->img_info = [];
 
-        $return = array();
-        $return['error'] = $this->check_tmpfile($userfile, $no_check_size);
-        if (! empty($return['error'])) {
+        if ($this->chunk_total > 0) {
+            $userfile['name'] = $this->chunk_filename;
+        }
+
+        $return = [];
+        if (!empty($this->config['over_capacity'])) {
+            $return['error'] = $this->lang['error_upload_over_capacity'];
+            return $return;
+        }
+        $return['error'] = $this->checkUploadBlob($userfile);
+        if (!empty($return['error'])) {
             return $return;
         }
 
-        $savepath = str_replace("\\", "/", realpath($savepath));
+        // Kiểm tra quyền ghi vào thư mục upload
+        $savepath = str_replace('\\', '/', realpath($savepath));
         $return['error'] = $this->check_save_path($savepath);
-        if (! empty($return['error'])) {
+        if (!empty($return['error'])) {
             return $return;
         }
 
+        // Kiểm tra quyền ghi vào thư mục tạm khi upload từng phần
+        if ($this->chunk_total > 0) {
+            $return['error'] = $this->check_save_path($this->chunk_tmpdir);
+            if (!empty($return['error'])) {
+                return $return;
+            }
+        }
+
+        // Xác định tên file tải lên
         unset($f);
         preg_match('/^(.*)\.[a-zA-Z0-9]+$/', $userfile['name'], $f);
         $fn = $this->string_to_filename($f[1]);
+        if ($fn === '') {
+            $fn = (string) time();
+        }
         $filename = $fn . '.' . $this->file_extension;
-        if (! preg_match('/\/$/', $savepath)) {
+        if (!preg_match('/\/$/', $savepath)) {
             $savepath = $savepath . '/';
         }
 
@@ -774,46 +1157,280 @@ class Upload
             $filename = $filename2;
         }
 
-        if (! @copy($userfile['tmp_name'], $savepath . $filename)) {
-            @move_uploaded_file($userfile['tmp_name'], $savepath . $filename);
+        if ($this->chunk_total > 0) {
+            // Upload từng phần
+            $chunkComplete = false;
+            if (!preg_match('/\/$/', $this->chunk_tmpdir)) {
+                $this->chunk_tmpdir = $this->chunk_tmpdir . '/';
+            }
+
+            $file_tmp = $this->chunk_tmpdir . $this->chunk_prefix . md5($userfile['name'] . $this->chunk_total);
+
+            // Tại chunk đầu tiên, xóa file hiện tại nếu tồn tại
+            if ($this->chunk_current == 0 and file_exists($file_tmp)) {
+                @unlink($file_tmp);
+            }
+
+            try {
+                $this->lockChunkFile($file_tmp);
+                if (!$out = @fopen($file_tmp, 'ab')) {
+                    throw new Exception($this->lang['error_upload_cant_write']);
+                }
+                if (!$in = @fopen($userfile['tmp_name'], 'rb')) {
+                    throw new Exception($this->lang['error_upload_no_file']);
+                }
+
+                while ($buff = fread($in, 4096)) {
+                    fwrite($out, $buff);
+                }
+
+                @fclose($in);
+                fflush($out);
+                @fclose($out);
+
+                if ($this->chunk_total <= ($this->chunk_current + 1)) {
+                    // Chunk cuối cùng => Upload xong
+                    $checkfile = [
+                        'tmp_name' => $file_tmp,
+                        'size' => $this->filesize($file_tmp),
+                        'type' => '',
+                    ];
+                    $error = $this->check_tmpfile($checkfile, $no_check_size);
+                    if ($error != '') {
+                        throw new Exception($error);
+                    }
+
+                    $chunkComplete = true;
+
+                    if (!@rename($file_tmp, $savepath . $filename)) {
+                        @copy($file_tmp, $savepath . $filename);
+                    }
+
+                    if (!file_exists($savepath . $filename)) {
+                        throw new Exception($this->lang['error_upload_cant_write']);
+                    }
+
+                    if (file_exists($file_tmp)) {
+                        @unlink($file_tmp);
+                    }
+                }
+
+                $this->unlockChunkFile($file_tmp);
+            } catch (Exception $e) {
+                $this->unlockChunkFile($file_tmp);
+                @unlink($file_tmp);
+                $return['error'] = $e->getMessage();
+
+                return $return;
+            }
+        } else {
+            // Upload một lần
+            // Kiểu upload một lần thì kiểm tra trực tiếp file tạm (đã được upload lên server)
+            $return['error'] = $this->check_tmpfile($userfile, $no_check_size);
+            if (!empty($return['error'])) {
+                return $return;
+            }
+
+            $chunkComplete = true;
+            if (!@move_uploaded_file($userfile['tmp_name'], $savepath . $filename)) {
+                if (@is_uploaded_file($userfile['tmp_name'])) {
+                    @copy($userfile['tmp_name'], $savepath . $filename);
+                }
+            }
+
+            if (!file_exists($savepath . $filename)) {
+                $return['error'] = $this->lang['error_upload_cant_write'];
+
+                return $return;
+            }
         }
 
-        if (! file_exists($savepath . $filename)) {
-            $return['error'] = _ERROR_UPLOAD_CANT_WRITE;
-            return $return;
+        $return['complete'] = $chunkComplete;
+
+        if ($chunkComplete) {
+            if (substr(PHP_OS, 0, 3) != 'WIN') {
+                $oldumask = umask(0);
+                chmod($savepath . $filename, 0644);
+                umask($oldumask);
+            }
+
+            $return['name'] = $savepath . $filename;
+            $return['basename'] = $filename;
+            $return['ext'] = $this->file_extension;
+            $return['mime'] = $this->file_mime;
+            $return['size'] = $this->file_size;
+            $return['is_img'] = $this->is_img;
+            $return['is_svg'] = $this->is_svg;
+            if ($this->is_img) {
+                if (function_exists('exif_read_data') and in_array($this->file_extension, ['jpg', 'jpeg'], true) and IMAGETYPE_JPEG === exif_imagetype($savepath . $filename)) {
+                    // Check/fix image rotation
+                    // https://stackoverflow.com/questions/34287437/
+                    $exif = exif_read_data($savepath . $filename);
+                    if (!empty($exif['Orientation']) and in_array((int) $exif['Orientation'], [3, 6, 8])) {
+                        $image = new Image($savepath . $filename);
+                        switch ($exif['Orientation']) {
+                            case 3:
+                                $image->rotate(180);
+                                break;
+                            case 6:
+                                $image->rotate(90);
+                                break;
+                            case 8:
+                                $image->rotate(270);
+                                break;
+                        }
+                        $image->save($savepath, $filename);
+                        $image->close();
+                    }
+                }
+                $return['img_info'] = $this->img_info;
+            }
         }
 
-        if (substr(PHP_OS, 0, 3) != 'WIN') {
-            $oldumask = umask(0);
-            chmod($savepath . $filename, 0777);
-            umask($oldumask);
-        }
-
-        $return['name'] = $savepath . $filename;
-        $return['basename'] = $filename;
-        $return['ext'] = $this->file_extension;
-        $return['mime'] = $this->file_mime;
-        $return['size'] = $userfile['size'];
-        $return['is_img'] = $this->is_img;
-        if ($this->is_img) {
-            $return['img_info'] = $this->img_info;
-        }
         return $return;
     }
 
     /**
-     * upload::url_get_info()
+     * Chặn SSRF bằng cách cho phép các scheme và từ chối các dải IP riêng/dành riêng.
      *
-     * @param mixed $url
-     * @return
+     * @param string $url
+     * @return bool
+     */
+    private function is_safe_url_target($url)
+    {
+        $parts = parse_url($url);
+
+        if (!isset($parts['scheme']) || !in_array(strtolower($parts['scheme']), ['http', 'https'], true)) {
+            return false;
+        }
+
+        if (!isset($parts['host'])) {
+            return false;
+        }
+
+        $host = strtolower($parts['host']);
+
+        // Xác định toàn bộ bản ghi A/AAAA của host
+        $ips = $this->resolve_host_ips($host);
+        if (empty($ips)) {
+            return false;
+        }
+
+        // Kiểm tra tất cả các IP phải nằm ngoài dải private
+        foreach ($ips as $ip) {
+            if (!$this->is_safe_ip($ip)) {
+                return false;
+            }
+        }
+
+        // Lấy IP đầu tiên để cố định IP đó cho host ở các request sau tránh SSRF
+        if (isset($this->url_info['host']) && strtolower($this->url_info['host']) === $host) {
+            $this->url_info['pin_ip'] = $ips[0];
+        }
+
+        return true;
+    }
+
+    /**
+     * Resolve toàn bộ IPv4 (A) và IPv6 (AAAA) của host.
+     *
+     * @param string $host
+     * @return array
+     */
+    private function resolve_host_ips($host)
+    {
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            return [$host];
+        }
+
+        $ips = [];
+
+        $ipv4 = gethostbynamel($host);
+        if (is_array($ipv4)) {
+            $ips = $ipv4;
+        }
+
+        if (function_exists('dns_get_record') && defined('DNS_AAAA')) {
+            $aaaa = @dns_get_record($host, DNS_AAAA);
+            if (is_array($aaaa)) {
+                foreach ($aaaa as $record) {
+                    if (!empty($record['ipv6'])) {
+                        $ips[] = $record['ipv6'];
+                    }
+                }
+            }
+        }
+
+        return array_values(array_unique($ips));
+    }
+
+    /**
+     * Kiểm tra một IP có nằm ngoài dải private hay không.
+     * Chặn 10/8, 172.16/12, 192.168/16, fc00/7, fe80/10 (private)
+     * và 127/8, 169.254/16 (cloud-metadata), ::1, v.v. (reserved).
+     *
+     * @param string $ip
+     * @return bool
+     */
+    private function is_safe_ip($ip)
+    {
+        if (!filter_var($ip, FILTER_VALIDATE_IP)) {
+            return false;
+        }
+
+        // NV_DEVELOPER_MODE cho phép trỏ tới IP nội bộ khi phát triển
+        if (defined('NV_DEVELOPER_MODE')) {
+            return true;
+        }
+
+        return \NukeViet\Core\Ips::is_safe_public_ip($ip);
+    }
+
+    /**
+     * Cổng kết nối thực tế dùng để pin IP (khớp với cổng client sẽ dùng).
+     *
+     * @return int
+     */
+    private function pin_connect_port()
+    {
+        $port = isset($this->url_info['port']) ? (int) $this->url_info['port'] : 80;
+        if ($port === 80 && isset($this->url_info['scheme']) && strtolower($this->url_info['scheme']) === 'https') {
+            return 443;
+        }
+
+        return $port;
+    }
+
+    /**
+     * Tuỳ chọn CURLOPT_RESOLVE để ghim IP đã kiểm cho host hiện tại,
+     * buộc curl kết nối đúng IP đã validate thay vì resolve lại DNS.
+     *
+     * @return array
+     */
+    private function curl_pin_resolve()
+    {
+        if (empty($this->url_info['pin_ip']) || empty($this->url_info['host'])) {
+            return [];
+        }
+
+        return [
+            $this->url_info['host'] . ':' . $this->pin_connect_port() . ':' . $this->url_info['pin_ip']
+        ];
+    }
+
+    /**
+     * url_get_info()
+     *
+     * @param string $url
+     * @return array|false
      */
     private function url_get_info($url)
     {
         //URL: http://username:password@www.example.com:80/dir/page.php?foo=bar&foo2=bar2#bookmark
-        $url_info = @parse_url($url);
+        $url_info = parse_url($url);
 
         //[host] => www.example.com
-        if (! isset($url_info['host'])) {
+        if (!isset($url_info['host'])) {
             return false;
         }
 
@@ -843,7 +1460,7 @@ class Upload
         }
 
         //[query] => ?foo=bar&foo2=bar2
-        $url_info['query'] = (isset($url_info['query']) and ! empty($url_info['query'])) ? '?' . $url_info['query'] : '';
+        $url_info['query'] = (isset($url_info['query']) and !empty($url_info['query'])) ? '?' . $url_info['query'] : '';
 
         //[fragment] => bookmark
         $url_info['fragment'] = isset($url_info['fragment']) ? $url_info['fragment'] : '';
@@ -873,111 +1490,96 @@ class Upload
     }
 
     /**
-     * upload::check_url()
+     * check_url()
      *
-     * @param integer $is_200
-     * @return
+     * @param int $is_200
+     * @return bool
      */
     private function check_url($is_200 = 0)
     {
-        $allow_url_fopen = (ini_get('allow_url_fopen') == '1' || strtolower(ini_get('allow_url_fopen')) == 'on') ? 1 : 0;
-        if (function_exists('get_headers') and ! in_array('get_headers', $this->disable_functions) and $allow_url_fopen == 1) {
-            $res = get_headers($this->url_info['uri']);
-        } elseif (function_exists('curl_init') and ! in_array('curl_init', $this->disable_functions) and function_exists('curl_exec') and ! in_array('curl_exec', $this->disable_functions)) {
-            $url_info = @parse_url($this->url_info['uri']);
-            $port = isset($url_info['port']) ? intval($url_info['port']) : 80;
-
-            $userAgents = array(
-                'Mozilla/5.0 (Windows; U; Windows NT 5.1; pl; rv:1.9) Gecko/2008052906 Firefox/3.0',
-                'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
-                'Mozilla/4.0 (compatible; MSIE 7.0; Windows NT 6.0)',
-                'Mozilla/4.8 [en] (Windows NT 6.0; U)',
-                'Opera/9.25 (Windows NT 6.0; U; en)'
-            );
-            $open_basedir = (ini_get('open_basedir') == '1' || strtolower(ini_get('open_basedir')) == 'on') ? 1 : 0;
-
-            srand(( float )microtime() * 10000000);
-            $rand = array_rand($userAgents);
-            $agent = $userAgents[$rand];
-
-            $curl = curl_init($this->url_info['uri']);
-            curl_setopt($curl, CURLOPT_HEADER, true);
-            curl_setopt($curl, CURLOPT_NOBODY, true);
-
-            curl_setopt($curl, CURLOPT_PORT, $port);
-
-            if ($open_basedir) {
-                curl_setopt($curl, CURLOPT_FOLLOWLOCATION, true);
-            }
-
-            curl_setopt($curl, CURLOPT_FOLLOWLOCATION, true);
-            curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-
-            curl_setopt($curl, CURLOPT_TIMEOUT, 15);
-            curl_setopt($curl, CURLOPT_USERAGENT, $agent);
-
-            $response = curl_exec($curl);
-            curl_close($curl);
-
-            if ($response === false) {
-                return false;
-            } else {
-                $res = explode("\n", $response);
-            }
-        } elseif (function_exists('fsockopen') and ! in_array('fsockopen', $this->disable_functions) and function_exists('fgets') and ! in_array('fgets', $this->disable_functions)) {
-            $res = array();
-            $url_info = parse_url($this->url_info['uri']);
-            $port = isset($url_info['port']) ? intval($url_info['port']) : 80;
-            $fp = fsockopen($url_info['host'], $port, $errno, $errstr, 15);
-            if ($fp) {
-                $path = ! empty($url_info['path']) ? $url_info['path'] : '/';
-                $path .= ! empty($url_info['query']) ? '?' . $url_info['query'] : '';
-
-                fputs($fp, "HEAD " . $path . " HTTP/1.0\r\n");
-                fputs($fp, "Host: " . $url_info['host'] . ":" . $port . "\r\n");
-                fputs($fp, "Connection: close\r\n\r\n");
-
-                while (! feof($fp)) {
-                    if ($header = trim(fgets($fp, 1024))) {
-                        $res[] = $header;
-                    }
-                }
-            } else {
-                return false;
-            }
-        } else {
+        if (!function_exists('curl_init') or !function_exists('curl_exec')) {
             return false;
         }
 
-        if (! $res) {
+        $curl = curl_init($this->url_info['uri']);
+        curl_setopt($curl, CURLOPT_HEADER, false);
+        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($curl, CURLOPT_TIMEOUT, 15);
+        curl_setopt($curl, CURLOPT_USERAGENT, $this->user_agent);
+        curl_setopt($curl, CURLOPT_FOLLOWLOCATION, false);
+
+        $cainfo = ini_get('curl.cainfo');
+        if (empty($cainfo) && file_exists(NV_ROOTDIR . '/' . NV_CERTS_DIR . '/cacert.pem')) {
+            $cainfo = NV_ROOTDIR . '/' . NV_CERTS_DIR . '/cacert.pem';
+        }
+        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
+        if (!empty($cainfo)) {
+            curl_setopt($curl, CURLOPT_CAINFO, $cainfo);
+        }
+
+        // Ghim IP đã kiểm để chống DNS rebinding/TOCTOU
+        $pin = $this->curl_pin_resolve();
+        if (empty($pin)) {
+            unset($curl);
+
             return false;
         }
-        if (preg_match("/(200)/", $res[0])) {
+        curl_setopt($curl, CURLOPT_RESOLVE, $pin);
+
+        $headers = [];
+        curl_setopt($curl, CURLOPT_HEADERFUNCTION, function($curl, $header) use (&$headers) {
+            $headers[] = $header;
+            return strlen($header);
+        });
+
+        curl_setopt($curl, CURLOPT_WRITEFUNCTION, function($curl, $data) {
+            return 0;
+        });
+
+        curl_exec($curl);
+        unset($curl);
+
+        if (empty($headers)) {
+            return false;
+        }
+
+        $res = array_map(function($h) {
+            return rtrim($h, "\r\n");
+        }, $headers);
+
+        if (!$res) {
+            return false;
+        }
+        if (preg_match('/(200)/', $res[0])) {
             $ContentType = '';
-            foreach ($res as $k => $v) {
+            foreach ($res as $v) {
                 if (preg_match("/content-type:\s(.*?)$/is", $v, $matches)) {
                     $ContentType = trim($matches[1]);
                 }
             }
-            if (! empty($ContentType)) {
-                if (! is_array($ContentType)) {
-                    $ContentType = array( $ContentType );
+            if (!empty($ContentType)) {
+                if (!is_array($ContentType)) {
+                    $ContentType = [
+                        $ContentType
+                    ];
                 }
                 foreach ($ContentType as $Ctype) {
                     $Ctype = trim($Ctype);
-                    if (! empty($Ctype)) {
+                    if (!empty($Ctype)) {
                         $this->urlfile_mime = preg_replace('/^([\.\-\w]+)\/([\.\-\w]+)(.*)$/i', '$1/$2', $Ctype);
                         break;
                     }
                 }
             }
+
             return true;
         }
         if ($is_200 > 5) {
             return false;
         }
         if (preg_match('/(301)|(302)|(303)/', $res[0])) {
-            foreach ($res as $k => $v) {
+            foreach ($res as $v) {
                 if (preg_match("/location:\s(.*?)$/is", $v, $matches)) {
                     ++$is_200;
                     $location = trim($matches[1]);
@@ -985,57 +1587,34 @@ class Upload
                         $location = $this->url_info['scheme'] . '://' . $this->url_info['host'] . $location;
                     }
                     $this->url_info = $this->url_get_info($location);
-                    if (empty($this->url_info) or ! isset($this->url_info['scheme'])) {
+                    if (empty($this->url_info) or !isset($this->url_info['scheme'])) {
                         return false;
                     }
+
+                    if (!$this->is_safe_url_target($location)) {
+                        return false;
+                    }
+
                     return $this->check_url($is_200);
                 }
             }
         }
+
         return false;
     }
 
     /**
-     * upload::check_allow_methods()
+     * check_mime()
      *
-     * @return
-     */
-    private function check_allow_methods()
-    {
-        $allow_methods = array();
-        if (extension_loaded('curl') and ! preg_grep('/^curl\_/', $this->disable_functions)) {
-            $allow_methods[] = 'curl';
-        }
-
-        if (ini_get('allow_url_fopen') == '1' or strtolower(ini_get('allow_url_fopen')) == 'on') {
-            if ($this->func_exists('fopen')) {
-                $allow_methods[] = 'fopen';
-            }
-
-            if ($this->func_exists('file_get_contents')) {
-                $allow_methods[] = 'file_get_contents';
-            }
-
-            if ($this->func_exists('file')) {
-                $allow_methods[] = 'file';
-            }
-        }
-
-        return $allow_methods;
-    }
-
-    /**
-     * upload::check_mime()
-     *
-     * @param mixed $mime
-     * @return
+     * @param string $mime
+     * @return bool
      */
     private function check_mime($mime)
     {
         $return = false;
 
         foreach ($this->config['allowed_files'] as $ext => $mimes) {
-            if (in_array($mime, $mimes)) {
+            if (in_array($mime, $mimes, true)) {
                 $this->urlfile_extension = $ext;
                 $return = true;
                 break;
@@ -1046,247 +1625,250 @@ class Upload
     }
 
     /**
-     * upload::curl_Download()
+     * curl_Download()
      *
-     * @return
+     * @return bool
      */
     private function curl_Download()
     {
-        $options = array(
+        $options = [
             CURLOPT_USERAGENT => $this->user_agent,
             CURLOPT_AUTOREFERER => true,
             CURLOPT_COOKIEFILE => '',
-            CURLOPT_FOLLOWLOCATION => true
-        );
+            CURLOPT_FOLLOWLOCATION => false
+        ];
+
+        $cainfo = ini_get('curl.cainfo');
+        if (empty($cainfo)) {
+            if (file_exists(NV_ROOTDIR . '/' . NV_CERTS_DIR . '/cacert.pem')) {
+                $cainfo = NV_ROOTDIR . '/' . NV_CERTS_DIR . '/cacert.pem';
+            }
+        }
 
         $curlHandle = curl_init();
         curl_setopt($curlHandle, CURLOPT_URL, $this->url_info['uri']);
         curl_setopt_array($curlHandle, $options);
+        // Ghim IP đã kiểm để chống DNS rebinding/TOCTOU
+        $pin = $this->curl_pin_resolve();
+        if (empty($pin)) {
+            unset($curlHandle);
+
+            return false;
+        }
+        curl_setopt($curlHandle, CURLOPT_RESOLVE, $pin);
         if (($fp = fopen($this->temp_file, 'wb')) === false) {
-            curl_close($curlHandle);
+            if (version_compare(PHP_VERSION, '8.0.0', '<')) {
+                curl_close($curlHandle);
+            } else {
+                unset($curlHandle);
+            }
+
             return false;
         }
 
         curl_setopt($curlHandle, CURLOPT_FILE, $fp);
-        curl_setopt($curlHandle, CURLOPT_BINARYTRANSFER, true);
-
+        curl_setopt($curlHandle, CURLOPT_SSL_VERIFYHOST, 2);
+        curl_setopt($curlHandle, CURLOPT_SSL_VERIFYPEER, true);
+        if (!empty($cainfo)) {
+            curl_setopt($curlHandle, CURLOPT_CAINFO, $cainfo);
+        }
         if (curl_exec($curlHandle) === false) {
             fclose($fp);
+            if (version_compare(PHP_VERSION, '8.0.0', '<')) {
+                curl_close($curlHandle);
+            } else {
+                unset($curlHandle);
+            }
+
+            return false;
+        }
+        fclose($fp);
+        if (version_compare(PHP_VERSION, '8.0.0', '<')) {
             curl_close($curlHandle);
-            return false;
+        } else {
+            unset($curlHandle);
         }
-        fclose($fp);
-        curl_close($curlHandle);
+
         return true;
     }
 
     /**
-     * upload::fopen_Download()
+     * save_urlfile()
      *
-     * @return
-     */
-    private function fopen_Download()
-    {
-        if (($fp = fopen($this->url_info['uri'], 'rb')) === false) {
-            return false;
-        }
-        if (($fp2 = fopen($this->temp_file, 'wb')) === false) {
-            fclose($fp);
-            return false;
-        }
-
-        while (! feof($fp)) {
-            if (fwrite($fp2, fread($fp, 1024)) === false) {
-                fclose($fp2);
-                fclose($fp);
-                return false;
-            }
-        }
-
-        fclose($fp2);
-        fclose($fp);
-        return true;
-    }
-
-    /**
-     * upload::file_get_contents_Download()
-     *
-     * @return
-     */
-    private function file_get_contents_Download()
-    {
-        $content = file_get_contents($this->url_info['uri']);
-        if ($content === false) {
-            return false;
-        }
-        return @file_put_contents($this->temp_file, $content);
-    }
-
-    /**
-     * upload::file_Download()
-     *
-     * @return
-     */
-    private function file_Download()
-    {
-        $lines = @file($this->url_info['uri']);
-        if ($lines === false) {
-            return false;
-        }
-        if (($fp = fopen($this->temp_file, 'wb')) === false) {
-            return false;
-        }
-
-        foreach ($lines as $line) {
-            if (fwrite($fp, $line) === false) {
-                fclose($fp);
-                return false;
-            }
-        }
-
-        fclose($fp);
-        return true;
-    }
-
-    /**
-     * upload::save_urlfile()
-     *
-     * @param mixed $urlfile
-     * @param mixed $savepath
-     * @param bool $replace_if_exists
-     * @return
+     * @param string $urlfile
+     * @param string $savepath
+     * @param bool   $replace_if_exists
+     * @param bool   $no_check_size
+     * @return array
      */
     public function save_urlfile($urlfile, $savepath, $replace_if_exists = true, $no_check_size = false)
     {
+        $this->headersNoCache();
         $this->file_extension = '';
         $this->file_mime = '';
         $this->urlfile_mime = '';
         $this->urlfile_extension = '';
         $this->is_img = false;
-        $this->img_info = array();
+        $this->is_svg = false;
+        $this->img_info = [];
 
-        $return = array();
+        $return = [];
         $return['error'] = '';
 
+        if (!empty($this->config['over_capacity'])) {
+            $return['error'] = $this->lang['error_upload_over_capacity'];
+            return $return;
+        }
         $this->url_info = $this->url_get_info($urlfile);
-        if (empty($this->url_info) or ! isset($this->url_info['scheme'])) {
-            $return['error'] = _ERROR_UPLOAD_URLFILE;
+        if (empty($this->url_info) or !isset($this->url_info['scheme'])) {
+            $return['error'] = $this->lang['error_upload_urlfile'];
+
+            return $return;
+        }
+
+        if (!$this->is_safe_url_target($urlfile)) {
+            $return['error'] = $this->lang['error_upload_urlfile'];
+
             return $return;
         }
 
         if ($this->check_url() === false) {
-            $return['error'] = _ERROR_UPLOAD_URL_NOTFOUND;
+            $return['error'] = $this->lang['error_upload_url_notfound'];
+
             return $return;
         }
 
         if (empty($this->urlfile_mime)) {
-            $return['error'] = _ERROR_UPLOAD_MIME_NOT_RECOGNIZE;
+            $return['error'] = $this->lang['error_upload_mime_not_recognize'];
+
             return $return;
         }
 
-        if (! $this->check_mime($this->urlfile_mime)) {
-            $return['error'] = _ERROR_UPLOAD_TYPE_NOT_ALLOWED . ' (' . $this->urlfile_mime . ')';
+        if (!$this->check_mime($this->urlfile_mime)) {
+            $return['error'] = $this->lang['error_upload_type_not_allowed'] . ' (' . $this->urlfile_mime . ')';
+
             return $return;
         }
 
         if (isset($this->url_info['file'])) {
             $urlfile_extension = $this->getextension($this->url_info['file']);
-            if (! empty($urlfile_extension) and isset($this->config['allowed_files'][$urlfile_extension])) {
-                if (in_array($this->urlfile_mime, $this->config['allowed_files'][$urlfile_extension])) {
+            if (!empty($urlfile_extension) and isset($this->config['allowed_files'][$urlfile_extension])) {
+                if (in_array($this->urlfile_mime, $this->config['allowed_files'][$urlfile_extension], true)) {
                     $this->urlfile_extension = $urlfile_extension;
                 }
             }
         }
 
-        $allow_methods = $this->check_allow_methods();
-        if (! $this->func_exists('fopen')) {
-            $allow_methods = array( 'file_get_contents' );
+        if (!function_exists('curl_init') or !function_exists('curl_exec')) {
+            $return['error'] = $this->lang['error_upload_no_file'];
+            return $return;
         }
 
-        $this->temp_file = str_replace("\\", "/", tempnam(NV_TEMP_REAL_DIR, NV_TEMPNAM_PREFIX));
+        $this->temp_file = str_replace('\\', '/', tempnam(NV_ROOTDIR . '/' . NV_TEMP_DIR, NV_TEMPNAM_PREFIX));
 
-        $result = false;
-        foreach ($allow_methods as $method) {
-            $result = call_user_func(array( &$this, $method . '_Download' ));
-            if ($result === true) {
-                break;
-            }
-        }
+        $result = $this->curl_Download();
 
         if ($result === false) {
             @unlink($this->temp_file);
-            $return['error'] = _ERROR_UPLOAD_NO_FILE;
+            $return['error'] = $this->lang['error_upload_no_file'];
+
             return $return;
         }
 
-        $return['size'] = filesize($this->temp_file);
+        $return['size'] = $this->filesize($this->temp_file);
 
         $this->file_extension = $this->urlfile_extension;
-        $this->file_mime = $this->get_mime_type(array( 'type' => $this->urlfile_mime, 'tmp_name' => $this->temp_file ));
+        $this->file_mime = $this->get_mime_type([
+            'type' => $this->urlfile_mime,
+            'tmp_name' => $this->temp_file
+        ]);
         if (empty($this->file_mime)) {
             @unlink($this->temp_file);
-            $return['error'] = _ERROR_UPLOAD_MIME_NOT_RECOGNIZE;
+            $return['error'] = $this->lang['error_upload_mime_not_recognize'];
+
             return $return;
         }
 
-        if (! empty($this->config['maxsize']) and $return['size'] > $this->config['maxsize']) {
-            if (! ($no_check_size and preg_match('#image\/[x\-]*([a-z]+)#', $this->file_mime))) {
+        if (!empty($this->config['maxsize']) and $return['size'] > $this->config['maxsize']) {
+            if (!($no_check_size and preg_match('#image\/[x\-]*([a-z]+)#', $this->file_mime))) {
                 @unlink($this->temp_file);
-                $return['error'] = sprintf(_ERROR_UPLOAD_MAX_USER_SIZE, $this->config['maxsize']);
+                $return['error'] = sprintf($this->lang['error_upload_max_user_size'], $this->config['maxsize']);
+
                 return $return;
             }
         }
 
         if (preg_match('#image\/[x\-]*([a-z]+)#', $this->file_mime) or preg_match('#application\/[x\-]*(shockwave\-flash)#', $this->file_mime)) {
             $this->is_img = true;
-            if (empty($this->img_info)) {
-                $this->img_info = @getimagesize($this->temp_file);
-            }
 
-            if (empty($this->img_info) or ! isset($this->img_info[0]) or empty($this->img_info[0]) or ! isset($this->img_info[1]) or empty($this->img_info[1])) {
-                @unlink($this->temp_file);
-                $return['error'] = _ERROR_UPLOAD_NOT_IMAGE;
-                return $return;
-            }
-
-            if (! $this->verify_image($this->temp_file)) {
-                @unlink($this->temp_file);
-                $return['error'] = _ERROR_UPLOAD_IMAGE_FAILED;
-                return $return;
-            }
-
-            if (! ($no_check_size and preg_match('#image\/[x\-]*([a-z]+)#', $this->file_mime))) {
-                if (! empty($this->config['maxwidth']) and $this->img_info[0] > $this->config['maxwidth']) {
+            // Kiểm tra file ảnh SVG
+            if ($this->file_extension == 'svg') {
+                $this->is_svg = true;
+                $error = $this->check_svg_tmpfile($this->temp_file);
+                if (!empty($error)) {
                     @unlink($this->temp_file);
-                    $return['error'] = sprintf(_ERROR_UPLOAD_IMAGE_WIDTH, $this->config['maxwidth']);
+                    $return['error'] = $error;
+
+                    return $return;
+                }
+            } else {
+                if (empty($this->img_info)) {
+                    $this->img_info = @getimagesize($this->temp_file);
+                }
+
+                if (empty($this->img_info) or !isset($this->img_info[0]) or empty($this->img_info[0]) or !isset($this->img_info[1]) or empty($this->img_info[1])) {
+                    @unlink($this->temp_file);
+                    $return['error'] = $this->lang['error_upload_not_image'];
+
                     return $return;
                 }
 
-                if (! empty($this->config['maxheight']) and $this->img_info[1] > $this->config['maxheight']) {
+                if (!$this->verify_image($this->temp_file)) {
                     @unlink($this->temp_file);
-                    $return['error'] = sprintf(_ERROR_UPLOAD_IMAGE_HEIGHT, $this->config['maxheight']);
+                    $return['error'] = $this->lang['error_upload_image_failed'];
+
                     return $return;
+                }
+
+                if (!($no_check_size and preg_match('#image\/[x\-]*([a-z]+)#', $this->file_mime))) {
+                    if (!empty($this->config['maxwidth']) and $this->img_info[0] > $this->config['maxwidth']) {
+                        @unlink($this->temp_file);
+                        $return['error'] = sprintf($this->lang['error_upload_image_width'], $this->config['maxwidth']);
+
+                        return $return;
+                    }
+
+                    if (!empty($this->config['maxheight']) and $this->img_info[1] > $this->config['maxheight']) {
+                        @unlink($this->temp_file);
+                        $return['error'] = sprintf($this->lang['error_upload_image_height'], $this->config['maxheight']);
+
+                        return $return;
+                    }
                 }
             }
         }
 
-        $savepath = str_replace("\\", "/", realpath($savepath));
+        $savepath = str_replace('\\', '/', realpath($savepath));
         $return['error'] = $this->check_save_path($savepath);
-        if (! empty($return['error'])) {
+        if (!empty($return['error'])) {
             @unlink($this->temp_file);
+
             return $return;
         }
 
         unset($f);
         if (isset($this->url_info['file']) and preg_match("/^(.*)\.[a-zA-Z0-9]+$/", $this->url_info['file'], $f)) {
             $fn = $this->string_to_filename($f[1]);
-            $filename = $fn . "." . $this->file_extension;
+            if ($fn === '') {
+                $fn = (string) time();
+            }
+            $filename = $fn . '.' . $this->file_extension;
         } else {
-            $filename = time() . "." . $this->file_extension;
+            $filename = time() . '.' . $this->file_extension;
         }
 
-        if (! preg_match('/\/$/', $savepath)) {
-            $savepath = $savepath . "/";
+        if (!preg_match('/\/$/', $savepath)) {
+            $savepath = $savepath . '/';
         }
         if (empty($replace_if_exists)) {
             $filename2 = $filename;
@@ -1298,13 +1880,14 @@ class Upload
             $filename = $filename2;
         }
 
-        if (! @copy($this->temp_file, $savepath . $filename)) {
+        if (!@copy($this->temp_file, $savepath . $filename)) {
             @move_uploaded_file($this->temp_file, $savepath . $filename);
         }
 
-        if (! file_exists($savepath . $filename)) {
+        if (!file_exists($savepath . $filename)) {
             @unlink($this->temp_file);
-            $return['error'] = _ERROR_UPLOAD_CANT_WRITE;
+            $return['error'] = $this->lang['error_upload_cant_write'];
+
             return $return;
         }
 
@@ -1312,18 +1895,135 @@ class Upload
 
         if (substr(PHP_OS, 0, 3) != 'WIN') {
             $oldumask = umask(0);
-            chmod($savepath . $filename, 0777);
+            chmod($savepath . $filename, 0644);
             umask($oldumask);
         }
 
+        $return['complete'] = true;
         $return['name'] = $savepath . $filename;
         $return['basename'] = $filename;
         $return['ext'] = $this->file_extension;
         $return['mime'] = $this->file_mime;
         $return['is_img'] = $this->is_img;
+        $return['is_svg'] = $this->is_svg;
         if ($this->is_img) {
             $return['img_info'] = $this->img_info;
         }
+
         return $return;
+    }
+
+    /**
+     * headersNoCache()
+     */
+    private function headersNoCache()
+    {
+        header('Expires: Mon, 26 Jul 1997 05:00:00 GMT');
+        header('Last-Modified: ' . gmdate('D, d M Y H:i:s') . ' GMT');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        header('Cache-Control: post-check=0, pre-check=0', false);
+        header('Pragma: no-cache');
+    }
+
+    /**
+     * setChunkOption()
+     *
+     * @param array $chunk_upload
+     * @return $this
+     */
+    public function setChunkOption($chunk_upload)
+    {
+        if (is_array($chunk_upload)) {
+            if (!empty($chunk_upload['name'])) {
+                $this->chunk_filename = $chunk_upload['name'];
+            }
+            if (isset($chunk_upload['chunk'])) {
+                $this->chunk_current = $chunk_upload['chunk'];
+            }
+            if (!empty($chunk_upload['chunks'])) {
+                $this->chunk_total = $chunk_upload['chunks'];
+            }
+            if (!empty($chunk_upload['tmpdir'])) {
+                $this->chunk_tmpdir = $chunk_upload['tmpdir'];
+            }
+            if (!empty($chunk_upload['chunk_prefix'])) {
+                $this->chunk_prefix = $chunk_upload['chunk_prefix'];
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * filesize()
+     * PHPs filesize() fails to measure files larger than 2gb
+     * @see http://stackoverflow.com/a/5502328/189673
+     *
+     * @param string $file
+     *                     Path to the file to measure
+     * @return int|false
+     */
+    protected function filesize($file)
+    {
+        if (!file_exists($file)) {
+            return false;
+        }
+        static $iswin;
+        if (!isset($iswin)) {
+            $iswin = (strtoupper(substr(PHP_OS, 0, 3)) == 'WIN');
+        }
+        static $exec_works;
+        if (!isset($exec_works)) {
+            $exec_works = ($this->func_exists('exec') and @exec('echo EXEC') == 'EXEC');
+        }
+        // Try a shell command
+        if ($exec_works) {
+            $escaped = escapeshellarg($file);
+            $cmd = ($iswin) ? "for %F in (" . $escaped . ") do @echo %~zF" : "stat -c%s " . $escaped;
+            @exec($cmd, $output);
+            if (is_array($output) and is_numeric($size = trim(implode("\n", $output)))) {
+                return (int) $size;
+            }
+        }
+        // Try the Windows COM interface
+        if ($iswin and $this->cl_exists('COM')) {
+            try {
+                $fsobj = new COM('Scripting.FileSystemObject');
+                $filecal = $fsobj->GetFile(realpath($file));
+                $size = $filecal->Size;
+            } catch (Exception $e) {
+                $size = null;
+            }
+            if (ctype_digit($size)) {
+                return (int) $size;
+            }
+        }
+        // If everything else fails
+        return @filesize($file);
+    }
+
+    /**
+     * lockChunkFile()
+     *
+     * @param mixed $file
+     */
+    private function lockChunkFile($file)
+    {
+        if (is_resource($this->chunk_resource)) {
+            fclose($this->chunk_resource);
+        }
+        $this->chunk_resource = fopen($file . '.lock', 'w');
+        flock($this->chunk_resource, LOCK_EX);
+    }
+
+    /**
+     * unlockChunkFile()
+     *
+     * @param mixed $file
+     */
+    private function unlockChunkFile($file)
+    {
+        fclose($this->chunk_resource);
+        @unlink($file . '.lock');
     }
 }

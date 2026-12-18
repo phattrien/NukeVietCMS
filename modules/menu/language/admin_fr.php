@@ -1,21 +1,21 @@
 <?php
 
 /**
-* @Project NUKEVIET 4.x
-* @Author VINADES.,JSC (contact@vinades.vn)
-* @Copyright (C) 2016 VINADES.,JSC. All rights reserved
-* @Language Français
-* @License CC BY-SA (http://creativecommons.org/licenses/by-sa/4.0/)
-* @Createdate Jul 31, 2015, 09:30:00 AM
-*/
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
+ */
 
-if (! defined('NV_ADMIN') or ! defined('NV_MAINFILE')) {
-    die( 'Stop!!!' );
+if (!defined('NV_ADMIN') or !defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
-$lang_translator['author'] = 'Nguyễn Phú Thành';
+$lang_translator['author'] = 'Nguyễn Phú Thành <phuthanh.nguyen215@gmail.com>';
 $lang_translator['createdate'] = '31/07/2015, 16:30';
-$lang_translator['copyright'] = 'phuthanh.nguyen215@gmail.com';
+$lang_translator['copyright'] = '@Copyright (C) 2009-2021 VINADES.,JSC. All rights reserved';
 $lang_translator['info'] = '';
 $lang_translator['langtype'] = 'lang_module';
 
@@ -46,7 +46,6 @@ $lang_module['action'] = 'Activités';
 $lang_module['display'] = 'Apparaitre';
 $lang_module['data_no'] = 'Il n\'y a pas de données dans le système';
 $lang_module['back'] = 'Retour';
-$lang_module['title_exit_cat'] = 'Ce nom existe déjà';
 $lang_module['add_item'] = 'Ajouter un élément du menu';
 $lang_module['title'] = 'Nom de l’élément';
 $lang_module['item_menu'] = 'Les éléments du module';
@@ -66,7 +65,6 @@ $lang_module['cat0'] = 'Élément principal';
 $lang_module['cho_item'] = 'Choisissez le type de module';
 $lang_module['cats'] = 'Appartenir à l’élément';
 $lang_module['caton'] = 'Menu père est supprimé si ses menus fils sont supprimés';
-$lang_module['error_menu_link'] = 'Erreur: Vous n\'avez pas saisi le lien';
 $lang_module['name_block'] = 'Block de Menu';
 $lang_module['here'] = 'ici';
 $lang_module['groups'] = 'Si vous choisissez "Groupe de membres", cochez les groupes en dessous';
@@ -91,5 +89,7 @@ $lang_module['action_menu_sys_1'] = 'Les menus sont les modules';
 $lang_module['action_menu_sys_2'] = 'Les menus sont les modules, sous-menus sont les sujets ou les fonctionnements';
 $lang_module['action_menu_sys_3'] = 'Les menus sont les sujets ou les fonctionnement des modules';
 $lang_module['icon'] = 'Icone de menu';
+$lang_module['image'] = 'Image de menu';
 $lang_module['action_form'] = 'Exécuter';
 $lang_module['msgnocheck'] = 'Il faut sélectionner au moins un article';
+$lang_module['id'] = 'ID';

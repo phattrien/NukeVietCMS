@@ -1,49 +1,53 @@
 <?php
 
 /**
-* @Project NUKEVIET 4.x
-* @Author VINADES.,JSC (contact@vinades.vn)
-* @Copyright (C) 2016 VINADES.,JSC. All rights reserved
-* @Language English
-* @License CC BY-SA (http://creativecommons.org/licenses/by-sa/4.0/)
-* @Createdate Mar 04, 2010, 08:22:00 AM
-*/
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
+ */
 
-if (! defined('NV_MAINFILE')) {
-    die( 'Stop!!!' );
+if (!defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
-$lang_translator['author'] = 'VINADES.,JSC (contact@vinades.vn)';
+$lang_translator['author'] = 'VINADES.,JSC <contact@vinades.vn>';
 $lang_translator['createdate'] = '04/03/2010, 15:22';
-$lang_translator['copyright'] = '@Copyright (C) 2010 VINADES.,JSC. All rights reserved';
+$lang_translator['copyright'] = '@Copyright (C) 2009-2021 VINADES.,JSC. All rights reserved';
 $lang_translator['info'] = '';
 $lang_translator['langtype'] = 'lang_module';
 
+$lang_module['autoplay'] = 'Autoplay';
 $lang_module['nocatpage'] = 'Error:No topic';
 $lang_module['other'] = 'Other';
 $lang_module['detail'] = 'Detailed information';
 $lang_module['more'] = 'Read more...';
-$lang_module['sendmail'] = 'Send article by email to friends';
-$lang_module['sendmail_subject'] = 'You receive a message from:';
+$lang_module['sendmail'] = 'Recommend article to your friend';
 $lang_module['sendmail_name'] = 'Your name:';
 $lang_module['sendmail_youremail'] = 'Email:';
 $lang_module['sendmail_email'] = 'Receive email:';
-$lang_module['sendmail_content'] = 'Content';
+$lang_module['sendmail_content'] = 'Your message';
 $lang_module['sendmail_submit'] = 'Send';
 $lang_module['sendmail_error'] = 'You do not have access';
-$lang_module['sendmail_err_name'] = 'Error! Please enter your name';
+$lang_module['sendmail_err_name'] = 'Please enter your name correctly';
 $lang_module['sendmail_err_yourmail'] = 'Error! please enter your email';
-$lang_module['sendmail_err_mail'] = 'Error! Please enter receiver email';
-$lang_module['sendmail_welcome'] = 'Hello! You have received an email from the system';
-$lang_module['sendmail_welcome1'] = 'Here is the content';
-$lang_module['sendmail_welcome2'] = 'You can view the full article at the link below:';
-$lang_module['sendmail_success'] = 'Your email has been sent successfully to';
+$lang_module['sendmail_err_mail'] = 'Please enter your friend\'s email address correctly';
+$lang_module['sendmail_limit_sendmail'] = 'We sent a message about this article to %s not long ago. To resend the message, do this operation after %d minutes.';
+$lang_module['sendmail_subject'] = 'Message from %s';
+$lang_module['sendmail_welcome'] = 'Hello!<br/>Your friend %s would like to introduce to you the article “%s” on website %s.';
+$lang_module['sendmail_welcome1'] = 'Hello!<br/>Your friend %s would like to introduce to you the article “%s” on website %s with the message:<br/>%s';
+$lang_module['sendmail_welcome2'] = 'You can view the full article by clicking on the link below:<br/>%s';
+$lang_module['sendmail_success'] = 'An introductory message has been sent to %s. Thank you!';
 $lang_module['sendmail_success_err'] = 'For a reason that the system has not been able to make your request. Sorry for the inconvenience!';
 $lang_module['print'] = 'Print';
 $lang_module['print_page'] = 'Print this article';
 $lang_module['print_close'] = 'Close page';
 $lang_module['print_link'] = 'URL of this newsletter';
 $lang_module['author'] = 'Author';
+$lang_module['internal_author'] = 'Author';
+$lang_module['external_author'] = 'Other author';
 $lang_module['post_name'] = 'post name';
 $lang_module['source'] = 'Source';
 $lang_module['topic'] = 'Event stream';
@@ -58,7 +62,7 @@ $lang_module['star_note'] = 'Click on stars to rate this article';
 $lang_module['star_verypoor'] = 'Very poor article';
 $lang_module['star_poor'] = 'Poor article';
 $lang_module['star_ok'] = 'Normal article';
-$lang_module['star_good}'] = 'Good article';
+$lang_module['star_good'] = 'Good article';
 $lang_module['star_verygood'] = 'Excellent article';
 $lang_module['main_title'] = 'Search';
 $lang_module['info_title'] = 'Advanced search in news';
@@ -75,8 +79,10 @@ $lang_module['search_on_internet'] = 'Internet search';
 $lang_module['search_adv_internet'] = 'Advanced internet search';
 $lang_module['search_on_nuke'] = 'Search on site';
 $lang_module['search_none'] = 'No result match';
-$lang_module['empty_data_search'] = 'empty  search data';
+$lang_module['empty_data_search'] = 'Empty search data';
+$lang_module['search_word_short'] = 'The search word is too short. Please enter at least %d characters';
 $lang_module['search_in_module'] = 'Search in module';
+$lang_module['search_catid_error'] = 'Error: The category you selected does not exist.';
 $lang_module['view_all_title'] = 'View all results';
 $lang_module['pages_title'] = 'Page';
 $lang_module['time_update'] = 'Time publish';
@@ -90,7 +96,8 @@ $lang_module['search_modul_title'] = 'News';
 $lang_module['type_title'] = 'Search type';
 $lang_module['finter_title'] = 'From date:';
 $lang_module['source_title'] = 'Source';
-$lang_module['keywords'] = 'Key';
+$lang_module['keywords'] = 'Keywords';
+$lang_module['tags'] = 'Tags';
 $lang_module['no_permission'] = 'You do not have permission to view articles';
 $lang_module['rating_error1'] = 'Error: Can\'t rate';
 $lang_module['rating_error2'] = 'You was rated';
@@ -105,6 +112,8 @@ $lang_module['search_cat'] = 'Search in topics';
 $lang_module['search_all'] = 'Search all topics';
 $lang_module['search_date_rule'] = 'dd.mm.yyyy';
 $lang_module['content'] = 'Management Articles';
+$lang_module['your_content'] = 'Your articles';
+$lang_module['author_info'] = 'Author information';
 $lang_module['add_content'] = 'Add Articles';
 $lang_module['topic_sl'] = 'Select the relevant group';
 $lang_module['imgposition'] = 'Images shown in article';
@@ -150,3 +159,18 @@ $lang_module['status_7'] = 'Checking for Approve';
 $lang_module['status_8'] = 'Send Publish';
 $lang_module['status_9'] = 'Reject Publish';
 $lang_module['status_10'] = 'Checking for Publish';
+$lang_module['insrss_not_auth'] = 'The firewall has blocked access to this area';
+
+$lang_module['pick_layout'] = 'Choose layout';
+$lang_module['click_to_download'] = 'Click to download';
+$lang_module['default_layout'] = 'Default';
+$lang_module['download'] = 'File';
+$lang_module['preview'] = 'Preview';
+$lang_module['files'] = 'Attach files';
+$lang_module['author_info_save'] = 'Save';
+$lang_module['author_pseudonym'] = 'Pseudonym';
+$lang_module['author_description'] = 'Description';
+$lang_module['author_pseudonym_empty'] = 'The pseudonym cannot be left blank';
+$lang_module['author_pseudonym_error'] = 'The pseudonym is already in use. Please declare another pseudonym';
+$lang_module['author_unspecified_error'] = 'An unspecified error has occurred. Please try again later!';
+$lang_module['author_page'] = 'Author page';

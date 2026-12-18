@@ -1,15 +1,16 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 2-9-2010 14:43
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_FILE_ADMIN')) {
-    die('Stop!!!');
+if (!defined('NV_IS_FILE_ADMIN')) {
+    exit('Stop!!!');
 }
 
 $q = $nv_Request->get_title('term', 'get', '', 1);
@@ -29,14 +30,15 @@ $sth->bindValue(':title', '%' . $q . '%', PDO::PARAM_STR);
 $sth->bindValue(':link', '%' . $q . '%', PDO::PARAM_STR);
 $sth->execute();
 
-$array_data = array();
-while (list($title, $link) = $sth->fetch(3)) {
-    $array_data[] = array( 'label' => $title . ': ' . $link, 'value' => $link );
+$array_data = [];
+while ($_scratch = $sth->fetch(3)) {
+    list($title, $link) = $_scratch;
+    unset($_scratch);
+    if (empty($link)) {
+        $array_data[] = ['label' => $title, 'value' => $title];
+    } else {
+        $array_data[] = ['label' => $title . ': ' . $link, 'value' => $link];
+    }
 }
 
-header('Cache-Control: no-cache, must-revalidate');
-header('Content-type: application/json');
-
-ob_start('ob_gzhandler');
-echo json_encode($array_data);
-exit();
+nv_jsonOutput($array_data);

@@ -1,36 +1,52 @@
 {
-    "name": "nukeviet/nukeviet",
-    "version": "4.0.24-dev",
-    "type": "project",
-    "description": "NukeViet is the first opensource CMS in Vietnam.",
-    "keywords": ["cms","nukeviet", "nukeviet4", "portal"],
-    "homepage": "https://github.com/nukeviet/nukeviet",
-	"license": "GPL-2.0+",    
-    "authors": [
-        {
-            "name": "VINADES.,JSC",
-            "email": "contact@vinades.vn",
-            "homepage": "http://vinades.vn",
-            "role": "Developer"
+    "name" : "nukeviet/nukeviet",
+    "version" : "4.6.00",
+    "type" : "project",
+    "description" : "NukeViet is the first opensource CMS in Vietnam.",
+    "keywords" : [
+        "cms",
+        "nukeviet",
+        "nukeviet4",
+        "portal"
+    ],
+    "homepage" : "https://github.com/nukeviet/nukeviet",
+    "license" : "GPL-2.0+",
+    "authors" : [{
+            "name" : "VINADES.,JSC",
+            "email" : "contact@vinades.vn",
+            "homepage" : "https://vinades.vn",
+            "role" : "Developer"
         }
     ],
-    "support": {
-        "email": "admin@nukeviet.vn",
-        "issues": "https://github.com/nukeviet/nukeviet/issues",
-        "forum": "http://forum.nukeviet.vn",
-        "wiki": "http://wiki.nukeviet.vn",
-        "source": "https://github.com/nukeviet/nukeviet/releases"
+    "support" : {
+        "email" : "admin@nukeviet.vn",
+        "issues" : "https://github.com/nukeviet/nukeviet/issues",
+        "wiki" : "https://wiki.nukeviet.vn",
+        "source" : "https://github.com/nukeviet/nukeviet/releases"
     },
-    "require": {
-        "php": ">=5.5.0",
-        "ext-mbstring": "*",
-        "ext-gd": "*",
-        "vinades/nukeviet": "dev-master",
-        "gregwar/captcha": "1.*",
-        "and/oauth": "^0.7-dev",
-        "phpmailer/phpmailer": "v6.0.0rc2",
-        "pclzip/pclzip": "^2.8",
-        "endroid/qrcode": "^1.5",
-        "true/punycode": "^2.0"
-    } 
+    "autoload" : {
+        "psr-4" : {
+            "NukeViet\\" : "vendor/vinades/nukeviet",
+            "NukeViet\\Api\\" : "includes/api",
+            "NukeViet\\Module\\" : "modules"
+        },
+        "classmap" : [
+            "vendor/vinades/pclzip/pclzip.lib.php"
+        ]
+    },
+    "require" : {
+        "php" : ">=7.4.0",
+        "ext-mbstring" : "*",
+        "ext-gd" : "*",
+        "ext-json" : "*",
+        "ext-xml" : "*",
+        "ext-session" : "*",
+        "ext-curl" : "*",
+        "ext-openssl" : "*",
+        "tecnickcom/tc-lib-barcode" : "^1.15",
+        "symfony/polyfill-mbstring": "<1.19.0",
+        "phpmailer/phpmailer": "^7.4",
+        "league/oauth2-client": "^2.7",
+        "symfony/polyfill-intl-idn": "^1.38"
+    }
 }

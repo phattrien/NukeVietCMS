@@ -1,14 +1,16 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 2-2-2010 12:55
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
-if (! defined('NV_IS_FILE_ADMIN')) {
-    die('Stop!!!');
+
+if (!defined('NV_IS_FILE_ADMIN')) {
+    exit('Stop!!!');
 }
 
 $page_title = $lang_module['addlogo'];
@@ -16,25 +18,25 @@ $page_title = $lang_module['addlogo'];
 $path = nv_check_path_upload($nv_Request->get_string('path', 'post,get'));
 $check_allow_upload_dir = nv_check_allow_upload_dir($path);
 
-if (! isset($check_allow_upload_dir['delete_file'])) {
-    die('ERROR#' . $lang_module['notlevel']);
+if (!isset($check_allow_upload_dir['delete_file'])) {
+    exit('ERROR#' . $lang_module['notlevel']);
 }
 
 $file = htmlspecialchars(trim($nv_Request->get_string('file', 'post,get')), ENT_QUOTES);
 $file = basename($file);
 
-if (empty($file) or ! nv_is_file(NV_BASE_SITEURL . $path . '/' . $file, $path)) {
-    die('ERROR#' . $lang_module['errorNotSelectFile'] . NV_ROOTDIR . '/' . $path . '/' . $file);
+if (empty($file) or !nv_is_file(NV_BASE_SITEURL . $path . '/' . $file, $path)) {
+    exit('ERROR#' . $lang_module['errorNotSelectFile'] . ' ' . $path . '/' . $file);
 }
 
 if ($nv_Request->isset_request('path', 'post') and $nv_Request->isset_request('x', 'post') and $nv_Request->isset_request('y', 'post')) {
     if (file_exists(NV_ROOTDIR . '/' . $global_config['upload_logo'])) {
         $upload_logo = NV_ROOTDIR . '/' . $global_config['upload_logo'];
     } else {
-        die('ERROR#' . $lang_module['notlogo']);
+        exit('ERROR#' . $lang_module['notlogo']);
     }
 
-    $config_logo = array();
+    $config_logo = [];
     $config_logo['x'] = $nv_Request->get_int('x', 'post', 0);
     $config_logo['y'] = $nv_Request->get_int('y', 'post', 0);
     $config_logo['w'] = $nv_Request->get_int('w', 'post', 0);
@@ -62,20 +64,33 @@ if ($nv_Request->isset_request('path', 'post') and $nv_Request->isset_request('x
         $createImage->close();
 
         if (isset($array_dirname[$path])) {
-            if (preg_match('/^' . nv_preg_quote(NV_UPLOADS_DIR) . '\/(([a-z0-9\-\_\/]+\/)*([a-z0-9\-\_\.]+)(\.(gif|jpg|jpeg|png|bmp)))$/i', $path . '/' . $file, $m)) {
+            if (preg_match('/^' . nv_preg_quote(NV_UPLOADS_DIR) . '\/(([a-z0-9\-\_\/]+\/)*([a-z0-9\-\_\.]+)(\.(gif|jpg|jpeg|png|bmp|webp)))$/i', $path . '/' . $file, $m)) {
                 @nv_deletefile(NV_ROOTDIR . '/' . NV_FILES_DIR . '/' . $m[1]);
+                @nv_deletefile(NV_ROOTDIR . '/' . NV_MOBILE_FILES_DIR . '/' . $m[1]);
             }
 
             $info = nv_getFileInfo($path, $file);
 
             $did = $array_dirname[$path];
-            $db->query("UPDATE " . NV_UPLOAD_GLOBALTABLE . "_file SET filesize=" . $info['filesize'] . ", src='" . $info['src'] . "', srcwidth=" . $info['srcwidth'] . ", srcheight=" . $info['srcheight'] . ", sizes='" . $info['size'] . "', userid=" . $admin_info['userid'] . ", mtime=" . $info['mtime'] . " WHERE did = " . $did . " AND title = '" . $file . "'");
+
+            $sth = $db->prepare('UPDATE ' . NV_UPLOAD_GLOBALTABLE . '_file SET filesize = :filesize, src = :src, srcwidth = :srcwidth, srcheight = :srcheight, sizes = :sizes, userid = :userid, mtime = :mtime WHERE did = :did AND title = :title');
+            $sth->bindValue(':filesize', $info['filesize'], PDO::PARAM_INT);
+            $sth->bindValue(':src', $info['src'], PDO::PARAM_STR);
+            $sth->bindValue(':srcwidth', $info['srcwidth'], PDO::PARAM_INT);
+            $sth->bindValue(':srcheight', $info['srcheight'], PDO::PARAM_INT);
+            $sth->bindValue(':sizes', $info['size'], PDO::PARAM_STR);
+            $sth->bindValue(':userid', $admin_info['userid'], PDO::PARAM_INT);
+            $sth->bindValue(':mtime', $info['mtime'], PDO::PARAM_INT);
+            $sth->bindValue(':did', $did, PDO::PARAM_INT);
+            $sth->bindValue(':title', $file, PDO::PARAM_STR);
+            $sth->execute();
+
+            nv_dirListRefreshSize();
         }
 
-        die('OK#' . basename($file));
-    } else {
-        die('ERROR#' . $lang_module['notlevel']);
+        exit('OK#' . basename($file));
     }
+    exit('ERROR#' . $lang_module['notlevel']);
 }
 
-die('ERROR#Error Access!!');
+exit('ERROR#Error Access!!');

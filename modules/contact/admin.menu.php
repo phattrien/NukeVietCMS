@@ -1,21 +1,23 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 07/30/2013 10:27
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_ADMIN')) {
-    die('Stop!!!');
+if (!defined('NV_ADMIN')) {
+    exit('Stop!!!');
 }
 
 if (defined('NV_IS_SPADMIN')) {
     $submenu['department'] = $lang_module['department_title'];
-    $submenu['content'] = $lang_module['content'];
-    $allow_func = array( 'main', 'reply', 'del', 'department', 'row', 'del_department', 'content', 'view', 'change_status', 'change_weight', 'alias', 'change_default' );
-} else {
-    $allow_func = array( 'main', 'reply', 'del', 'view' );
+    $submenu['supporter'] = $lang_module['supporter'];
+}
+$submenu['send'] = $lang_module['send_title'];
+if (defined('NV_IS_SPADMIN')) {
+    $submenu['config'] = $lang_module['config'];
 }

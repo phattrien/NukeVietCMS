@@ -1,20 +1,21 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 2-1-2010 22:5
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_FILE_EXTENSIONS')) {
-    die('Stop!!!');
+if (!defined('NV_IS_FILE_EXTENSIONS')) {
+    exit('Stop!!!');
 }
 
 $page_title = $lang_global['mod_extensions'];
 
-$request = array();
+$request = [];
 $request['id'] = $nv_Request->get_int('id', 'get', 0);
 $request['fid'] = $nv_Request->get_int('fid', 'get', 0);
 
@@ -40,43 +41,49 @@ $stored_cookies = nv_get_cookies();
 // Find file
 if (empty($request['fid'])) {
     $request['mode'] = 'getfile';
-}
-// Download file
-else {
+} else {
+    // Download file
     $request['mode'] = 'install';
     $request['getfile'] = $nv_Request->get_int('getfile', 'get', 0);
 }
 
 if (empty($error) and empty($message)) {
-    $args = array(
-        'headers' => array(
+    $args = [
+        'headers' => [
             'Referer' => NUKEVIET_STORE_APIURL,
-        ),
+        ],
         'cookies' => $stored_cookies,
         'body' => $request
-    );
+    ];
 
+    $cookies = [];
     $array = $NV_Http->post(NUKEVIET_STORE_APIURL, $args);
-    $cookies = $array['cookies'];
-    $array = ! empty($array['body']) ? @unserialize($array['body']) : array();
 
-    // Next step
-    if (! empty($array['data']['compatible']['id']) and $request['mode'] == 'getfile') {
-        header('location: ' . NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=install&id=' . $array['data']['id'] . '&fid=' . $array['data']['compatible']['id'] . '&getfile=1');
-        die();
+    if (is_array($array)) {
+        $cookies = $array['cookies'];
+        $array = !empty($array['body']) ? @unserialize($array['body'], NV_UNSERIALIZE_SAFE) : [];
+    } else {
+        // Do post có thể trả về object
+        $array = [];
     }
 
-    if (! empty(NukeViet\Http\Http::$error)) {
+    // Next step
+    if (!empty($array['data']['compatible']['id']) and $request['mode'] == 'getfile') {
+        header('location: ' . NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=install&id=' . $array['data']['id'] . '&fid=' . $array['data']['compatible']['id'] . '&getfile=1');
+        exit();
+    }
+
+    if (!empty(NukeViet\Http\Http::$error)) {
         $error = nv_http_get_lang(NukeViet\Http\Http::$error);
-    } elseif (empty($array['status']) or ! isset($array['error']) or ! isset($array['data']) or ! isset($array['pagination']) or ! is_array($array['error']) or ! is_array($array['data']) or ! is_array($array['pagination']) or (! empty($array['error']) and (! isset($array['error']['level']) or empty($array['error']['message'])))) {
+    } elseif (empty($array['status']) or !isset($array['error']) or !isset($array['data']) or !isset($array['pagination']) or !is_array($array['error']) or !is_array($array['data']) or !is_array($array['pagination']) or (!empty($array['error']) and (!isset($array['error']['level']) or empty($array['error']['message'])))) {
         $error = $lang_global['error_valid_response'];
-    } elseif (! empty($array['error']['message'])) {
+    } elseif (!empty($array['error']['message'])) {
         $error = $array['error']['message'];
     }
 }
 
 // Show error
-if (! empty($error)) {
+if (!empty($error)) {
     $xtpl->assign('ERROR', $error);
     $xtpl->parse('main.error');
 } else {
@@ -93,7 +100,7 @@ if (! empty($error)) {
 
         $array_string = $array;
         unset($array_string['title'], $array_string['documentation'], $array_string['require']);
-        $xtpl->assign('STRING_DATA', nv_base64_encode(@serialize($array_string)));
+        $xtpl->assign('STRING_DATA', nv_base64_encode(json_encode($array_string)));
 
         $page_title = sprintf($lang_module['install_title'], $array['title']);
 
@@ -109,7 +116,7 @@ if (! empty($error)) {
 
             // Check require plugin
             $allow_continue = true;
-            if (! empty($array['require'])) {
+            if (!empty($array['require'])) {
                 $require_installed = nv_extensions_is_installed($array['require']['tid'], $array['require']['name'], '');
 
                 if ($require_installed === 0) {
@@ -126,7 +133,7 @@ if (! empty($error)) {
 
             if ($allow_continue === true) {
                 // Check auto install
-                if ($array['compatible']['type'] != 1 or ! in_array($array['tid'], array( 1, 2, 3, 4 ))) {
+                if ($array['compatible']['type'] != 1 or !in_array((int) $array['tid'], [1, 2, 3, 4], true)) {
                     $xtpl->assign('MANUAL_MESSAGE', $array['documentation'] ? $lang_module['install_manual_install'] : $lang_module['install_manual_install_danger']);
                     $xtpl->parse('main.install.manual');
                 } else {

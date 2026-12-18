@@ -5,7 +5,7 @@
 			<h2 class="text-center margin-bottom-lg">
 				{LANG.mode_login_2}
 			</h2>
-			<form action="{OPENID_LOGIN}" method="post" role="form" class="form-horizontal margin-bottom-lg">
+			<form action="{OPENID_LOGIN}" method="post" role="form" class="form-horizontal margin-bottom-lg"<!-- BEGIN: recaptcha3 --> data-recaptcha3="1"<!-- END: recaptcha3 -->>
 				<div class="row">
 					<div class="nv-info margin-bottom">
 						{LANG.openid_confirm_info}
@@ -17,7 +17,7 @@
 							<em class="fa fa-key fa-lg fa-fix">
 							</em>
 						</span>
-						<input type="password" class="required form-control" placeholder="{GLANG.password}" value="" name="password" maxlength="100"/>
+						<input type="password" autocomplete="off" class="required form-control" placeholder="{GLANG.password}" value="" name="password" maxlength="100"/>
 					</div>
 				</div>
 				<!-- BEGIN: captcha -->
@@ -30,8 +30,16 @@
 					</div>
 				</div>
 				<!-- END: captcha -->
+                <!-- BEGIN: recaptcha -->
+                <div class="form-group">
+                    <div class="middle text-center clearfix">
+                        <div class="nv-recaptcha-default"><div id="{RECAPTCHA_ELEMENT}" data-toggle="recaptcha" data-pnum="4" data-btnselector="[type=submit]"></div></div>
+                    </div>
+                </div>
+                <!-- END: recaptcha -->
 				<div class="text-center margin-bottom-lg">
 					<input name="openid_account_confirm" value="1" type="hidden" />
+                    <!-- BEGIN: redirect --><input name="nv_redirect" value="{REDIRECT}" type="hidden" /><!-- END: redirect -->
 					<input type="reset" value="{GLANG.reset}" class="btn btn-default"/>
 					<button class="bsubmit btn btn-primary" type="submit">
 						{GLANG.loginsubmit}

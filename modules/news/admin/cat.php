@@ -1,15 +1,16 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 2-9-2010 14:43
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_FILE_ADMIN')) {
-    die('Stop!!!');
+if (!defined('NV_IS_FILE_ADMIN')) {
+    exit('Stop!!!');
 }
 
 $page_title = $lang_module['categories'];
@@ -21,7 +22,7 @@ if (defined('NV_EDITOR')) {
 $currentpath = NV_UPLOADS_DIR . '/' . $module_upload;
 $error = $admins = '';
 $savecat = 0;
-list($catid, $parentid, $title, $titlesite, $alias, $description, $descriptionhtml, $keywords, $groups_view, $image, $viewdescription, $featured, $ad_block_cat ) = array(
+list($catid, $parentid, $title, $titlesite, $alias, $description, $descriptionhtml, $keywords, $groups_view, $image, $viewdescription, $featured, $ad_block_cat, $layout_func) = [
     0,
     0,
     '',
@@ -34,16 +35,18 @@ list($catid, $parentid, $title, $titlesite, $alias, $description, $descriptionht
     '',
     0,
     0,
-	''
-);
-
+    '',
+    ''
+];
+$ad_block_cat_old = '';
 $groups_list = nv_groups_list();
-
 $parentid = $nv_Request->get_int('parentid', 'get,post', 0);
+$catid = $nv_Request->get_int('catid', 'get,post', 0);
 
-$catid = $nv_Request->get_int('catid', 'get', 0);
-
-if ($catid > 0 and isset($global_array_cat[$catid])) {
+if ($catid > 0) {
+    if (!isset($global_array_cat[$catid])) {
+        nv_redirect_location(NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op);
+    }
     $parentid = $global_array_cat[$catid]['parentid'];
     $title = $global_array_cat[$catid]['title'];
     $titlesite = $global_array_cat[$catid]['titlesite'];
@@ -55,12 +58,12 @@ if ($catid > 0 and isset($global_array_cat[$catid])) {
     $keywords = $global_array_cat[$catid]['keywords'];
     $groups_view = $global_array_cat[$catid]['groups_view'];
     $featured = $global_array_cat[$catid]['featured'];
-	$ad_block_cat = $global_array_cat[$catid]['ad_block_cat'];
+    $ad_block_cat = $ad_block_cat_old = $global_array_cat[$catid]['ad_block_cat'];
+    $layout_func = $global_array_cat[$catid]['layout_func'];
 
-    if (! defined('NV_IS_ADMIN_MODULE')) {
+    if (!defined('NV_IS_ADMIN_MODULE')) {
         if (!(isset($array_cat_admin[$admin_id][$parentid]) and $array_cat_admin[$admin_id][$parentid]['admin'] == 1)) {
-            Header('Location: ' . NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '&parentid=' . $parentid);
-            die();
+            nv_redirect_location(NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '&parentid=' . $parentid);
         }
     }
 
@@ -68,12 +71,12 @@ if ($catid > 0 and isset($global_array_cat[$catid])) {
     $array_in_cat = GetCatidInParent($catid);
 } else {
     $caption = $lang_module['add_cat'];
-    $array_in_cat = array();
+    $array_in_cat = [];
 }
 
 $savecat = $nv_Request->get_int('savecat', 'post', 0);
 
-if (! empty($savecat)) {
+if (!empty($savecat)) {
     $catid = $nv_Request->get_int('catid', 'post', 0);
     $parentid_old = $nv_Request->get_int('parentid_old', 'post', 0);
     $parentid = $nv_Request->get_int('parentid', 'post', 0);
@@ -89,7 +92,7 @@ if (! empty($savecat)) {
 
     // Xử lý liên kết tĩnh
     $_alias = $nv_Request->get_title('alias', 'post', '');
-    $_alias = ($_alias == '') ? change_alias($title) : change_alias($_alias);
+    $_alias = ($_alias == '') ? get_mod_alias($title, 'cat', $catid) : get_mod_alias($_alias, 'cat', $catid);
 
     if (empty($_alias) or !preg_match("/^([a-zA-Z0-9\_\-]+)$/", $_alias)) {
         if (empty($alias)) {
@@ -101,7 +104,7 @@ if (! empty($savecat)) {
                 if (empty($_m_catid)) {
                     $alias = 'cat-1';
                 } else {
-                    $alias = 'cat-' . (intval($_m_catid) + 1);
+                    $alias = 'cat-' . ((int) $_m_catid + 1);
                 }
             }
         }
@@ -109,11 +112,17 @@ if (! empty($savecat)) {
         $alias = $_alias;
     }
 
-    $_groups_post = $nv_Request->get_array('groups_view', 'post', array());
+    $_groups_post = $nv_Request->get_typed_array('groups_view', 'post', 'int', []);
     $groups_view = !empty($_groups_post) ? implode(',', nv_groups_post(array_intersect($_groups_post, array_keys($groups_list)))) : '';
-	
-	$_ad_block_cat = $nv_Request->get_array( 'ad_block_cat', 'post', array() );
-	$ad_block_cat = !empty( $_ad_block_cat ) ? implode( ',', $_ad_block_cat ) : array();
+
+    $_ad_block_cat = $nv_Request->get_typed_array('ad_block_cat', 'post', 'int', []);
+    $_ad_block_cat = array_filter(array_unique($_ad_block_cat));
+    $ad_block_cat = !empty($_ad_block_cat) ? implode(',', $_ad_block_cat) : '';
+
+    $layout_func = $nv_Request->get_title('layout_func', 'post', '');
+    if (!in_array('layout.' . $layout_func . '.tpl', $layout_array)) {
+        $layout_func = '';
+    }
 
     $image = $nv_Request->get_string('image', 'post', '');
     if (nv_is_file($image, NV_UPLOADS_DIR . '/' . $module_upload)) {
@@ -123,23 +132,31 @@ if (! empty($savecat)) {
         $image = '';
     }
 
-    if (! defined('NV_IS_ADMIN_MODULE')) {
+    if (!defined('NV_IS_ADMIN_MODULE')) {
         if (!(isset($array_cat_admin[$admin_id][$parentid]) and $array_cat_admin[$admin_id][$parentid]['admin'] == 1)) {
-            Header('Location: ' . NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '&parentid=' . $parentid);
-            die();
+            nv_redirect_location(NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '&parentid=' . $parentid);
         }
     }
 
     if ($catid == 0 and $title != '') {
         $weight = $db->query('SELECT max(weight) FROM ' . NV_PREFIXLANG . '_' . $module_data . '_cat WHERE parentid=' . $parentid)->fetchColumn();
-        $weight = intval($weight) + 1;
+        $weight = (int) $weight + 1;
         $viewcat = 'viewcat_page_new';
         $subcatid = '';
 
-        $sql = "INSERT INTO " . NV_PREFIXLANG . "_" . $module_data . "_cat (parentid, title, titlesite, alias, description, descriptionhtml, image, viewdescription, weight, sort, lev, viewcat, numsubcat, subcatid, inhome, numlinks, newday, featured, ad_block_cat, keywords, admins, add_time, edit_time, groups_view) VALUES
-			(:parentid, :title, :titlesite, :alias, :description, :descriptionhtml, '', '" . $viewdescription . "', :weight, '0', '0', :viewcat, '0', :subcatid, '1', '3', '2', :featured, :ad_block_cat, :keywords, :admins, " . NV_CURRENTTIME . ", " . NV_CURRENTTIME . ", :groups_view)";
+        $sql = 'INSERT INTO ' . NV_PREFIXLANG . '_' . $module_data . "_cat (
+            parentid, title, titlesite, alias, description, descriptionhtml, image,
+            viewdescription, weight, sort, lev, viewcat, numsubcat, subcatid,
+            numlinks, newday, featured, ad_block_cat, layout_func, keywords, admins,
+            add_time, edit_time, groups_view, status
+        ) VALUES (
+            :parentid, :title, :titlesite, :alias, :description, :descriptionhtml,
+            '', '" . $viewdescription . "', :weight, '0', '0', :viewcat, '0', :subcatid,
+            '3', '2', :featured, :ad_block_cat, :layout_func, :keywords, :admins,
+            " . NV_CURRENTTIME . ', ' . NV_CURRENTTIME . ', :groups_view, 1
+        )';
 
-        $data_insert = array();
+        $data_insert = [];
         $data_insert['parentid'] = $parentid;
         $data_insert['title'] = $title;
         $data_insert['titlesite'] = $titlesite;
@@ -154,35 +171,38 @@ if (! empty($savecat)) {
         $data_insert['groups_view'] = $groups_view;
         $data_insert['featured'] = $featured;
         $data_insert['ad_block_cat'] = $ad_block_cat;
+        $data_insert['layout_func'] = $layout_func;
 
         $newcatid = $db->insert_id($sql, 'catid', $data_insert);
         if ($newcatid > 0) {
-			$check_ad_block_cat = $_ad_block_cat;
             require_once NV_ROOTDIR . '/includes/action_' . $db->dbtype . '.php';
 
             nv_copy_structure_table(NV_PREFIXLANG . '_' . $module_data . '_' . $newcatid, NV_PREFIXLANG . '_' . $module_data . '_rows');
             nv_fix_cat_order();
 
-            if (! defined('NV_IS_ADMIN_MODULE')) {
+            if (!defined('NV_IS_ADMIN_MODULE')) {
                 $db->query('INSERT INTO ' . NV_PREFIXLANG . '_' . $module_data . '_admins (userid, catid, admin, add_content, pub_content, edit_content, del_content) VALUES (' . $admin_id . ', ' . $newcatid . ', 1, 1, 1, 1, 1)');
             }
-			
-			if( in_array('1', $check_ad_block_cat ) ){
-				$ini_edit = nv_add_block_topcat_news( $newcatid );
-			}
-			if( in_array('2', $check_ad_block_cat ) ){
-				$ini_edit2 = nv_add_block_botcat_news( $newcatid );
-			}
+
+            // Đăng kí các khối block tùy chỉnh
+            foreach ($_ad_block_cat as $ad_block_id) {
+                nv_register_block(nv_get_blcat_tag($newcatid, $ad_block_id));
+            }
 
             $nv_Cache->delMod($module_name);
             nv_insert_logs(NV_LANG_DATA, $module_name, $lang_module['add_cat'], $title, $admin_info['userid']);
-            Header('Location: ' . NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '&parentid=' . $parentid);
-            die();
+            nv_redirect_location(NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '&parentid=' . $parentid);
         } else {
             $error = $lang_module['errorsave'];
         }
     } elseif ($catid > 0 and $title != '') {
-        $stmt = $db->prepare('UPDATE ' . NV_PREFIXLANG . '_' . $module_data . '_cat SET parentid= :parentid, title= :title, titlesite=:titlesite, alias = :alias, description = :description, descriptionhtml = :descriptionhtml, image= :image, viewdescription= :viewdescription,featured=:featured, ad_block_cat=:ad_block_cat, keywords= :keywords, groups_view= :groups_view, edit_time=' . NV_CURRENTTIME . ' WHERE catid =' . $catid);
+        $stmt = $db->prepare('UPDATE ' . NV_PREFIXLANG . '_' . $module_data . '_cat SET
+            parentid= :parentid, title= :title, titlesite=:titlesite,
+            alias = :alias, description = :description, descriptionhtml = :descriptionhtml,
+            image= :image, viewdescription= :viewdescription,featured=:featured,
+            ad_block_cat=:ad_block_cat, layout_func=:layout_func, keywords= :keywords, groups_view= :groups_view,
+            edit_time=' . NV_CURRENTTIME . '
+        WHERE catid =' . $catid);
         $stmt->bindParam(':parentid', $parentid, PDO::PARAM_INT);
         $stmt->bindParam(':title', $title, PDO::PARAM_STR);
         $stmt->bindParam(':titlesite', $titlesite, PDO::PARAM_STR);
@@ -195,34 +215,35 @@ if (! empty($savecat)) {
         $stmt->bindParam(':groups_view', $groups_view, PDO::PARAM_STR);
         $stmt->bindParam(':featured', $featured, PDO::PARAM_INT);
         $stmt->bindParam(':ad_block_cat', $ad_block_cat, PDO::PARAM_STR);
+        $stmt->bindParam(':layout_func', $layout_func, PDO::PARAM_STR);
         $stmt->execute();
 
         if ($stmt->rowCount()) {
-			$check_ad_block_cat = explode(',', $ad_block_cat);
-			
-			$_r_b = nv_remove_block_botcat_news( $catid );
-			$_r_t = nv_remove_block_topcat_news( $catid );
             if ($parentid != $parentid_old) {
                 $weight = $db->query('SELECT max(weight) FROM ' . NV_PREFIXLANG . '_' . $module_data . '_cat WHERE parentid=' . $parentid)->fetchColumn();
-                $weight = intval($weight) + 1;
+                $weight = (int) $weight + 1;
 
-                $sql = 'UPDATE ' . NV_PREFIXLANG . '_' . $module_data . '_cat SET weight=' . $weight . ' WHERE catid=' . intval($catid);
+                $sql = 'UPDATE ' . NV_PREFIXLANG . '_' . $module_data . '_cat SET weight=' . $weight . ' WHERE catid=' . (int) $catid;
                 $db->query($sql);
 
                 nv_fix_cat_order();
                 nv_insert_logs(NV_LANG_DATA, $module_name, $lang_module['edit_cat'], $title, $admin_info['userid']);
             }
-			
-			if( in_array('1', $check_ad_block_cat ) ){
-				$ini_edit = nv_add_block_topcat_news( $catid );
-			}
-			if( in_array('2', $check_ad_block_cat ) ){
-				$ini_edit2 = nv_add_block_botcat_news( $catid );
-			}
+
+            // Kiểm tra đăng kí, hủy đăng kí các khối block tùy chỉnh
+            $ad_block_cat_old = array_filter(array_unique(array_map('intval', explode(',', $ad_block_cat_old))));
+            $diff_add = array_diff($_ad_block_cat, $ad_block_cat_old);
+            $diff_del = array_diff($ad_block_cat_old, $_ad_block_cat);
+
+            foreach ($diff_add as $ad_block_id) {
+                nv_register_block(nv_get_blcat_tag($catid, $ad_block_id));
+            }
+            foreach ($diff_del as $ad_block_id) {
+                nv_unregister_block(nv_get_blcat_tag($catid, $ad_block_id));
+            }
 
             $nv_Cache->delMod($module_name);
-            Header('Location: ' . NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '&parentid=' . $parentid);
-            die();
+            nv_redirect_location(NV_BASE_ADMINURL . 'index.php?' . NV_LANG_VARIABLE . '=' . NV_LANG_DATA . '&' . NV_NAME_VARIABLE . '=' . $module_name . '&' . NV_OP_VARIABLE . '=' . $op . '&parentid=' . $parentid);
         } else {
             $error = $lang_module['errorsave'];
         }
@@ -231,14 +252,10 @@ if (! empty($savecat)) {
     }
 }
 
-$groups_view = explode(',', $groups_view);
+$groups_view = array_map('intval', explode(',', $groups_view));
+$ad_block_cat = array_filter(array_unique(array_map('intval', explode(',', $ad_block_cat))));
 
-if(!empty($ad_block_cat)){
-	$ad_block_cat = explode( ',', $ad_block_cat );
-}else{
-	$ad_block_cat = array();
-}
-$array_cat_list = array();
+$array_cat_list = [];
 if (defined('NV_IS_ADMIN_MODULE')) {
     $array_cat_list[0] = $lang_module['cat_sub_sl'];
 }
@@ -259,39 +276,38 @@ foreach ($global_array_cat as $catid_i => $array_value) {
 }
 
 if (!empty($array_cat_list)) {
-    $cat_listsub = array();
-    while (list($catid_i, $title_i) = each($array_cat_list)) {
-        if (!in_array($catid_i, $array_in_cat)) {
-            $cat_listsub[] = array(
+    $cat_listsub = [];
+    foreach ($array_cat_list as $catid_i => $title_i) {
+        if (!in_array((int) $catid_i, array_map('intval', $array_in_cat), true)) {
+            $cat_listsub[] = [
                 'value' => $catid_i,
                 'selected' => ($catid_i == $parentid) ? ' selected="selected"' : '',
                 'title' => $title_i
-            );
+            ];
         }
     }
 
-    $groups_views = array();
+    $groups_views = [];
     foreach ($groups_list as $group_id => $grtl) {
-        $groups_views[] = array(
+        $groups_views[] = [
             'value' => $group_id,
-            'checked' => in_array($group_id, $groups_view) ? ' checked="checked"' : '',
+            'checked' => in_array((int) $group_id, $groups_view, true) ? ' checked="checked"' : '',
             'title' => $grtl
-        );
+        ];
     }
-	
-	$ad_block_cats = array();
-	$ad_block_list = array(
-		1 => $lang_module['ad_block_top'],
-		2 => $lang_module['ad_block_bot']
-	);
-	foreach( $ad_block_list as $ad_block_id => $ad_block_tl )
-	{
-		$ad_block_cats[] = array(
-			'value' => $ad_block_id,
-			'checked' => in_array( $ad_block_id, $ad_block_cat ) ? ' checked="checked"' : '',
-			'title' => $ad_block_tl
-		);
-	}
+
+    $ad_block_cats = [];
+    $ad_block_list = [
+        1 => $lang_module['ad_block_top'],
+        2 => $lang_module['ad_block_bot']
+    ];
+    foreach ($ad_block_list as $ad_block_id => $ad_block_tl) {
+        $ad_block_cats[] = [
+            'value' => $ad_block_id,
+            'checked' => in_array((int) $ad_block_id, $ad_block_cat, true) ? ' checked="checked"' : '',
+            'title' => $ad_block_tl
+        ];
+    }
 }
 
 $lang_global['title_suggest_max'] = sprintf($lang_global['length_suggest_max'], 65);
@@ -323,33 +339,33 @@ $xtpl->assign('UPLOAD_CURRENT', $currentpath);
 $xtpl->assign('UPLOAD_PATH', NV_UPLOADS_DIR . '/' . $module_upload);
 $xtpl->assign('image', $image);
 
-for ($i = 0; $i <= 2; $i++) {
-    $data = array(
+for ($i = 0; $i <= 2; ++$i) {
+    $data = [
         'value' => $i,
         'selected' => ($viewdescription == $i) ? ' checked="checked"' : '',
         'title' => $lang_module['viewdescription_' . $i]
-    );
+    ];
     $xtpl->assign('VIEWDESCRIPTION', $data);
     $xtpl->parse('main.content.viewdescription');
 }
 if ($catid > 0) {
-    $sql = 'SELECT id FROM ' . NV_PREFIXLANG . '_' . $module_data . '_' . $catid . ' WHERE status=1 ORDER BY publtime DESC LIMIT 100';
+    $sql = 'SELECT id FROM ' . NV_PREFIXLANG . '_' . $module_data . '_' . $catid . ' WHERE status=1 ORDER BY ' . $order_articles_by . ' DESC LIMIT 100';
     $result = $db->query($sql);
-    $array_id=array();
+    $array_id = [];
     $array_id[] = $featured;
     while ($row = $result->fetch()) {
-        $array_id[] = $row['id'] ;
+        $array_id[] = $row['id'];
     }
 
-    $sql1 = 'SELECT id, title FROM ' . NV_PREFIXLANG . '_' . $module_data . '_' . $catid . ' WHERE id IN ('.implode(',', $array_id).') ORDER BY publtime DESC';
+    $sql1 = 'SELECT id, title FROM ' . NV_PREFIXLANG . '_' . $module_data . '_' . $catid . ' WHERE id IN (' . implode(',', $array_id) . ') ORDER BY ' . $order_articles_by . ' DESC';
     $result = $db->query($sql1);
 
     while ($row = $result->fetch()) {
-        $row = array(
+        $row = [
             'id' => $row['id'],
             'selected' => ($featured == $row['id']) ? ' selected="selected"' : '',
             'title' => $row['title']
-        );
+        ];
         $xtpl->assign('FEATURED_NEWS', $row);
         $xtpl->parse('main.content.featured.featured_loop');
     }
@@ -375,21 +391,33 @@ if (!empty($array_cat_list)) {
         $xtpl->assign('groups_views', $data);
         $xtpl->parse('main.content.groups_views');
     }
-	
-	foreach( $ad_block_cats as $ads )
-	{
-		$xtpl->assign( 'ad_block_cats', $ads );
-		$xtpl->parse( 'main.content.ad_block_cats' );
-	}
-	
+
+    foreach ($ad_block_cats as $ads) {
+        $xtpl->assign('ad_block_cats', $ads);
+        $xtpl->parse('main.content.ad_block_cats');
+    }
+    if ($catid > 0 and !empty($ad_block_cat_old)) {
+        $xtpl->parse('main.content.ad_block_note');
+    }
+
     $descriptionhtml = nv_htmlspecialchars(nv_editor_br2nl($descriptionhtml));
     if (defined('NV_EDITOR') and nv_function_exists('nv_aleditor')) {
         $_uploads_dir = NV_UPLOADS_DIR . '/' . $module_upload;
         $descriptionhtml = nv_aleditor('descriptionhtml', '100%', '200px', $descriptionhtml, 'Basic', $_uploads_dir, $_uploads_dir);
     } else {
-        $descriptionhtml = "<textarea style=\"width: 100%\" name=\"descriptionhtml\" id=\"descriptionhtml\" cols=\"20\" rows=\"15\">" . $descriptionhtml . "</textarea>";
+        $descriptionhtml = '<textarea style="width: 100%" name="descriptionhtml" id="descriptionhtml" cols="20" rows="15">' . $descriptionhtml . '</textarea>';
     }
     $xtpl->assign('DESCRIPTIONHTML', $descriptionhtml);
+
+    // Xuất hiển thị các layout
+    foreach ($layout_array as $value) {
+        $value = preg_replace($global_config['check_op_layout'], '\\1', $value);
+        $xtpl->assign('LAYOUT_FUNC', [
+            'key' => $value,
+            'selected' => ($layout_func == $value) ? ' selected="selected"' : ''
+        ]);
+        $xtpl->parse('main.content.layout_func');
+    }
 
     $xtpl->parse('main.content');
 }

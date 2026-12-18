@@ -1,15 +1,16 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 2-1-2010 21:51
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_FILE_DATABASE')) {
-    die('Stop!!!');
+if (!defined('NV_IS_FILE_DATABASE')) {
+    exit('Stop!!!');
 }
 
 if ($nv_Request->get_bool('show_tabs', 'post')) {
@@ -22,7 +23,7 @@ if ($nv_Request->isset_request('tab', 'get') and preg_match('/^(' . $db_config['
     exit();
 }
 
-$database = array();
+$database = [];
 
 $database['db_host_info'] = $db->getAttribute(PDO::ATTR_DRIVER_NAME);
 $database['db_sql_version'] = $db->getAttribute(PDO::ATTR_SERVER_VERSION);
@@ -38,7 +39,7 @@ if ($db->dbtype == 'mysql') {
     $database['db_time_zone'] = $row['db_time_zone'];
 }
 
-$contents = array();
+$contents = [];
 $contents['captions']['database_info'] = sprintf($lang_module['database_info'], $database['db_dbname']);
 
 foreach ($database as $key => $values) {

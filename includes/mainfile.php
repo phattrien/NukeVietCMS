@@ -1,16 +1,16 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC.
- * All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 31/05/2010, 00:36
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
 if (!defined('NV_SYSTEM') and !defined('NV_ADMIN') and !defined('NV_WYSIWYG')) {
-    Header('Location: index.php');
+    header('Location: index.php');
     exit();
 }
 
@@ -20,149 +20,132 @@ define('NV_MAINFILE', true);
 
 // Thoi gian bat dau phien lam viec
 define('NV_START_TIME', microtime(true));
+define('NV_CURRENTTIME', isset($_SERVER['REQUEST_TIME']) ? $_SERVER['REQUEST_TIME'] : time());
 
 // Khong cho xac dinh tu do cac variables
-$db_config = $global_config = $module_config = $client_info = $user_info = $admin_info = $sys_info = $lang_global = $lang_module = $rss = $nv_vertical_menu = $array_mod_title = $content_type = $submenu =  $error_info = $countries = array();
-$page_title = $key_words = $canonicalUrl = $mod_title = $editor_password = $my_head = $my_footer = $description = $contents = '';
+$db_config = $global_config = $module_config = $client_info = $user_info = $admin_info = $sys_info = $lang_global = $lang_module = $rss = $nv_vertical_menu = $array_mod_title = $content_type = $submenu = $error_info = $countries = $loadScript = $headers = $theme_config = [];
+$page_title = $key_words = $page_url = $canonicalUrl = $prevPage = $nextPage = $mod_title = $my_head = $my_footer = $description = $contents = '';
 $editor = false;
 
 // Ket noi voi cac file constants, config
 require NV_ROOTDIR . '/includes/constants.php';
+require NV_ROOTDIR . '/vendor/autoload.php';
+
+$nv_Server = new NukeViet\Core\Server();
+
+define('NV_BASE_SITEURL', $nv_Server->getWebsitePath() . '/');
+
 if (file_exists(NV_ROOTDIR . '/' . NV_CONFIG_FILENAME)) {
     require realpath(NV_ROOTDIR . '/' . NV_CONFIG_FILENAME);
 } else {
     if (file_exists(NV_ROOTDIR . '/install/index.php')) {
-        $base_siteurl = pathinfo($_SERVER['PHP_SELF'], PATHINFO_DIRNAME);
-        if ($base_siteurl == DIRECTORY_SEPARATOR) {
-            $base_siteurl = '';
-        }
-        if (!empty($base_siteurl)) {
-            $base_siteurl = str_replace(DIRECTORY_SEPARATOR, '/', $base_siteurl);
-        }
-        if (!empty($base_siteurl)) {
-            $base_siteurl = preg_replace('/[\/]+$/', '', $base_siteurl);
-        }
-        if (!empty($base_siteurl)) {
-            $base_siteurl = preg_replace('/^[\/]*(.*)$/', '/\\1', $base_siteurl);
-        }
-        if (defined('NV_ADMIN')) {
-            $base_siteurl = preg_replace('#/' . NV_ADMINDIR . '(.*)$#', '', $base_siteurl);
-        }
-        if (!empty($base_siteurl)) {
-            $base_siteurl = preg_replace('#/index\.php(.*)$#', '', $base_siteurl);
-        }
-        Header('Location: ' . $base_siteurl . '/install/index.php');
+        header('Location: ' . NV_BASE_SITEURL . 'install/index.php');
     }
-    die();
+    exit();
 }
+
 require NV_ROOTDIR . '/' . NV_DATADIR . '/config_global.php';
 
-if (defined('NV_CONFIG_DIR')) {
-    $server_name = preg_replace('/^[a-z]+\:\/\//i', '', isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : (isset($_SERVER['SERVER_NAME']) ? $_SERVER['SERVER_NAME'] : ''));
-    if (file_exists(NV_ROOTDIR . '/' . NV_CONFIG_DIR . '/' . $server_name . '.php')) {
-        require NV_ROOTDIR . '/' . NV_CONFIG_DIR . '/' . $server_name . '.php';
-        $db_config['dbname'] = $db_config['dbsite'];
-        $global_config['my_domains'] = $server_name;
-    }
-    define('NV_UPLOADS_DIR', SYSTEM_UPLOADS_DIR . '/' . $global_config['site_dir']);
-    define('NV_FILES_DIR', NV_ASSETS_DIR . '/' . $global_config['site_dir']);
-    define('NV_CACHEDIR', SYSTEM_CACHEDIR . '/' . $global_config['site_dir']);
-    define('NV_USERS_GLOBALTABLE', $db_config['dbsystem'] . '.' . $db_config['prefix'] . '_users');
-    define('NV_GROUPS_GLOBALTABLE', $db_config['dbsystem'] . '.' . $db_config['prefix'] . '_users_groups');
-} else {
-    define('SYSTEM_UPLOADS_DIR', NV_UPLOADS_DIR);
-    define('NV_FILES_DIR', NV_ASSETS_DIR);
-    define('SYSTEM_CACHEDIR', NV_CACHEDIR);
-    define('NV_USERS_GLOBALTABLE', $db_config['prefix'] . '_users');
-    define('NV_GROUPS_GLOBALTABLE', $db_config['prefix'] . '_users_groups');
+if (empty($global_config['my_domains'])) {
+    http_response_code(500);
+    exit('No valid domain found. Please check the site configuration!');
 }
 
-// Vendor autoload
-require NV_ROOTDIR . '/vendor/autoload.php';
+$global_config['my_domains'] = array_map('trim', explode(',', strtolower($global_config['my_domains'])));
+
+// Host, giao thức, cổng của website, là giá trị mà người dùng nhìn thấy trên url
+define('NV_SERVER_NAME', $nv_Server->getOriginalHost());
+define('NV_SERVER_PROTOCOL', $nv_Server->getOriginalProtocol());
+define('NV_SERVER_PORT', $nv_Server->getOriginalPort());
+define('NV_MY_DOMAIN', $nv_Server->getOriginalDomain());
+
+// Nếu domain truy cập không đúng sẽ chuyển đến domain đúng, header mã 301
+if (!in_array(NV_SERVER_NAME, $global_config['my_domains'], true)) {
+    $location = $nv_Server->getOriginalProtocol() . '://' . $global_config['my_domains'][0] . $_SERVER['REQUEST_URI'];
+    if (in_array(substr(php_sapi_name(), 0, 3), ['cgi', 'fpm'], true)) {
+        header('Location: ' . $location);
+        header('Status: 301 Moved Permanently');
+    } else {
+        header('Location: ' . $location, true, 301);
+    }
+    exit(0);
+}
+
+define('NV_STATIC_URL', !empty($global_config['nv_static_url']) ? '//' . $global_config['nv_static_url'] . '/' : NV_BASE_SITEURL);
+
+require NV_ROOTDIR . '/includes/ini.php';
 require NV_ROOTDIR . '/includes/xtemplate.class.php';
 
 // Xac dinh IP cua client
-$ips = new NukeViet\Core\Ips();
+$ips = new NukeViet\Core\Ips($sys_info, !empty($global_config['trusted_proxy_enable']), $global_config['trusted_proxies'] ?? []);
 // define( 'NV_SERVER_IP', $ips->server_ip );
 define('NV_FORWARD_IP', $ips->forward_ip);
 define('NV_REMOTE_ADDR', $ips->remote_addr);
 define('NV_CLIENT_IP', $ips->remote_ip);
 
+define('SYSTEM_UPLOADS_DIR', NV_UPLOADS_DIR);
+define('NV_FILES_DIR', NV_ASSETS_DIR);
+define('NV_MOBILE_FILES_DIR', NV_ASSETS_DIR . '/mobile');
+define('SYSTEM_CACHEDIR', NV_CACHEDIR);
+define('NV_USERS_GLOBALTABLE', $db_config['prefix'] . '_users');
+define('NV_GROUPS_GLOBALTABLE', $db_config['prefix'] . '_users_groups');
+define('NV_GROUPSDETAIL_GLOBALTABLE', $db_config['prefix'] . '_users_groups_detail');
+
 // Neu khong co IP
 if (NV_CLIENT_IP == 'none') {
-    die('Error: Your IP address is not correct');
+    exit('Error: Your IP address is not correct');
 }
 
 // Xac dinh Quoc gia
 require NV_ROOTDIR . '/includes/countries.php';
-$client_info['country'] = isset($_SERVER['GEOIP_COUNTRY_CODE']) ? $_SERVER['GEOIP_COUNTRY_CODE'] : nv_getCountry_from_cookie(NV_CLIENT_IP);
+if (isset($_SERVER['HTTP_CF_IPCOUNTRY'])) {
+    // Cloudflare IP Geolocation
+    $client_info['country'] = $_SERVER['HTTP_CF_IPCOUNTRY'];
+} elseif (isset($_SERVER['GEOIP_COUNTRY_CODE'])) {
+    // fastcgi_param GEOIP_COUNTRY_CODE
+    $client_info['country'] = $_SERVER['GEOIP_COUNTRY_CODE'];
+} elseif (isset($_SERVER['HTTP_GEOIP_COUNTRY_CODE'])) {
+    // proxy_set_header GEOIP_COUNTRY_CODE
+    $client_info['country'] = $_SERVER['HTTP_GEOIP_COUNTRY_CODE'];
+} elseif (isset($_SERVER['COUNTRY_CODE'])) {
+    // fastcgi_param COUNTRY_CODE
+    $client_info['country'] = $_SERVER['COUNTRY_CODE'];
+} else {
+    $client_info['country'] = nv_getCountry_from_cookie(NV_CLIENT_IP);
+}
 $client_info['ip'] = NV_CLIENT_IP;
 
 // Mui gio
 require NV_ROOTDIR . '/includes/timezone.php';
-define('NV_CURRENTTIME', isset($_SERVER['REQUEST_TIME']) ? $_SERVER['REQUEST_TIME'] : time());
 
 // Ket noi voi class Error_handler
 $ErrorHandler = new NukeViet\Core\Error($global_config);
-set_error_handler(array(
-    &$ErrorHandler,
-    'error_handler'
-));
 
 if (empty($global_config['allow_sitelangs'])) {
-    trigger_error('Error! Language variables is empty!', 256);
+    throw new \NukeViet\Http\HttpException('Error! Language variables is empty!', 500);
 }
 
 // Ket noi voi cac file cau hinh, function va template
-require NV_ROOTDIR . '/includes/ini.php';
 require NV_ROOTDIR . '/includes/utf8/' . $sys_info['string_handler'] . '_string_handler.php';
 require NV_ROOTDIR . '/includes/utf8/utf8_functions.php';
 require NV_ROOTDIR . '/includes/core/filesystem_functions.php';
 require NV_ROOTDIR . '/includes/functions.php';
 require NV_ROOTDIR . '/includes/core/theme_functions.php';
 
-if ($global_config['cached'] == 'memcached') {
-    ini_set('session.save_handler', 'memcached');
-    ini_set('session.save_path', NV_MEMCACHED_HOST . ':' . NV_MEMCACHED_PORT);
-}
-
 // IP Ban
 if (nv_is_banIp(NV_CLIENT_IP)) {
-    trigger_error('Hi and Good-bye!!!', 256);
+    throw new \NukeViet\Http\HttpException('Hi and Good-bye!!!', 403);
 }
 
-// Chan proxy
-if ($global_config['proxy_blocker'] != 0) {
-    $client_info['is_proxy'] = $ips->nv_check_proxy();
-    if (nv_is_blocker_proxy($client_info['is_proxy'], $global_config['proxy_blocker'])) {
-        trigger_error('ERROR: You are behind a proxy server. Please disconnect and come again!', 256);
-    }
-}
-
-if (defined('NV_SYSTEM')) {
+if (defined('NV_SYSTEM') and stripos($_SERVER['PHP_SELF'], 'index.php') !== false) {
     require NV_ROOTDIR . '/includes/request_uri.php';
 }
 
 // Ket noi voi class xu ly request
-$nv_Request = new NukeViet\Core\Request($global_config, NV_CLIENT_IP);
-
-define('NV_SERVER_NAME', $nv_Request->server_name);
-// vd: mydomain1.com
-
-define('NV_SERVER_PROTOCOL', $nv_Request->server_protocol);
-// vd: http
-
-define('NV_SERVER_PORT', $nv_Request->server_port);
-// vd: 80
-
-define('NV_MY_DOMAIN', $nv_Request->my_current_domain);
-// vd: http://mydomain1.com:80
+$nv_Request = new NukeViet\Core\Request($global_config + ['https_only' => !empty($sys_info['https_only'])], NV_CLIENT_IP, $nv_Server);
 
 define('NV_HEADERSTATUS', $nv_Request->headerstatus);
 // vd: HTTP/1.0
-
-define('NV_BASE_SITEURL', $nv_Request->base_siteurl . '/');
-// vd: /ten_thu_muc_chua_site/
 
 define('NV_BASE_ADMINURL', $nv_Request->base_adminurl . '/');
 // vd: /ten_thu_muc_chua_site/admin/
@@ -181,16 +164,13 @@ define('NV_USER_AGENT', $nv_Request->user_agent);
 // Ngon ngu
 require NV_ROOTDIR . '/includes/language.php';
 require NV_ROOTDIR . '/includes/language/' . NV_LANG_INTERFACE . '/global.php';
+require NV_ROOTDIR . '/includes/language/' . NV_LANG_INTERFACE . '/functions.php';
 
-$domains = explode(',', $global_config['my_domains']);
-if (!in_array(NV_SERVER_NAME, $domains)) {
-    $global_config['site_logo'] = NV_ASSETS_DIR . '/images/logo.png';
-    $global_config['site_url'] = NV_SERVER_PROTOCOL . '://' . $domains[0] . NV_SERVER_PORT;
-    nv_info_die($global_config['error_404_title'], $lang_global['error_404_title'], $lang_global['error_404_content'], 400, '', '', '', '');
-}
 // Ket noi Cache
 if ($global_config['cached'] == 'memcached') {
-    $nv_Cache = new NukeViet\Cache\Memcacheds(NV_MEMCACHED_HOST, NV_MEMCACHED_PORT, NV_LANG_DATA, NV_CACHE_PREFIX);
+    $nv_Cache = new NukeViet\Cache\Memcached(NV_MEMCACHED_HOST, NV_MEMCACHED_PORT, NV_LANG_DATA, NV_CACHE_PREFIX);
+} elseif ($global_config['cached'] == 'redis') {
+    $nv_Cache = new NukeViet\Cache\Redis(NV_REDIS_HOST, NV_REDIS_PORT, NV_REDIS_TIMEOUT, NV_REDIS_PASSWORD, NV_REDIS_DBINDEX, NV_LANG_DATA, NV_CACHE_PREFIX);
 } else {
     $nv_Cache = new NukeViet\Cache\Files(NV_ROOTDIR . '/' . NV_CACHEDIR, NV_LANG_DATA, NV_CACHE_PREFIX);
 }
@@ -206,9 +186,6 @@ $global_config['cookie_domain'] = $nv_Request->cookie_domain;
 
 // vd: http://mydomain1.com/ten_thu_muc_chua_site
 $global_config['site_url'] = $nv_Request->site_url;
-
-// vd: array( 'mydomain1.com', 'mydomain2.com' )
-$global_config['my_domains'] = $nv_Request->my_domains;
 
 // vd: D:/AppServ/www/ten_thu_muc_chua_site/sess/
 $sys_info['sessionpath'] = $nv_Request->session_save_path;
@@ -231,17 +208,17 @@ if (preg_match('/^[0-9]{10,}$/', $nv_Request->get_string('nocache', 'get', '')) 
 
 // Chan truy cap neu HTTP_USER_AGENT == 'none'
 if (NV_USER_AGENT == 'none' and NV_ANTI_AGENT) {
-    trigger_error('We\'re sorry. The software you are using to access our website is not allowed. Some examples of this are e-mail harvesting programs and programs that will copy websites to your hard drive. If you feel you have gotten this message in error, please send an e-mail addressed to admin. Your I.P. address has been logged. Thanks.', 256);
+    throw new \NukeViet\Http\HttpException('We\'re sorry. The software you are using to access our website is not allowed. Some examples of this are e-mail harvesting programs and programs that will copy websites to your hard drive. If you feel you have gotten this message in error, please send an e-mail addressed to admin. Your I.P. address has been logged. Thanks.', 403);
 }
 
 // xac dinh co phai User_Agent cua NukeViet hay khong
-if (NV_USER_AGENT == 'NUKEVIET CMS ' . $global_config['version'] . '. Developed by VINADES. Url: http://nukeviet.vn. Code: ' . md5($global_config['sitekey'])) {
+if (NV_USER_AGENT == 'NUKEVIET CMS ' . $global_config['version'] . '. Developed by VINADES. Url: https://nukeviet.vn. Code: ' . md5($global_config['sitekey'])) {
     define('NV_IS_MY_USER_AGENT', true);
 }
 
 // Xac dinh borwser cua client
 $browser = new NukeViet\Client\Browser(NV_USER_AGENT);
-$client_info['browser'] = array();
+$client_info['browser'] = [];
 $client_info['browser']['key'] = $browser->getBrowserKey();
 $client_info['browser']['name'] = $browser->getBrowser();
 if (preg_match('/^([0-9]+)\.(.*)$/', $browser->getVersion(), $matches)) {
@@ -252,21 +229,15 @@ if (preg_match('/^([0-9]+)\.(.*)$/', $browser->getVersion(), $matches)) {
 $client_info['is_mobile'] = $browser->isMobile();
 $client_info['is_tablet'] = $browser->isTablet();
 $client_info['is_bot'] = $browser->isRobot();
-$client_info['client_os'] = array(
+$client_info['client_os'] = [
     'key' => $browser->getPlatformKey(),
     'name' => $browser->getPlatform()
-);
+];
 
 $is_mobile_tablet = $client_info['is_mobile'] . '-' . $client_info['is_tablet'];
 if ($is_mobile_tablet != $nv_Request->get_string('is_mobile_tablet', 'session')) {
     $nv_Request->set_Session('is_mobile_tablet', $is_mobile_tablet);
     $nv_Request->unset_request('nv' . NV_LANG_DATA . 'themever', 'cookie');
-}
-
-// Ket noi voi class chong flood
-if ($global_config['is_flood_blocker'] and !$nv_Request->isset_request('admin', 'session') and //
-(!$nv_Request->isset_request('second', 'get') or ($nv_Request->isset_request('second', 'get') and $client_info['is_myreferer'] != 1))) {
-    require NV_ROOTDIR . '/includes/core/flood_blocker.php';
 }
 
 // Captcha
@@ -275,7 +246,16 @@ if ($nv_Request->isset_request('scaptcha', 'get')) {
 }
 // Class ma hoa du lieu
 $crypt = new NukeViet\Core\Encryption($global_config['sitekey']);
-$global_config['ftp_user_pass'] = $crypt->aes_decrypt(nv_base64_decode($global_config['ftp_user_pass']));
+
+// Ket noi voi class chong flood
+if (
+    $global_config['is_flood_blocker'] and !$nv_Request->isset_request('admin', 'session') and
+    (!$nv_Request->isset_request('second', 'get') or ($nv_Request->isset_request('second', 'get') and $client_info['is_myreferer'] != 1))
+) {
+    require NV_ROOTDIR . '/includes/core/flood_blocker.php';
+}
+
+$global_config['ftp_user_pass'] = $crypt->decrypt($global_config['ftp_user_pass']);
 
 if (isset($nv_plugin_area[1])) {
     // Kết nối với các plugin Trước khi kết nối CSDL
@@ -287,7 +267,11 @@ if (isset($nv_plugin_area[1])) {
 // Bat dau phien lam viec cua Database
 $db = $db_slave = new NukeViet\Core\Database($db_config);
 if (empty($db->connect)) {
-    trigger_error('Sorry! Could not connect to data server', 256);
+    if (!empty($global_config['closed_site'])) {
+        nv_disable_site();
+    } else {
+        throw new \NukeViet\Http\HttpException('Sorry! Could not connect to data server', 500);
+    }
 }
 unset($db_config['dbpass']);
 $nv_Cache->SetDb($db);
@@ -314,8 +298,9 @@ define('NV_MODFUNCS_TABLE', NV_PREFIXLANG . '_modfuncs');
 define('NV_SEARCHKEYS_TABLE', NV_PREFIXLANG . '_searchkeys');
 define('NV_REFSTAT_TABLE', NV_PREFIXLANG . '_referer_stats');
 
-$sql = "SELECT lang, module, config_name, config_value FROM " . NV_CONFIG_GLOBALTABLE . " WHERE lang='" . NV_LANG_DATA . "' or (lang='sys' AND module='site') ORDER BY module ASC";
+$sql = 'SELECT lang, module, config_name, config_value FROM ' . NV_CONFIG_GLOBALTABLE . " WHERE lang='" . NV_LANG_DATA . "' or (lang='sys' AND (module='site' OR module='banners')) ORDER BY module ASC";
 $list = $nv_Cache->db($sql, '', 'settings');
+
 foreach ($list as $row) {
     if (($row['lang'] == NV_LANG_DATA and $row['module'] == 'global') or ($row['lang'] == 'sys' and $row['module'] == 'site')) {
         $global_config[$row['config_name']] = $row['config_value'];
@@ -324,24 +309,41 @@ foreach ($list as $row) {
     }
 }
 
+// Check https
+if (empty($sys_info['http_only']) and (($global_config['ssl_https'] == 1 or ($global_config['ssl_https'] == 2 and defined('NV_ADMIN'))) and (!isset($_SERVER['HTTPS']) or $_SERVER['HTTPS'] == 'off'))) {
+    nv_redirect_location('https://' . NV_SERVER_NAME . NV_SERVER_PORT . $_SERVER['REQUEST_URI']);
+}
+
+if ($global_config['is_user_forum']) {
+    define('NV_IS_USER_FORUM', true);
+}
+
+if (!empty($global_config['openid_servers'])) {
+    $global_config['openid_servers'] = explode(',', $global_config['openid_servers']);
+    define('NV_OPENID_ALLOWED', true);
+} else {
+    $global_config['openid_servers'] = [];
+}
+
 if (empty($global_config['site_logo'])) {
     $global_config['site_logo'] = NV_ASSETS_DIR . '/images/logo.png';
 }
 
-$global_config['ssl_https_modules'] = empty($global_config['ssl_https_modules']) ? array() : array_map('trim', explode(',', $global_config['ssl_https_modules']));
-$global_config['array_theme_type'] = explode(',', $global_config['theme_type']);
+$global_config['array_theme_type'] = !empty($global_config['theme_type']) ? explode(',', $global_config['theme_type']) : [];
+$global_config['array_preview_theme'] = !empty($global_config['preview_theme']) ? explode(',', $global_config['preview_theme']) : [];
+$global_config['array_user_allowed_theme'] = empty($global_config['user_allowed_theme']) ? [] : json_decode($global_config['user_allowed_theme'], true);
 
-define('NV_MAIN_DOMAIN', in_array($global_config['site_domain'], $global_config['my_domains']) ? str_replace(NV_SERVER_NAME, $global_config['site_domain'], NV_MY_DOMAIN) : NV_MY_DOMAIN);
+define('NV_MAIN_DOMAIN', (!empty($global_config['site_domain']) and in_array($global_config['site_domain'], $global_config['my_domains'], true)) ? str_replace(NV_SERVER_NAME, $global_config['site_domain'], NV_MY_DOMAIN) : NV_MY_DOMAIN);
 
-$global_config['smtp_password'] = $crypt->aes_decrypt(nv_base64_decode($global_config['smtp_password']));
+$global_config['smtp_password'] = $crypt->decrypt($global_config['smtp_password']);
 if ($sys_info['ini_set_support']) {
     ini_set('sendmail_from', $global_config['site_email']);
 }
-if (!isset($global_config['upload_checking_mode']) or !in_array($global_config['upload_checking_mode'], array(
+if (!isset($global_config['upload_checking_mode']) or !in_array($global_config['upload_checking_mode'], [
     'mild',
     'lite',
     'none'
-))) {
+], true)) {
     $global_config['upload_checking_mode'] = 'strong';
 }
 define('UPLOAD_CHECKING_MODE', $global_config['upload_checking_mode']);
@@ -351,15 +353,13 @@ if (defined('NV_ADMIN')) {
         if ($global_config['lang_multi']) {
             $nv_Request->set_Cookie('data_lang', $global_config['site_lang'], NV_LIVE_COOKIE_TIME);
         }
-        Header('Location: ' . NV_BASE_ADMINURL);
-        exit();
+        nv_redirect_location(NV_BASE_ADMINURL);
     }
     if (!file_exists(NV_ROOTDIR . '/includes/language/' . NV_LANG_INTERFACE . '/global.php')) {
         if ($global_config['lang_multi']) {
             $nv_Request->set_Cookie('int_lang', $global_config['site_lang'], NV_LIVE_COOKIE_TIME);
         }
-        Header('Location: ' . NV_BASE_ADMINURL);
-        exit();
+        nv_redirect_location(NV_BASE_ADMINURL);
     }
 }
 
@@ -368,14 +368,17 @@ if ($nv_Request->get_string('second', 'get') == 'cronjobs') {
     require NV_ROOTDIR . '/includes/core/cronjobs.php';
 }
 
+// Quản lý thẻ meta, header các máy chủ tìm kiếm
+$nv_BotManager = new NukeViet\Seo\BotManager($global_config['private_site']);
+
 // Kiem tra tu cach admin
-if (defined('NV_IS_ADMIN') || defined('NV_IS_SPADMIN')) {
-    trigger_error('Hacking attempt', 256);
+if (defined('NV_IS_ADMIN') or defined('NV_IS_SPADMIN')) {
+    throw new \NukeViet\Http\HttpException('Hacking attempt', 403);
 }
 
 // Kiem tra ton tai goi cap nhat va tu cach admin
 $nv_check_update = file_exists(NV_ROOTDIR . '/install/update_data.php');
-define('ADMIN_LOGIN_MODE', $nv_check_update ? 1 : (empty($global_config['closed_site']) ? 3 : $global_config['closed_site']));
+define('ADMIN_LOGIN_MODE', ($nv_check_update or ($global_config['idsite'] > 0 and !empty($global_config['closed_subsite']))) ? 1 : (empty($global_config['closed_site']) ? 3 : $global_config['closed_site']));
 
 $admin_cookie = $nv_Request->get_bool('admin', 'session', false);
 if (!empty($admin_cookie)) {
@@ -386,44 +389,44 @@ if (!empty($admin_cookie)) {
 // Dinh chi hoat dong cua site
 if (!defined('NV_IS_ADMIN')) {
     $site_lang = $nv_Request->get_string(NV_LANG_VARIABLE, 'get,post', NV_LANG_DATA);
-    if (!in_array($site_lang, $global_config['allow_sitelangs'])) {
+    if (!in_array($site_lang, $global_config['allow_sitelangs'], true)) {
+        // Đình chỉ nếu ngôn ngữ chưa được kích hoạt ngoài site cho người dùng
         $global_config['closed_site'] = 1;
     }
 }
 if ($nv_check_update and !defined('NV_IS_UPDATE')) {
-    // Dinh chi neu khong la admin toi cao
+    // Trong quá trình nâng cấp, đình chỉ nếu không là admin tối cao
     if (!defined('NV_ADMIN') and !defined('NV_IS_GODADMIN')) {
-        $disable_site_content = (isset($global_config['disable_site_content']) and !empty($global_config['disable_site_content'])) ? $global_config['disable_site_content'] : $lang_global['disable_site_content'];
-        nv_info_die($global_config['site_description'], $lang_global['disable_site_title'], $disable_site_content, 200, '', '', '', '');
+        nv_disable_site();
     }
 } elseif (!defined('NV_ADMIN') and !defined('NV_IS_ADMIN')) {
-    if (!empty($global_config['closed_site'])) {
-        $disable_site_content = (isset($global_config['disable_site_content']) and !empty($global_config['disable_site_content'])) ? $global_config['disable_site_content'] : $lang_global['disable_site_content'];
-        nv_info_die($global_config['site_description'], $lang_global['disable_site_title'], $disable_site_content, 200, '', '', '', '');
-    } elseif (!in_array(NV_LANG_DATA, $global_config['allow_sitelangs'])) {
-        Header('Location: ' . NV_BASE_SITEURL);
-        exit();
+    if (!empty($global_config['closed_site']) or ($global_config['idsite'] > 0 and !empty($global_config['closed_subsite']))) {
+        nv_disable_site();
+    } elseif (!in_array(NV_LANG_DATA, $global_config['allow_sitelangs'], true)) {
+        nv_redirect_location(NV_BASE_SITEURL);
     }
 }
 unset($nv_check_update);
 
 $cache_file = NV_LANG_DATA . '_sitemods_' . NV_CACHE_PREFIX . '.cache';
 if (($cache = $nv_Cache->getItem('modules', $cache_file)) != false) {
-    $sys_mods = unserialize($cache);
+    $sys_mods = unserialize($cache, NV_UNSERIALIZE_SAFE);
 } else {
-    $sys_mods = array();
+    $sys_mods = [];
     try {
         $result = $db->query('SELECT * FROM ' . NV_MODULES_TABLE . ' m LEFT JOIN ' . NV_MODFUNCS_TABLE . ' f ON m.title=f.in_module WHERE m.act = 1 ORDER BY m.weight, f.subweight');
         while ($row = $result->fetch()) {
-            $m_title = $row['title'];
-            $f_name = $row['func_name'];
-            $f_alias = $row['alias'];
+            $m_title = isset($row['title']) ? $row['title'] : '';
+            $f_name = isset($row['func_name']) ? $row['func_name'] : '';
+            $f_alias = isset($row['alias']) ? $row['alias'] : '';
             if (!isset($sys_mods[$m_title])) {
-                $sys_mods[$m_title] = array(
+                $sys_mods[$m_title] = [
                     'module_file' => $row['module_file'],
                     'module_data' => $row['module_data'],
                     'module_upload' => $row['module_upload'],
+                    'module_theme' => $row['module_theme'],
                     'custom_title' => $row['custom_title'],
+                    'site_title' => (empty($row['site_title'])) ? $row['custom_title'] : $row['site_title'],
                     'admin_title' => (empty($row['admin_title'])) ? $row['custom_title'] : $row['admin_title'],
                     'admin_file' => $row['admin_file'],
                     'main_file' => $row['main_file'],
@@ -435,17 +438,18 @@ if (($cache = $nv_Cache->getItem('modules', $cache_file)) != false) {
                     'is_modadmin' => false,
                     'admins' => $row['admins'],
                     'rss' => $row['rss'],
-                    'gid' => $row['gid'],
-                    'funcs' => array()
-                );
+                    'sitemap' => $row['sitemap'],
+                    'funcs' => []
+                ];
             }
-            $sys_mods[$m_title]['funcs'][$f_alias] = array(
+            $sys_mods[$m_title]['funcs'][$f_alias] = [
                 'func_id' => $row['func_id'],
                 'func_name' => $f_name,
                 'show_func' => $row['show_func'],
                 'func_custom_name' => $row['func_custom_name'],
+                'func_site_title' => empty($row['func_site_title']) ? $row['func_custom_name'] : $row['func_site_title'],
                 'in_submenu' => $row['in_submenu']
-            );
+            ];
             $sys_mods[$m_title]['alias'][$f_name] = $f_alias;
         }
         $cache = serialize($sys_mods);

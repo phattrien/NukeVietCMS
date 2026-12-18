@@ -1,21 +1,21 @@
 <?php
 
 /**
-* @Project NUKEVIET 4.x
-* @Author VINADES.,JSC (contact@vinades.vn)
-* @Copyright (C) 2016 VINADES.,JSC. All rights reserved
-* @Language English
-* @License CC BY-SA (http://creativecommons.org/licenses/by-sa/4.0/)
-* @Createdate Jun 29, 2010, 02:24:00 AM
-*/
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
+ */
 
-if (! defined('NV_MAINFILE')) {
-    die( 'Stop!!!' );
+if (!defined('NV_MAINFILE')) {
+    exit('Stop!!!');
 }
 
-$lang_translator['author'] = 'VINADES.,JSC (contact@vinades.vn)';
+$lang_translator['author'] = 'VINADES.,JSC <contact@vinades.vn>';
 $lang_translator['createdate'] = '29/06/2010, 09:24';
-$lang_translator['copyright'] = 'Copyright (C) 2010 VINADES.,JSC. All rights reserved';
+$lang_translator['copyright'] = '@Copyright (C) 2009-2021 VINADES.,JSC. All rights reserved';
 $lang_translator['info'] = '';
 $lang_translator['langtype'] = 'lang_module';
 
@@ -26,6 +26,7 @@ $lang_module['check_server'] = 'Check server';
 $lang_module['check_chmod'] = 'Check CHMOD';
 $lang_module['config_database'] = 'Database configuration';
 $lang_module['website_info'] = 'Website info';
+$lang_module['sample_data'] = 'Sample data';
 $lang_module['done'] = 'Done';
 $lang_module['select_lang_des'] = 'Please select the language to use on this site';
 $lang_module['choose_lang'] = 'Please choose language!';
@@ -45,6 +46,7 @@ $lang_module['result'] = 'Result';
 $lang_module['php_support'] = 'Support php';
 $lang_module['php_version'] = 'PHP version';
 $lang_module['pdo_support'] = 'Support PHP Data Objects';
+$lang_module['curl_support'] = 'Support cURL library';
 $lang_module['request'] = 'Require';
 $lang_module['required_off'] = 'Require off';
 $lang_module['required_on'] = 'Require on';
@@ -52,13 +54,16 @@ $lang_module['recommnet'] = 'Recommend';
 $lang_module['request_more'] = 'request more';
 $lang_module['turnoff'] = 'Should be turn off';
 $lang_module['turnon'] = 'Should be turn on';
+$lang_module['and'] = 'and';
 $lang_module['is_support'] = 'Should be support';
 $lang_module['supports_rewrite'] = 'Supports rewrite';
 $lang_module['opendir_support'] = 'PHP support opendir';
 $lang_module['gd_support'] = 'PHP support GD library';
-$lang_module['mcrypt_support'] = 'PHP supported encryption mcrypt library';
+$lang_module['xml_support'] = 'PHP support XML library';
+$lang_module['openssl_support'] = 'PHP supported encryption openssl library';
 $lang_module['session_support'] = 'PHP support session';
 $lang_module['fileuploads_support'] = 'PHP support file upload';
+$lang_module['json_support'] = 'PHP support JSON';
 $lang_module['dir_noexit'] = 'Not exists derectory';
 $lang_module['dir_not_writable'] = 'Not writable';
 $lang_module['dir_not_writable_ip_files'] = 'Can not write files in %1$s folder';
@@ -117,15 +122,15 @@ $lang_module['admin_repass'] = 'Re-enter password';
 $lang_module['admin_repass_note'] = 'Repeat password. It must match the password above!';
 $lang_module['success'] = 'Setup successful!';
 $lang_module['congratulations'] = 'Congratulation! Nukeviet installation is successful. Please Login to administration to configure your site.';
-$lang_module['notesupport'] = 'All technical support, please contact <a href="http://nukeviet.vn" target="_blank"><strong>forum Nukeviet.VN</strong></a>.';
+$lang_module['notesupport'] = 'All technical support, please contact <a href="https://nukeviet.vn" target="_blank"><strong>forum Nukeviet.VN</strong></a>.';
 $lang_module['noteuploads'] = '<strong>Note:</strong> Please <strong>CHMOD uploads and it\'s sub folders</strong> in webroot by 777 to enable files can be upload to host.';
-$lang_module['thanks'] = 'Thanks!';
+$lang_module['thanks'] = 'Thanks Member';
 $lang_module['gohome'] = 'Go to home page';
 $lang_module['goadmin'] = 'Go to admin page';
 $lang_module['finish'] = 'Finish';
 $lang_module['checkfileconfig'] = 'Please verify';
 $lang_module['movefileconfig'] = 'You need to move <b>config.php</b> file from <b>data/tmp</b>  folder to site root folder, then click to check button to re-check';
-$lang_module['copyright'] = 'Note: The above article reprinted at the website or other media sources not specify the source http://nukeviet.vn is copyright infringement';
+$lang_module['copyright'] = 'Note: The above article reprinted at the website or other media sources not specify the source https://nukeviet.vn is copyright infringement';
 $lang_module['question'] = 'Select question';
 $lang_module['answer_question'] = 'Your answer';
 $lang_module['your_question_empty'] = 'Question can\'t empty.';
@@ -134,6 +139,8 @@ $lang_module['question_note'] = 'You should need security question and answer qu
 $lang_module['answer_question_note'] = 'You must remember this answer in response to the system.';
 $lang_module['lang_multi'] = 'Multi-language website';
 $lang_module['lang_multi_note'] = 'If you have plans to build a multi-language site, you should select this feature';
+$lang_module['dev_mode'] = 'Development mode';
+$lang_module['dev_mode_note'] = 'Select this option if you intend to set up for programming and debugging. Do not select it if you are installing for regular use. When this option is selected, the automatic database backup feature will be disabled, error messages will be displayed on the screen, and search engines will be blocked from accessing the site. If you choose this option and later launch the website for official use, you will need to adjust the settings accordingly';
 $lang_module['s2_winhost_info'] = 'You are using window hosting, the function CHMOD will not be functional';
 $lang_module['s2_winhost_info1'] = 'Verification results';
 $lang_module['s2_winhost_info2'] = 'however, be sure all listed folders and sub-folders are writable before go to <strong>Next step</strong>, if not the system may be not functional';
@@ -166,6 +173,8 @@ $lang_module['update_version_current_name'] = 'Version';
 $lang_module['update_ability'] = 'The ability to upgrade';
 $lang_module['update_ability_0'] = 'You can\'t upgrade due to incompatible versions';
 $lang_module['update_ability_1'] = 'Upgradeable';
+$lang_module['update_ability_2'] = 'Can not upgrade because server does not support new version';
+$lang_module['update_ability_3'] = 'Can upgrade because current version is not supported and server does not support the new version';
 $lang_module['update_cannot_start'] = 'You can not upgrade because update packages do not support the version you are using';
 $lang_module['update_info_start'] = 'The test procedure and test updated package compatible version is complete, you can make updates to the new version';
 $lang_module['update_or'] = 'or';
@@ -258,3 +267,14 @@ $lang_module['dbcheck_error_files'] = 'To install NukeViet for this kind databas
 $lang_module['dbcheck_error_driver'] = 'Error: System does not support this kind of database, please select the kind other.';
 $lang_module['update_error_check_version_sys'] = 'Error: Unable to check the version of the system';
 $lang_module['update_error_check_version_ext'] = 'Error: Unable to check the version of the extension';
+$lang_module['thanks_text'] = 'NuKeViets management would like to send our sincere thanks to our fellow members as well as for their contribution to the development of NuKeViet so far, hope you continue to promote and always support As well as continue building hands NuKeViets growing.';
+$lang_module['thanks_list_member_all'] = 'Members list:';
+$lang_module['thanks_list_member_other_version'] = 'The list of members contributed by each version';
+$lang_module['thanks_other_version'] = 'Version';
+$lang_module['is_unofficial_mode'] = 'Note: This version is for development and testing, you should not use to be the official website';
+$lang_module['spdata_name'] = 'Package name';
+$lang_module['spdata_compatible'] = 'This sample data package is compatible';
+$lang_module['spdata_incompatible'] = 'This sample package is built into the% s directory, installing the site in the% s directory will result in some inaccuracies.';
+$lang_module['spdata_root'] = 'Root';
+$lang_module['spdata_note'] = 'Select the sample data plan by clicking on the corresponding cell and then clicking the <strong /> Settings  button';
+$lang_module['spdata_choose'] = 'Settings';

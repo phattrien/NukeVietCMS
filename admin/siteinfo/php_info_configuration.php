@@ -1,15 +1,16 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 2-1-2010 21:58
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_FILE_SITEINFO')) {
-    die('Stop!!!');
+if (!defined('NV_IS_FILE_SITEINFO')) {
+    exit('Stop!!!');
 }
 
 $page_title = $lang_module['configuration_php'];
@@ -20,9 +21,9 @@ $xtpl = new XTemplate('configuration_php.tpl', NV_ROOTDIR . '/themes/' . $global
 
 $array = phpinfo_array(4, 1);
 $caption = $lang_module['configuration_php'];
-$thead = array( $lang_module['directive'], $lang_module['local_value'], $lang_module['master_value'] );
+$thead = [$lang_module['directive'], $lang_module['local_value'], $lang_module['master_value']];
 
-if (! empty($array['PHP Core'])) {
+if (!empty($array['PHP Core'])) {
     $xtpl->assign('CAPTION', $caption);
     $xtpl->assign('THEAD0', $thead[0]);
     $xtpl->assign('THEAD1', $thead[1]);
@@ -32,7 +33,7 @@ if (! empty($array['PHP Core'])) {
     foreach ($array['PHP Core'] as $key => $value) {
         $xtpl->assign('KEY', $key);
 
-        if (! is_array($value)) {
+        if (!is_array($value)) {
             $xtpl->assign('VALUE', $value);
             $xtpl->parse('main.loop.if');
         } else {

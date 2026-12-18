@@ -1,15 +1,16 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate Mon, 27 Jan 2014 00:08:04 GMT
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
-if (! defined('NV_IS_MOD_COMMENT')) {
-    die('Stop!!!');
+if (!defined('NV_IS_MOD_COMMENT')) {
+    exit('Stop!!!');
 }
 
 $difftimeout = 360;
@@ -20,10 +21,10 @@ $cid = $nv_Request->get_int('cid', 'post');
 $checkss = $nv_Request->get_string('checkss', 'post');
 
 if ($cid > 0 and $checkss == md5($cid . '_' . NV_CHECK_SESSION)) {
-    if ($nv_Request->isset_request($module_name . '_like_' . $cid, 'cookie')) {
+    if ($nv_Request->isset_request($module_data . '_like_' . $cid, 'cookie')) {
         $contents = 'ERR_' . $lang_module['like_unsuccess'];
     } else {
-        $nv_Request->set_Cookie($module_name . '_like_' . $cid, 1, 86400);
+        $nv_Request->set_Cookie($module_data . '_like_' . $cid, 1, 86400);
 
         $_sql = 'SELECT cid, likes, dislikes FROM ' . NV_PREFIXLANG . '_' . $module_data . ' WHERE cid=' . $cid;
         $row = $db->query($_sql)->fetch();

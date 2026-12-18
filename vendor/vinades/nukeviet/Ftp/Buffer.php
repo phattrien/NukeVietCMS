@@ -1,70 +1,103 @@
 <?php
 
 /**
- * @Project NUKEVIET 4.x
- * @Author VINADES.,JSC (contact@vinades.vn)
- * @Copyright (C) 2014 VINADES.,JSC. All rights reserved
- * @License GNU/GPL version 2 or any later version
- * @Createdate 2/3/2012, 19:53
+ * NukeViet Content Management System
+ * @version 4.x
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2025 VINADES.,JSC. All rights reserved
+ * @license GNU/GPL version 2 or any later version
+ * @see https://github.com/nukeviet The NukeViet CMS GitHub project
  */
 
 namespace NukeViet\Ftp;
 
-class Buffer
+/**
+ * NukeViet\Ftp\Buffer
+ *
+ * @package NukeViet\Ftp
+ * @author VINADES.,JSC <contact@vinades.vn>
+ * @copyright (C) 2009-2021 VINADES.,JSC. All rights reserved
+ * @version 4.5.00
+ * @access public
+ */
+class Buffer extends \stdClass
 {
     public $position = 0;
-    public $varname = null;
+
+    public $varname;
 
     /**
-     * @param mixed $path
-     * @param mixed $mode
-     * @param mixed $options
-     * @param mixed $opened_path
-     * @return
+     * @var array<string, string> Lưu trữ các buffer thay vì sử dụng $GLOBALS
+     */
+    protected static $buffers = [];
+
+    /**
+     * stream_open()
+     *
+     * @param string $path
+     * @param mixed  $mode
+     * @param mixed  $options
+     * @param mixed  $opened_path
+     * @return bool
      */
     public function stream_open($path, $mode, $options, &$opened_path)
     {
         $url = parse_url($path);
-        $this->varname = $url["host"];
+        // Ngăn TypeError crash khi URL không hợp lệ hoặc thiếu host
+        if (!is_array($url) || empty($url['host'])) {
+            return false;
+        }
+
+        $this->varname = $url['host'];
         $this->position = 0;
+
+        // Đảm bảo buffer được khởi tạo trước khi đọc/ghi
+        if (!isset(self::$buffers[$this->varname])) {
+            self::$buffers[$this->varname] = '';
+        }
 
         return true;
     }
 
     /**
-     * @param mixed $count
-     * @return
+     * stream_read()
+     *
+     * @param int $count
+     * @return string
      */
     public function stream_read($count)
     {
-        $ret = substr($GLOBALS[$this->varname], $this->position, $count);
+        $buffer = isset(self::$buffers[$this->varname]) ? self::$buffers[$this->varname] : '';
+        $ret = substr($buffer, $this->position, $count);
         $this->position += strlen($ret);
 
         return $ret;
     }
 
     /**
+     * stream_write()
      *
      * @param mixed $data
-     * @return
+     * @return int
      */
     public function stream_write($data)
     {
-        if (! isset($GLOBALS[$this->varname])) {
-            $GLOBALS[$this->varname] = '';
+        if (!isset(self::$buffers[$this->varname])) {
+            self::$buffers[$this->varname] = '';
         }
 
-        $left = substr($GLOBALS[$this->varname], 0, $this->position);
-        $right = substr($GLOBALS[$this->varname], $this->position + strlen($data));
-        $GLOBALS[$this->varname] = $left . $data . $right;
+        $left  = substr(self::$buffers[$this->varname], 0, $this->position);
+        $right = substr(self::$buffers[$this->varname], $this->position + strlen($data));
+        self::$buffers[$this->varname] = $left . $data . $right;
         $this->position += strlen($data);
 
         return strlen($data);
     }
 
     /**
+     * stream_tell()
      *
-     * @return
+     * @return int
      */
     public function stream_tell()
     {
@@ -72,52 +105,56 @@ class Buffer
     }
 
     /**
+     * stream_eof()
      *
-     * @return
+     * @return bool
      */
     public function stream_eof()
     {
-        return $this->position >= strlen($GLOBALS[$this->varname]);
+        $buffer = isset(self::$buffers[$this->varname]) ? self::$buffers[$this->varname] : '';
+
+        return $this->position >= strlen($buffer);
     }
 
     /**
+     * stream_seek()
      *
-     * @param mixed $offset
-     * @param mixed $whence
-     * @return
+     * @param int    $offset
+     * @param string $whence
+     * @return bool
      */
     public function stream_seek($offset, $whence)
     {
+        $buffer = isset(self::$buffers[$this->varname]) ? self::$buffers[$this->varname] : '';
+        $len = strlen($buffer);
+
         switch ($whence) {
             case SEEK_SET:
-                if ($offset < strlen($GLOBALS[$this->varname]) && $offset >= 0) {
+                if ($offset <= $len && $offset >= 0) {
                     $this->position = $offset;
+
                     return true;
-                } else {
-                    return false;
                 }
 
-                break;
+                return false;
 
             case SEEK_CUR:
                 if ($offset >= 0) {
                     $this->position += $offset;
+
                     return true;
-                } else {
-                    return false;
                 }
 
-                break;
+                return false;
 
             case SEEK_END:
-                if (strlen($GLOBALS[$this->varname]) + $offset >= 0) {
-                    $this->position = strlen($GLOBALS[$this->varname]) + $offset;
+                if ($len + $offset >= 0) {
+                    $this->position = $len + $offset;
+
                     return true;
-                } else {
-                    return false;
                 }
 
-                break;
+                return false;
 
             default:
                 return false;
@@ -125,24 +162,44 @@ class Buffer
     }
 
     /**
+     * stream_metadata()
      *
-     * @param mixed $path
-     * @param mixed $option
-     * @param mixed $var
-     * @return
+     * @param string $path
+     * @param string $option
+     * @param mixed  $var
+     * @return bool
      */
     public function stream_metadata($path, $option, $var)
     {
         if ($option == STREAM_META_TOUCH) {
             $url = parse_url($path);
-            $varname = $url["host"];
+            // Ngăn TypeError crash khi URL không hợp lệ hoặc thiếu host
+            if (!is_array($url) || empty($url['host'])) {
+                return false;
+            }
 
-            if (! isset($GLOBALS[$varname])) {
-                $GLOBALS[$varname] = '';
+            $varname = $url['host'];
+
+            if (!isset(self::$buffers[$varname])) {
+                self::$buffers[$varname] = '';
             }
 
             return true;
         }
+
         return false;
+    }
+
+    /**
+     * releaseBuffer()
+     * Giải phóng bộ nhớ buffer sau khi sử dụng xong.
+     * Được gọi bởi Ftp::read() để tránh rò rỉ bộ nhớ.
+     *
+     * @param string $key
+     * @return void
+     */
+    public static function releaseBuffer($key)
+    {
+        unset(self::$buffers[$key]);
     }
 }
